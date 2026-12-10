@@ -2,9 +2,9 @@
    Serves the saved copy first (instant, works with no signal) and refreshes it in the background,
    so an updated index.html shows up on the launch after next. To push an update at once (the app then
    offers a "Reload" button), also bump VERSION below when you upload new files. */
-const VERSION = 'lmm-2026-12-10-06';
+const VERSION = 'lmm-2026-12-10-07';
 const FILES = ['./', 'index.html', 'three.min.js', 'gallery.enc', 'exporter.enc', 'manifest.webmanifest',
-  'gal/ds21.enc', 'gal/vd19.enc', 'gal/hl.enc', 'gal/med.enc', 'gal/phx.enc', 'gal/cs2.enc', 'gal/hh4.enc', 'gal/rh3.enc', 'gal/nov.enc',
+  'gal/ds21.enc', 'gal/vd20.enc', 'gal/hl.enc', 'gal/med.enc', 'gal/phx.enc', 'gal/cs2.enc', 'gal/hh4.enc', 'gal/rh3.enc', 'gal/nov.enc',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
 
 self.addEventListener('install', e => {

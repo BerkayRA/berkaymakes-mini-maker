@@ -80,6 +80,8 @@ details.more>summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;white-space:nowrap;font:500 13.5px/1.6 var(--mono);padding-left:12px}
+#stats td:last-child{white-space:normal;overflow-wrap:anywhere}
+.stage,.ctl{overflow-wrap:anywhere}
 @media(max-width:600px){td:last-child{white-space:normal}}
 .warn{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 .warn li{font-size:15px;padding:8px 12px;border-radius:8px;background:var(--glow);color:var(--ink);border-left:3px solid var(--acc)}
@@ -209,6 +211,8 @@ footer{padding:8px max(4vw,16px) 28px;color:var(--mute);font-size:14px}
       <div class="seg" id="relief"><button type="button" data-v="single" data-t>Single relief</button><button type="button" data-v="stepped" data-t>Stepped relief</button></div>
       <label class="chk"><input type="checkbox" id="thickScale"><span data-t>Thickness scales up with size (Mini Maker default)</span></label>
       <details class="more"><summary data-t>Clearances, walls and plate</summary><div class="adv" id="adv"></div></details>
+      <p class="lab" data-t>Not sure about a clearance? Print the test kit first: small pieces made with the same code as your boxes, each labelled with its value, plus a README that says which setting to change.</p>
+      <button type="button" id="kitBtn" data-t>Download tolerance test kit (.zip)</button>
     </div>
 
     <div class="card">
@@ -253,6 +257,7 @@ const DEFAULTS = {
   notch: true, pushSlot: true, baseRails: true, follower: true,
   lid: 'slide', lidT: 2.4, lidClear: 0.4, latch: true, clasp: true,
   magnets: false, magD: 6, magH: 3, magFit: 0.15,
+  troughClear: 1.0, wellClear: 0.8, folGrip: 0.45, hingeClear: 0.35, stackClear: 0.2, latchBump: 0.9,
   stackLip: true, gridfinity: false, gfMagnets: false,
   art: {logo: true, wordmark: true, title: true, map: true, style: 'inlay', depth: 0.6},
   frontTitle: true,
@@ -270,6 +275,7 @@ const CARD = 0.8, TAB_RISE = 3.5, GF = {pitch: 42, h: 4.75};
 // sliding-lid and tray latch: fixed bump on the front wall top, a flex tab in the lid with a pocket, a channel under the lid
 const LATCH = {wF: 4.0, tabW: 10, slot: 0.7, L: 30, Ltray: 34, bh: 0.9, depth: 1.1, bump0: 1.0, pocket0: 0.8, pocket1: 3.4, land1: 4.6, chW: 7.2, bumpW: 6};
 const HINGE = {rk: 3.2, pin: 2.6, hole: 2.95, gap: 0.4, skirt: 2.5};
+const holeD = P => HINGE.pin + (P.hingeClear ?? 0.35);
 const CLASP_ = 0;
 const CLASP = {w: 16, L: 16, t: 1.3, py: -3.6, lug: 4};   // pivot 3.6 mm in front of the box face, 1 mm under the lid
 
@@ -324,11 +330,12 @@ function rowBlocks(row, ri, P, maxLen) {
 }
 function baseBlocks(cls, n, store, perWell, P, maxLen, base = {}) {
   const m = miniDims(cls, P), out = [];
-  if (store === 'wells') out.push({...base, cls, m, kind: 'wells', nb: n, perWell, d: dFor(cls, P), w: m.D + 0.8 + 1.8 - 0.6, len: 0, H: 0});
+  const wc = P.wellClear ?? 0.8, tc = P.troughClear ?? 1.0;
+  if (store === 'wells') out.push({...base, cls, m, kind: 'wells', nb: n, perWell, wc, d: dFor(cls, P), w: m.D + wc + 1.8 - 0.6, len: 0, H: 0});
   else {
     const fol = P.follower ? FOL.t + FOL.gap : 0, per = m.Hb + 0.25, cap = Math.max(1, Math.floor((maxLen - 1 - fol) / per));
     for (let left = n; left > 0; left -= cap) { const k = Math.min(cap, left);
-      out.push({...base, cls, m, kind: 'trough', n: k, d: dFor(cls, P), w: m.D + 1.0 + (P.follower ? 2 * RACK.d : 0), len: k * per + 1.0 + fol, H: m.D + 0.5, fol: !!P.follower, split: 'trough', per}); }
+      out.push({...base, cls, m, kind: 'trough', n: k, d: dFor(cls, P), w: m.D + tc + (P.follower ? 2 * RACK.d : 0), len: k * per + 1.0 + fol, H: m.D + 0.5, fol: !!P.follower, split: 'trough', per}); }
   }
   return out;
 }
@@ -338,12 +345,12 @@ function resolveWells(blocks, Hin, P, maxLen) {
   for (const b of blocks) {
     if (b.kind !== 'wells') { out.push(b); continue; }
     const m = b.m, per = b.perWell > 0 ? b.perWell : Math.max(1, Math.floor((Hin - 0.5) / m.Hb));
-    const nw = Math.ceil(b.nb / per), pitch = m.D + 0.8 + 0.9, lineMax = Math.max(1, Math.floor((maxLen - 0.9) / pitch));
+    const nw = Math.ceil(b.nb / per), pitch = m.D + b.wc + 0.9, lineMax = Math.max(1, Math.floor((maxLen - 0.9) / pitch));
     const k = Math.min(lineMax, Math.max(1, Math.ceil(Math.sqrt(nw))));
     let left = b.nb;
     for (let w = 0; w < nw; w += k) {
       const kk = Math.min(k, nw - w), holds = Math.min(left, kk * per); left -= holds;
-      out.push({...b, nw: kk, per, holds, len: (kk - 1) * pitch + m.D + 0.8 + 1.2, H: per * m.Hb + 0.5, pitch, split: 'wells'});
+      out.push({...b, nw: kk, per, holds, len: (kk - 1) * pitch + m.D + b.wc + 1.2, H: per * m.Hb + 0.5, pitch, split: 'wells'});
     }
   }
   return out;
@@ -365,7 +372,7 @@ function splitBlock(b, parts) {
   if (b.split === 'wells') {
     const per = Math.ceil(b.nw / parts), out = []; let left = b.holds;
     for (let w = 0; w < b.nw; w += per) { const kk = Math.min(per, b.nw - w), holds = Math.min(left, kk * b.per); left -= holds;
-      out.push({...b, nw: kk, holds, len: (kk - 1) * b.pitch + b.m.D + 0.8 + 1.2}); }
+      out.push({...b, nw: kk, holds, len: (kk - 1) * b.pitch + b.m.D + b.wc + 1.2}); }
     return out;
   }
   return [b];
@@ -646,16 +653,17 @@ function makeGeometry(wasm) {
     const G = grooveDims(B, P), cx = G.cx, L = LATCH, c = [];
     c.push(cube(cx - L.tabW / 2 - L.slot, -1, z0 - 0.1, cx - L.tabW / 2, tabL, topZ + 0.1));
     c.push(cube(cx + L.tabW / 2, -1, z0 - 0.1, cx + L.tabW / 2 + L.slot, tabL, topZ + 0.1));
-    c.push(cube(cx - L.bumpW / 2 - 0.5, L.pocket0, z0 - 0.1, cx + L.bumpW / 2 + 0.5, L.pocket1, z0 + L.depth));
-    const rampEnd = L.land1 + L.depth / Math.tan(35 * Math.PI / 180);
-    const pre = 0.1 * (rampEnd - L.land1) / L.depth;   // carry the ramp just below the bottom face: no vertex on that plane
-    c.push(prismX([[L.land1 - pre, z0 - 0.1], [rampEnd, z0 + L.depth], [G.yb1 + 2, z0 + L.depth], [G.yb1 + 2, z0 - 0.1]], cx - L.chW / 2, cx + L.chW / 2));
+    const depth = (P.latchBump ?? L.bh) + 0.2;
+    c.push(cube(cx - L.bumpW / 2 - 0.5, L.pocket0, z0 - 0.1, cx + L.bumpW / 2 + 0.5, L.pocket1, z0 + depth));
+    const rampEnd = L.land1 + depth / Math.tan(35 * Math.PI / 180);
+    const pre = 0.1 * (rampEnd - L.land1) / depth;   // carry the ramp just below the bottom face: no vertex on that plane
+    c.push(prismX([[L.land1 - pre, z0 - 0.1], [rampEnd, z0 + depth], [G.yb1 + 2, z0 + depth], [G.yb1 + 2, z0 - 0.1]], cx - L.chW / 2, cx + L.chW / 2));
     return union(c);
   };
   /* fixed bump on the front wall top (z = zl) plus a nail notch under the tab tip */
   const latchBump = (B, P) => {
-    const cx = B.X / 2, L = LATCH, zl = B.zl, run = L.bh / Math.tan(35 * Math.PI / 180);
-    return prismX([[L.bump0, zl - 0.05], [L.bump0 + run, zl + L.bh], [L.bump0 + run + 0.4, zl + L.bh], [L.bump0 + run + 0.65, zl - 0.05]], cx - L.bumpW / 2, cx + L.bumpW / 2);
+    const cx = B.X / 2, L = LATCH, zl = B.zl, bh = P.latchBump ?? L.bh, run = bh / Math.tan(35 * Math.PI / 180);
+    return prismX([[L.bump0, zl - 0.05], [L.bump0 + run, zl + bh], [L.bump0 + run + 0.4, zl + bh], [L.bump0 + run + 0.65, zl - 0.05]], cx - L.bumpW / 2, cx + L.bumpW / 2);
   };
 
   /* --- outer shell --- */
@@ -680,7 +688,7 @@ function makeGeometry(wasm) {
       }
       return {solid: union([...feet, ext(rrect(0, 0, X, Y, R), GF.h - 0.02, H)])};
     }
-    const c = B.lip ? 2.0 : 0.6;
+    const c = B.lip ? 1.8 + (P.stackClear ?? 0.2) : 0.6;   // the bottom nests into the 0.8 mm lip of the box below
     return {solid: hull([ext(rrect(c, c, X - 2 * c, Y - 2 * c, Math.max(0.5, R - c)), 0, 0.01), ext(rrect(0, 0, X, Y, R), c, H)])};
   }
 
@@ -719,7 +727,7 @@ function makeGeometry(wasm) {
           if (P.pushSlot && b.y1 - b.y0 > 12) { const s = clamp(0.3 * m.D, 6, 16), cx = (b.x0 + b.x1) / 2; cuts.push(cube(cx - s / 2, b.y0 + 3, -1, cx + s / 2, b.y1 - 3 - (b.fol ? FOL.t + FOL.gap : 0), zf + 0.05)); }
         }
         if (b.kind === 'wells') {
-          const m = b.m, ri = (m.D + 0.8) / 2, ro = ri + 0.9, ringH = Math.min(wt, zf + Math.max(6, 0.55 * b.per * m.Hb)), cx = (b.x0 + b.x1) / 2;
+          const m = b.m, ri = (m.D + b.wc) / 2, ro = ri + 0.9, ringH = Math.min(wt, zf + Math.max(6, 0.55 * b.per * m.Hb)), cx = (b.x0 + b.x1) / 2;
           for (let i = 0; i < b.nw; i++) {
             const cy = b.y0 + ro - 0.3 + i * b.pitch;
             inner.push(sub(cylZ(cx, cy, ro, zf - ov, ringH, 72), cylZ(cx, cy, ri, zf - 1, ringH + 1, 72)));
@@ -727,7 +735,7 @@ function makeGeometry(wasm) {
           }
         }
         if (b.kind === 'flat') {
-          const m = b.m, ri = (m.D + 0.8) / 2, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+          const m = b.m, ri = (m.D + (P.wellClear ?? 0.8)) / 2, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
           inner.push(sub(cylZ(cx, cy, ri + 0.9, zf - ov, zf + b.n * m.Hb - 0.3, 96), cylZ(cx, cy, ri, zf - 1, zf + b.n * m.Hb + 1, 96)));
           if (P.pushSlot) cuts.push(cylZ(cx, cy, 0.18 * m.D, -1, zf + 0.05, 40));
         }
@@ -763,7 +771,7 @@ function makeGeometry(wasm) {
       box = union([box, lid === 'slide' ? sub(ring, cube(-1, -1, B.Hbox - 2, X + 1, wF + 0.6, B.Hbox + 3)) : ring]);
     }
     if (P.frontTitle && B.title && !B.tongue) {
-      const zbot = (B.gf ? GF.h : B.lip ? 2.0 : 0.6) + 1.6;
+      const zbot = (B.gf ? GF.h : B.lip ? 1.8 + (P.stackClear ?? 0.2) : 0.6) + 1.6;
       let ztop = (lid === 'slide' ? B.zl : B.Hbox) - (lid === 'slide' && P.latch ? 2.4 : 1.6);
       if (lid === 'hinge' && P.clasp) ztop = Math.min(ztop, B.Hbox - 21);
       const cap = Math.min(9, (ztop - zbot) * 0.62), T0 = textPolys(B.title, 1, P.locale);
@@ -809,7 +817,7 @@ function makeGeometry(wasm) {
       parts.push(hull([prismX(circlePts(H.ya, H.za, H.rk), a, b), prismX([[B.Y - 0.4, zlow], [B.Y - 0.4, B.Hbox - 0.3], [B.Y + 0.01, B.Hbox - 0.3], [B.Y + 0.01, zlow]], a, b)]));
     }
     box = union([box, ...parts]);
-    box = sub(box, teardropX(H.ya, H.za, HINGE.hole / 2, H.x0 - 1, H.x0 + H.Lh + 1, 1));
+    box = sub(box, teardropX(H.ya, H.za, holeD(P) / 2, H.x0 - 1, H.x0 + H.Lh + 1, 1));
     if (P.clasp) {   // catch ridge on the front face for the clasp hook
       const zc = B.Hbox - 1 - CLASP.L, cw = CLASP.w + 2;
       box = union([box, prismX([[0.3, zc - 1.6], [-1.0, zc - 0.25], [-1.0, zc + 0.2], [0.3, zc + 1.4]], B.X / 2 - cw / 2, B.X / 2 + cw / 2)]);
@@ -931,16 +939,16 @@ function makeGeometry(wasm) {
       const add = [skirt];
       for (const [a, b, who] of H.knuckles) {
         if (who !== 'lid') continue;
-        add.push(prismX(circlePts(H.ya, H.za, H.rk - 0.05), a, b), cube(a, Y - 1.2, z0, b, H.ya, ztop));
+        add.push(prismX(circlePts(H.ya, H.za, H.rk - 0.05), a, b), cube(a, Y - 1.2, z0, b, H.ya + 0.7, ztop));   // tab runs past the barrel top: no tangent edge
       }
       if (P.clasp) {   // two lugs for the clasp pivot
         for (const xa of [B.X / 2 - CLASP.w / 2 - 0.4 - CLASP.lug, B.X / 2 + CLASP.w / 2 + 0.4])   // keep the lug in front of the box face below the lid
           add.push(sub(hull([cube(xa, -0.01, z0, xa + CLASP.lug, 0.6, ztop), cylX(CLASP.py, z0 - 1.0, 3.0, xa, xa + CLASP.lug)]), cube(xa - 1, -0.05, z0 - 10, xa + CLASP.lug + 1, 3, z0)));
       }
       L = union([L, ...add]);
-      const cuts = [teardropX(H.ya, H.za, HINGE.hole / 2, H.x0 - 1, H.x0 + H.Lh + 1, -1)];
+      const cuts = [teardropX(H.ya, H.za, holeD(P) / 2, H.x0 - 1, H.x0 + H.Lh + 1, -1)];
       for (const [a, b, who] of H.knuckles) if (who === 'box') cuts.push(cube(a - HINGE.gap / 2, Y - 1.4, z0 - 0.1, b + HINGE.gap / 2, H.ya + H.rk + 1, ztop + 0.1));
-      if (P.clasp) cuts.push(teardropX(CLASP.py, z0 - 1.0, HINGE.hole / 2, B.X / 2 - CLASP.w / 2 - CLASP.lug - 1, B.X / 2 + CLASP.w / 2 + CLASP.lug + 1, -1));
+      if (P.clasp) cuts.push(teardropX(CLASP.py, z0 - 1.0, holeD(P) / 2, B.X / 2 - CLASP.w / 2 - CLASP.lug - 1, B.X / 2 + CLASP.w / 2 + CLASP.lug + 1, -1));
       if (P.magnets) for (const mx of [X * 0.25, X * 0.75]) cuts.push(cylZ(mx, B.wF / 2, P.magD / 2 + P.magFit, z0 - 1, z0 + P.magH, 40));
       const region = [3, 3, X - 3, Y - 6];
       const art = artCS(B, P, region, []);
@@ -974,7 +982,7 @@ function makeGeometry(wasm) {
       cuts.push(cube(Math.min(xo + s * 2, xi - s * sl), -1, -1, Math.max(xo + s * 2, xi - s * sl), armBot, tf + 1));
     }
     plate = sub(plate, union(cuts));
-    const e = RACK.d + 0.25, pz = [];
+    const e = 0.3 + Math.min(RACK.d, Math.max(0.1, P.folGrip ?? 0.45)), pz = [];   // the pawl tip reaches folGrip past the tooth tips
     for (const s of [-1, 1]) {
       const xo = s * Wf / 2;
       const prof = s > 0 ? [[xo - 0.2, 0], [xo + e * 0.15, 0], [xo + e, tf], [xo - 0.2, tf]] : [[xo + 0.2, 0], [xo + 0.2, tf], [xo - e, tf], [xo - e * 0.15, 0]];
@@ -993,23 +1001,23 @@ function makeGeometry(wasm) {
     }
     return c;
   }
-  function pin(len) {   // snap-in hinge pin lying on its flat: head, D-shaped shaft, split barbed tip
-    const r = HINGE.pin / 2, flat = 0.35;
+  function pin(len, P) {   // snap-in hinge pin lying on its flat: head, D-shaped shaft, split barbed tip
+    const r = HINGE.pin / 2, flat = 0.35, bar = holeD(P) / 2 + 0.125 - r;   // the barb is 0.25 mm wider than the hole
     const shaft = sub(cylX(0, r - flat, r, 0, len, 32), cube(-1, -r - 1, -5, len + 1, r + 1, 0));
     const head = sub(cylX(0, 2.3 - flat, 2.3, -1.4, 0.05, 40), cube(-2, -3, -5, 1, 3, 0));
-    const barb = sub(hull([cylX(0, r - flat, r, len - 0.01, len, 32), cylX(0, r - flat, r + 0.3, len + 0.6, len + 1.0, 32), cylX(0, r - flat, r - 0.2, len + 1.9, len + 2.2, 32)]), cube(len - 1, -r - 2, -5, len + 3, r + 2, 0));
+    const barb = sub(hull([cylX(0, r - flat, r, len - 0.01, len, 32), cylX(0, r - flat, r + bar, len + 0.6, len + 1.0, 32), cylX(0, r - flat, r - 0.2, len + 1.9, len + 2.2, 32)]), cube(len - 1, -r - 2, -5, len + 3, r + 2, 0));
     let p = union([shaft, head, barb]);
     p = sub(p, cube(len - 4.5, -0.3, -1, len + 3, 0.3, 2 * r + 1));
     return p;
   }
   /* clasp profile in (u, v) = (y, z) relative to the pivot: barrel, arm hanging down in front of the catch, hook lip, grip */
-  function claspCS() {
+  function claspCS(P) {
     const t = CLASP.t, L = CLASP.L, face = -CLASP.py;          // box face at u = face
     const armIn = face - 1.3, armOut = armIn - t;
     const barrel = csPoly([circlePts(0, 0, 3.0, 48)]);
     const arm = csPoly([[[armOut, 1.0], [armOut, -L - 4.5], [armIn, -L - 4.5], [armIn, 1.0]]]);
     const lip = csPoly([[[armIn - 0.2, -L - 0.3], [face - 0.1, -L - 1.65], [face - 0.1, -L - 2.4], [armIn - 0.2, -L - 3.6]]]);
-    const hole = csPoly([circlePts(0, 0, HINGE.hole / 2, 32)]);
+    const hole = csPoly([circlePts(0, 0, holeD(P) / 2, 32)]);
     return k(k(CrossSection.union([barrel, arm, lip])).subtract(hole));
   }
 
@@ -1045,12 +1053,12 @@ function makeGeometry(wasm) {
     }
     if (B.lid === 'hinge') {
       const H = hingeGeo(B, P);
-      add('hinge-pin', null, 'box', pin(H.Lh + 0.5), {small: true, noAsm: true});
+      add('hinge-pin', null, 'box', pin(H.Lh + 0.5, P), {small: true, noAsm: true});
       if (P.clasp) {
-        const cs = claspCS();
+        const cs = claspCS(P);
         const asm = tr(k(k(k(cs.extrude(CLASP.w)).rotate([90, 0, 90]))), [B.X / 2 - CLASP.w / 2, CLASP.py, B.Hbox - 1.0]);
         add('clasp', asm, 'box', ext(cs, 0, CLASP.w), {small: true});
-        add('clasp-pin', null, 'box', pin(CLASP.w + 2 * CLASP.lug + 1.3), {small: true, noAsm: true});
+        add('clasp-pin', null, 'box', pin(CLASP.w + 2 * CLASP.lug + 1.3, P), {small: true, noAsm: true});
       }
     }
     const merged = [];
@@ -1068,7 +1076,132 @@ function makeGeometry(wasm) {
     free(finish());
     return out;
   }
-  return {buildAll};
+
+  /* ---------- tolerance test kit: small pieces built with the same code as the boxes ---------- */
+  function buildTestKit(P0) {
+    const P = {...P0, art: {...(P0.art || {})}, fill: {on: false}};
+    const parts = [];
+    const add = (name, man, role = 'box', printMan = null, extra = {}) => parts.push({name, man, role, printMan: printMan || man, ...extra});
+    const flip = m => k(m.rotate([180, 0, 0]));
+    const txtCS = (s, cap, cx, cy) => { const T = textPolys(s, cap, P.locale); return T.polys.length ? k(csPoly(T.polys).translate([cx - T.w / 2, cy - cap / 2])) : null; };
+    const topText = (s, cap, cx, cy, ztop, depth = 0.5) => { const c = txtCS(s, cap, cx, cy); return c ? ext(c, ztop - depth, ztop + 1) : null; };
+    const frontText = (s, cap, cx, cz, depth = 0.5) => { const c = txtCS(s, cap, cx, cz); return c ? tr(k(k(c.extrude(depth + 1)).rotate([90, 0, 0])), [0, depth, 0]) : null; };
+    const sideText = (s, cap, cy, cz, X, depth = 0.5) => { const c = txtCS(s, cap, cy, cz); return c ? tr(k(k(c.extrude(depth + 1)).rotate([90, 0, 90])), [X - depth, 0, 0]) : null; };
+    const hund = c => String(Math.round(c * 100)).padStart(2, '0');
+    const md = miniDims('medium', P, {});
+    const plan = (Pc, Xi, Yi, Hin, kind = 'box') => {
+      const wF = frontWall(Pc, kind), hts = boxHeights(Hin, Pc, kind, false), X = Xi + 2 * Pc.wall, Y = Yi + Pc.wall + wF;
+      const topLimit = hts.lid === 'slide' ? hts.zl : hts.lid === 'hinge' ? hts.Hbox - HINGE.skirt : hts.Hbox;
+      return {kind, cols: [], Xi, Yi, X, Y, H: Hin, d: Pc.divider, w: Pc.wall, wF, ...hts, wallTop: topLimit - 0.6, tongue: false, gf: false, R: Pc.cornerR,
+        lip: !!Pc.stackLip && hts.lid !== 'hinge', title: '', summary: []};
+    };
+    // 1. slot gauge: single-relief Medium thickness with six clearances per side
+    {
+      const cs = [0.15, 0.2, 0.25, 0.3, 0.35, 0.4], wall = 1.6, fl = 1.2, h = 12, L = md.W + 2 * P.clearW + 2 * wall;
+      const gaps = cs.map(c => md.thick + 2 * c), X = gaps.reduce((a, g) => a + g, 0) + wall * (cs.length + 1), cuts = [];
+      let x = wall;
+      cs.forEach((c, i) => { cuts.push(cube(x, wall, fl, x + gaps[i], L - wall, fl + h + 1), frontText(hund(c), 3.2, x + gaps[i] / 2, (fl + h) / 2)); x += gaps[i] + wall; });
+      cuts.push(sideText('M ' + md.thick.toFixed(1), 3.6, L / 2, (fl + h) / 2, X));
+      add('slot-gauge', sub(cube(0, 0, 0, X, L, fl + h), union(cuts)));
+    }
+    // 2. follower coupon (a real bulk slot for 4 Medium minis, cut down to 16 mm) and three followers with different grip
+    {
+      const Pb = {...P, rows: [{cls: 'medium', mode: 'bulk', count: 4, perSlot: 4}], autoBases: false, lid: 'none', stackLip: false, frontTitle: false, gridfinity: false, notch: false, follower: true, boxTitles: {}};
+      const B = planBoxes(Pb)[0], blk = B.cols[0].blocks.find(b => b.kind === 'bulk'), top = B.zf + 16;
+      let box = inter(buildBox(B, Pb), cube(-1, -1, -1, B.X + 1, B.Y + 1, top));
+      box = sub(box, frontText('BULK', 3.2, B.X / 2, top / 2 + 1));
+      add('follower-coupon', box);
+      for (const g of [0.3, 0.4, 0.5]) {
+        const f = follower(blk, {...Pb, folGrip: g}), hf = Math.max(12, 0.58 * blk.m.H);
+        add('follower-grip-' + hund(g), sub(f, topText(hund(g), 4, 0, hf * 0.42, FOL.t, 0.5)));
+      }
+    }
+    // 3. trough gauge: five Ø25 bases on edge, three widths
+    {
+      const D = 25, Hb = baseHb(D), n = 5, wall = 1.6, fl = 1.2, h = 16, cl = [0.6, 1.0, 1.4], Lt = n * (Hb + 0.25) + 1, ov = 0.2;
+      const ws = cl.map(c => D + c), X = ws.reduce((a, b) => a + b, 0) + wall * 4, Y = Lt + 2 * wall;
+      const cav = [], rails = [], cuts = []; let x = wall;
+      cl.forEach((c, i) => {
+        const bw = ws[i], x0 = x, x1 = x + bw, a = Math.min((bw - D) / 2 + Hb + 0.6, bw * 0.3), cx = (x0 + x1) / 2, s2 = clamp(0.3 * D, 6, 16);
+        cav.push(cube(x0, wall, fl, x1, wall + Lt, fl + h + 1));
+        rails.push(prismY([[x0 - ov, fl - ov], [x0 + a + ov, fl - ov], [x0 - ov, fl + a + ov]], wall - ov, wall + Lt + ov));
+        rails.push(prismY([[x1 + ov, fl - ov], [x1 + ov, fl + a + ov], [x1 - a - ov, fl - ov]], wall - ov, wall + Lt + ov));
+        cuts.push(cube(cx - s2 / 2, wall + 3, -1, cx + s2 / 2, wall + Lt - 3, fl + 0.05), frontText(c.toFixed(1), 3.5, cx, (fl + h) / 2));
+        x = x1 + wall;
+      });
+      add('trough-gauge', sub(union([sub(cube(0, 0, 0, X, Y, fl + h), union(cav)), ...rails]), union(cuts)));
+    }
+    // 4. well gauge: stacked Ø25 bases, three diameters
+    {
+      const D = 25, cl = [0.6, 0.8, 1.0], ring = 0.9, fl = 1.2, hr = 8, gap = 3, ods = cl.map(c => D + c + 2 * ring), od = Math.max(...ods);
+      const X = ods.reduce((a, b) => a + b, 0) + gap * 4, Y = od + 2 * gap + 7, adds = [], cuts = []; let x = gap;
+      cl.forEach((c, i) => {
+        const ri = (D + c) / 2, ro = ri + ring, cx = x + ro, cy = 7 + gap + od / 2;
+        adds.push(sub(cylZ(cx, cy, ro, fl - 0.2, fl + hr, 96), cylZ(cx, cy, ri, fl - 1, fl + hr + 1, 96)));
+        cuts.push(cylZ(cx, cy, 0.2 * D, -1, fl + 0.05, 40), topText(c.toFixed(1), 3.5, cx, 4.5, fl, 0.4));
+        x += 2 * ro + gap;
+      });
+      add('well-gauge', sub(union([ext(rrect(0, 0, X, Y, 3), 0, fl), ...adds]), union(cuts)));
+    }
+    // 5. sliding lid: a short frame with the real groove, latch bump and stacking lip, and three lids with different clearance
+    const Pc = {...P, lid: 'slide', latch: true, stackLip: true, gridfinity: false, frontTitle: false};
+    const SB = plan(Pc, 44, 52, 6);
+    add('slide-frame', buildBox(SB, Pc));
+    for (const c of [0.3, 0.4, 0.5]) {
+      const Pl = {...Pc, lidClear: c, art: {logo: false, wordmark: false, title: false, map: false, style: 'inlay', depth: 0.6}};
+      const L = buildLid(SB, Pl), cs = txtCS(c.toFixed(2), 7, SB.X / 2, SB.Y - 11.5);
+      const lid = sub(L.lid, ext(cs, L.top - 0.6, L.top + 1)), art = inter(ext(cs, L.top - 0.6, L.top), L.lid), nm = 'slide-lid-' + c.toFixed(2);
+      add(nm, lid, 'lid', flip(lid)); add(nm + '-art', art, 'art', flip(art), {artOf: nm});
+    }
+    // 6. stacking plates: same outline as the frame, three bottom chamfers, to sit in the frame's lip
+    for (const c of [0.1, 0.2, 0.3]) {
+      const Ps = {...Pc, stackClear: c}, Bs = {...SB, Hbox: 4.2, lip: true, tongue: false, gf: false};
+      const cav = ext(rrect(Pc.wall, SB.wF, SB.Xi, SB.Yi, Math.max(0.3, SB.R - Pc.wall)), 1.2, 6), cs = txtCS(c.toFixed(1), 9, SB.X / 2, SB.Y / 2);
+      add('stack-plate-' + c.toFixed(1), sub(sub(shell(Bs, Ps).solid, cav), ext(cs, 0.8, 2)));
+    }
+    // 7. hinge coupon: a small hinged box with the real knuckles, pin, clasp and catch
+    {
+      const Ph = {...P, lid: 'hinge', clasp: true, magnets: false, frontTitle: false, stackLip: false, gridfinity: false};
+      const B = plan(Ph, 56, 30, 20);
+      add('hinge-box', buildBox(B, Ph));
+      const L = buildLid(B, {...Ph, art: {logo: false, wordmark: false, title: false, map: false, style: 'deboss', depth: 0.6}});
+      add('hinge-lid', L.lid, 'lid', flip(L.lid));
+      const H = hingeGeo(B, Ph);
+      add('hinge-pin', null, 'box', pin(H.Lh + 0.5, Ph));
+      add('clasp', null, 'box', ext(claspCS(Ph), 0, CLASP.w));
+      add('clasp-pin', null, 'box', pin(CLASP.w + 2 * CLASP.lug + 1.3, Ph));
+    }
+    // 8. pin gauge: five hinge holes and a test pin
+    {
+      const cl = [0.2, 0.3, 0.35, 0.4, 0.5], pitch = 8, Y = cl.length * pitch + 4, Xg = 10, Z = 13, zc = 6.2, cuts = [];
+      cl.forEach((c, i) => { const y = 2 + pitch / 2 + i * pitch; cuts.push(teardropX(y, zc, (HINGE.pin + c) / 2, -1, Xg + 1, 1), topText(hund(c), 3, Xg / 2, y, Z, 0.5)); });
+      add('pin-gauge', sub(cube(0, 0, 0, Xg, Y, Z), union(cuts)));
+      add('test-pin', null, 'box', pin(Xg + 0.4, P));
+    }
+    // 9. magnet gauge: five press-fit pockets for the magnet size in the settings
+    {
+      const fits = [0.05, 0.1, 0.15, 0.2, 0.25], d = P.magD, h = P.magH, cell = d + 5, X = fits.length * cell + 2, Y = d + 11, Z = h + 1.4, cuts = [];
+      fits.forEach((f, i) => { const cx = 1 + cell / 2 + i * cell; cuts.push(cylZ(cx, 6.5 + d / 2, d / 2 + f, Z - h - 0.2, Z + 1, 64), topText(hund(f), 3, cx, 3.2, Z, 0.4)); });
+      add('magnet-gauge', sub(ext(rrect(0, 0, X, Y, 2), 0, Z), union(cuts)));
+    }
+    // 10. one Gridfinity unit with magnet holes
+    {
+      const Bg = {kind: 'box', X: 41.5, Y: 41.5, Hbox: GF.h + 3.2, gf: true, R: 3.75, tongue: false, lip: false};
+      const cav = ext(rrect(1.6, 1.6, 38.3, 38.3, 2.2), GF.h + 1.2, GF.h + 5), cs = txtCS('GF', 9, 41.5 / 2, 41.5 / 2);
+      add('gridfinity-1x1', sub(sub(shell(Bg, {...P, gfMagnets: true}).solid, cav), ext(cs, GF.h + 0.8, GF.h + 2)));
+    }
+    const out = [], shifts = new Map();
+    for (const p of parts) {
+      let pm = p.printMan, shift;
+      if (p.artOf && shifts.has(p.artOf)) shift = shifts.get(p.artOf);
+      else { const bb = pm.boundingBox(); shift = [-bb.min[0], -bb.min[1], -bb.min[2]]; }
+      shifts.set(p.name, shift);
+      out.push({name: p.name, role: p.role, count: 1, small: true, artOf: p.artOf, assembled: p.man ? toMesh(p.man) : null, printMesh: toMesh(tr(pm, shift))});
+    }
+    free(finish());
+    return out;
+  }
+  return {buildAll, buildTestKit};
 }
 
 function estimate(parts, P) {
@@ -1132,12 +1265,12 @@ function make3MF(parts, P, title) {
     for (const [p, px, py] of pl.items) {
       let oid = made.get(p);
       if (!oid) {
-        const art = p.name === 'lid' ? parts.find(q => q.name === 'lid-art') : null;
+        const art = parts.find(q => q.artOf === p.name) || (p.name === 'lid' ? parts.find(q => q.name === 'lid-art') : null);
         if (art) {
           const a = id++, b = id++, c = id++;
-          objs.push(`<object id="${a}" name="lid" type="model" pid="1" pindex="${roleIdx.lid}">${meshXml(p.printMesh)}</object>`);
-          objs.push(`<object id="${b}" name="lid-art" type="model" pid="1" pindex="${roleIdx.art}">${meshXml(art.printMesh)}</object>`);
-          objs.push(`<object id="${c}" name="${esc(title)} lid" type="model"><components><component objectid="${a}"/><component objectid="${b}"/></components></object>`);
+          objs.push(`<object id="${a}" name="${esc(p.name)}" type="model" pid="1" pindex="${roleIdx[p.role] ?? 1}">${meshXml(p.printMesh)}</object>`);
+          objs.push(`<object id="${b}" name="${esc(art.name)}" type="model" pid="1" pindex="${roleIdx.art}">${meshXml(art.printMesh)}</object>`);
+          objs.push(`<object id="${c}" name="${esc(title)} ${esc(p.name)}" type="model"><components><component objectid="${a}"/><component objectid="${b}"/></components></object>`);
           oid = c;
         } else {
           oid = id++;
@@ -1152,6 +1285,73 @@ function make3MF(parts, P, title) {
       `<m:colorgroup id="1">${cols.map(c => `<m:color color="${c}"/>`).join('')}</m:colorgroup>\n${objs.join('\n')}\n</resources>\n<build>\n${items.join('\n')}\n</build>\n</model>\n`;
     return {name: plates.length > 1 ? `plate-${pi + 1}` : '', files: {'[Content_Types].xml': ct, '_rels/.rels': rels, '3D/3dmodel.model': model}};
   });
+}
+
+/* how to read the tolerance test kit; values in the text are the current settings */
+function kitReadme(P, lang) {
+  const f = v => (+v).toFixed(2).replace(/0$/, ''), tr = lang === 'tr';
+  if (tr) return `Layered Mini Box Maker — tolerans test kiti
+BerkayMakes · The Living Forge
+
+Hepsini dışa aktarıldığı gibi bas: destek yok, kutularda kullanacağın filament ve ayarlarla (0,4 mm nozul, 0,2 mm katman).
+Parçalardaki sayılar mm cinsinden boşluktur; iki haneli sayılar yüzde birdir (35 = 0,35 mm).
+Her testte en iyi sonucu veren değeri seç ve kutu yapıcıda "Ölçüler, duvarlar ve tabla > Boşluklar, duvarlar ve tabla" altına yaz.
+
+1. slot-gauge — mini yuvaları (ayar: Yuva kalınlık boşluğu, şu an ${f(P.clearT)}).
+   Tek kabartmalı bir Orta miniyi dil tarafından her yuvaya it. Zorlamadan giren ama sallanmayan en dar yuvayı seç. Basamaklı minilerin varsa seçtiğin yuvaya girdiğini de dene.
+2. follower-coupon + follower-grip-30/40/50 — toplu yuva iticisi (ayar: İtici tutuşu, şu an ${f(P.folGrip)}).
+   Her iticiyi yukarıdan tak ve dişler boyunca minilere doğru it. Kolayca tıklayarak ilerleyen ama ters yöne itince geri kaçmayanı seç. Kaçıyorsa büyük sayıyı, zor itiliyorsa küçük sayıyı seç.
+3. trough-gauge — dik duran kaideler (ayar: Oluk boşluğu, şu an ${f(P.troughClear)}).
+   Her oluğa beş Ø25 kaide diz. Kaidelerin kolayca girip çıktığı ama eğince yatmadığı oluğu seç.
+4. well-gauge — üst üste kaideler (ayar: Kuyu boşluğu, şu an ${f(P.wellClear)}).
+   Her kuyuya iki kaide koy. Serbestçe düşen ama yalpalamayanı seç.
+5. slide-frame + slide-lid-0.30/0.40/0.50 — sürgülü kapak (ayar: Kapak kayma boşluğu, şu an ${f(P.lidClear)}).
+   Her kapağı önden sür, tık diye oturmalı; açmak için öndeki dili tırnakla kaldır. Boşluk yapmadan rahat kayanı seç.
+   Tık sesini de değerlendir: çok yumuşaksa Kilit çıkıntısı yüksekliğini (şu an ${f(P.latchBump)}) 0,1–0,2 artır, çok sertse azalt.
+   Kapaklardaki sayılar iki renk kakmadır: kakma rengini de bu baskıda dene.
+6. stack-plate-0.1/0.2/0.3 — istif kenarı (ayar: İstif boşluğu, şu an ${f(P.stackClear)}).
+   Her plakayı çerçevenin üstüne koy. Kenarın içine oturup sallanmadan ve kaymadan düz duranı seç.
+7. hinge-box + hinge-lid + hinge-pin + clasp + clasp-pin — mevcut ayarlarla menteşeli kapak ve mandal.
+   Pimi menteşe boğumlarından, ucu öbür taraftan tık diye çıkana kadar it; kapak serbestçe dönmeli. Mandalı kendi pimiyle tak; sıkı bir itişle tırnağın üstünden geçip oturmalı.
+8. pin-gauge + test-pin — menteşe pimi deliği (ayar: Menteşe pimi boşluğu, şu an ${f(P.hingeClear)}).
+   Test pimini her deliğe tık diye geçene kadar it. Pimin serbestçe döndüğü ama sallanmadığı deliği seç.
+9. magnet-gauge — mıknatıs yuvaları (ayar: Sıkı geçme boşluğu, şu an ${f(P.magFit)}; mıknatıs ${f(P.magD)} × ${f(P.magH)} mm).
+   Her yuvaya bir mıknatıs bastır. Mıknatısı yapıştırıcısız sıkı tutan ama çatlatmayanı seç.
+10. gridfinity-1x1 — yalnızca Gridfinity kullanıyorsan: tablana zorlamadan oturmalı; dört delik 6 × 2 mm mıknatıs alır.
+
+Yuvanın genişliği (Yuva yan boşluğu, şu an ${f(P.clearW)}) en geniş minine göre ayarlanır; slot-gauge yuvalarının uzunluğu bu ayarla yapılır, en geniş Orta minin rahat girmeli.
+`;
+  return `Layered Mini Box Maker — tolerance test kit
+BerkayMakes · The Living Forge
+
+Print everything as exported: no supports, with the filament and settings you will use for the boxes (0.4 mm nozzle, 0.2 mm layers).
+Numbers on the pieces are clearances in mm; two-digit numbers are hundredths (35 = 0.35 mm).
+For each test pick the value that works best and type it into the box maker under "Fit, walls and plate > Clearances, walls and plate".
+
+1. slot-gauge — mini slots (setting: Slot thickness clearance, now ${f(P.clearT)}).
+   Push a single-relief Medium mini, tab first, into each slot. Pick the tightest slot it slides into without force and without rattling. If you own stepped minis, check they still fit the slot you pick.
+2. follower-coupon + follower-grip-30/40/50 — bulk-slot follower (setting: Follower grip, now ${f(P.folGrip)}).
+   Drop each follower in from above and push it along the teeth toward the minis. Pick the one that clicks forward easily but will not slide back when you push the other way. If it slips, go higher; if it is hard to push, go lower.
+3. trough-gauge — bases on edge (setting: Trough clearance, now ${f(P.troughClear)}).
+   Stand five Ø25 bases in each trough. Pick the trough where they drop in and lift out easily but do not lie down when you tilt it.
+4. well-gauge — stacked bases (setting: Well clearance, now ${f(P.wellClear)}).
+   Stack two bases in each well. Pick the well they drop into freely without wobbling.
+5. slide-frame + slide-lid-0.30/0.40/0.50 — sliding lid (setting: Lid sliding clearance, now ${f(P.lidClear)}).
+   Slide each lid in from the front until it clicks; lift the front tab with a fingernail to open. Pick the lid that slides smoothly without play.
+   Judge the click too: if it is too soft, raise Latch bump height (now ${f(P.latchBump)}) by 0.1–0.2; if it is too hard, lower it.
+   The numbers on the lids are a two-colour inlay, so this also tests your inlay colour.
+6. stack-plate-0.1/0.2/0.3 — stacking lip (setting: Stacking clearance, now ${f(P.stackClear)}).
+   Put each plate on the frame. Pick the one that drops into the lip and sits flat without rocking or sliding.
+7. hinge-box + hinge-lid + hinge-pin + clasp + clasp-pin — hinged lid and clasp at the current settings.
+   Push the pin through the knuckles until its tip clicks out the far side; the lid should swing freely. Fit the clasp with its pin; it should snap over the catch with a firm push.
+8. pin-gauge + test-pin — hinge pin hole (setting: Hinge pin clearance, now ${f(P.hingeClear)}).
+   Push the test pin through each hole until it clicks. Pick the hole where the pin turns freely but does not wobble.
+9. magnet-gauge — magnet pockets (setting: Press-fit clearance, now ${f(P.magFit)}; magnets ${f(P.magD)} × ${f(P.magH)} mm).
+   Press a magnet into each pocket. Pick the one that holds the magnet firmly without glue but does not crack.
+10. gridfinity-1x1 — only if you use Gridfinity: it should drop into your baseplate without force; the four holes take 6 × 2 mm magnets.
+
+Slot width (Slot side clearance, now ${f(P.clearW)}) follows your widest mini: the slot-gauge slots are made with it, so your widest Medium mini should go in easily.
+`;
 }
 
 {
@@ -1195,7 +1395,9 @@ const TR = {"Carry boxes for your Layered Minis and their bases: say what goes i
   "Add rows to start.": "Başlamak için satır ekle.", "spare": "boş", "rough": "yaklaşık", "Box": "Kutu",
   "Set this row to fit them": "Bu satırı bunlara göre ayarla", "Add a row for these": "Bunlar için satır ekle", "Measured": "Ölçülen", "class": "boy", "Could not read": "Okunamadı",
   "Drop its parts in Bambu Studio as one object with parts, or open the 3MF.": "Parçaları Bambu Studio'ya tek nesne olarak at ya da 3MF'yi aç.",
-  "trays, stacked": "tepsi, istifli", "The fill row got": "Doldur satırına sığan"};
+  "trays, stacked": "tepsi, istifli", "The fill row got": "Doldur satırına sığan",
+  "Not sure about a clearance? Print the test kit first: small pieces made with the same code as your boxes, each labelled with its value, plus a README that says which setting to change.": "Bir boşluktan emin değil misin? Önce test kitini bas: kutularınla aynı kodla yapılan, her biri kendi değeriyle etiketli küçük parçalar ve hangi ayarı değiştireceğini söyleyen bir README.",
+  "Download tolerance test kit (.zip)": "Tolerans test kitini indir (.zip)"};
 let LANG = 'en';
 try { LANG = localStorage.getItem('lmm-lang') || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en'); } catch (e) {}
 const T = s => LANG === 'tr' && TR[s] ? TR[s] : s;
@@ -1273,10 +1475,14 @@ const CHECKS = {autoBases: ['autoBases'], latch: ['latch'], clasp: ['clasp'], ma
 const NUMS = {magD: ['magD'], magH: ['magH'], magFit: ['magFit'], fillX: ['fill', 'x'], fillY: ['fill', 'y'], fillZ: ['fill', 'z']};
 const ADV = [['clearW', 'Slot side clearance', 0.05, 0, 3], ['clearT', 'Slot thickness clearance', 0.05, 0.1, 1], ['bulkGap', 'Bulk gap per mini', 0.05, 0, 1], ['bulkSlack', 'Bulk slack', 0.1, 0, 5],
   ['topClear', 'Headroom', 0.1, 0.2, 5], ['wall', 'Outer wall', 0.05, 1.2, 3], ['divider', 'Ribs and dividers', 0.05, 0.6, 2.5], ['floor', 'Floor', 0.2, 0.8, 3], ['ribFrac', 'Rib height share', 0.05, 0.3, 1],
-  ['lidT', 'Sliding lid thickness', 0.2, 1.8, 4], ['lidClear', 'Lid sliding clearance', 0.05, 0.2, 1], ['cornerR', 'Corner radius', 0.5, 0.5, 10], ['margin', 'Plate margin', 1, 0, 20]];
+  ['lidT', 'Sliding lid thickness', 0.2, 1.8, 4], ['lidClear', 'Lid sliding clearance', 0.05, 0.2, 1], ['latchBump', 'Latch bump height', 0.1, 0.4, 1.4],
+  ['troughClear', 'Trough clearance', 0.1, 0.2, 3], ['wellClear', 'Well clearance', 0.1, 0.2, 3], ['folGrip', 'Follower grip', 0.05, 0.1, 0.5],
+  ['hingeClear', 'Hinge pin clearance', 0.05, 0.1, 0.8], ['stackClear', 'Stacking clearance', 0.05, 0, 0.8], ['magFit', 'Press-fit clearance', 0.05, 0, 0.5],
+  ['cornerR', 'Corner radius', 0.5, 0.5, 10], ['margin', 'Plate margin', 1, 0, 20]];
 const TR2 = {'Slot side clearance': 'Yuva yan boşluğu', 'Slot thickness clearance': 'Yuva kalınlık boşluğu', 'Bulk gap per mini': 'Toplu yuvada mini başına boşluk', 'Bulk slack': 'Toplu yuva payı', 'Headroom': 'Üst boşluk',
   'Outer wall': 'Dış duvar', 'Ribs and dividers': 'Kaburgalar ve ayraçlar', 'Floor': 'Taban', 'Rib height share': 'Kaburga yükseklik oranı', 'Sliding lid thickness': 'Sürgülü kapak kalınlığı', 'Lid sliding clearance': 'Kapak kayma boşluğu',
-  'Corner radius': 'Köşe yarıçapı', 'Plate margin': 'Tabla payı', 'Plate X': 'Tabla X', 'Plate Y': 'Tabla Y', 'Plate Z': 'Tabla Z'};
+  'Corner radius': 'Köşe yarıçapı', 'Plate margin': 'Tabla payı', 'Latch bump height': 'Kilit çıkıntısı yüksekliği', 'Trough clearance': 'Oluk boşluğu', 'Well clearance': 'Kuyu boşluğu',
+  'Follower grip': 'İtici tutuşu', 'Hinge pin clearance': 'Menteşe pimi boşluğu', 'Stacking clearance': 'İstif boşluğu', 'Plate X': 'Tabla X', 'Plate Y': 'Tabla Y', 'Plate Z': 'Tabla Z'};
 Object.assign(TR, TR2);
 function renderAdv() {
   $('adv').innerHTML = ADV.map(([k, l, st, a, b]) => `<label><span>${esc(T(l))}</span><input type="number" data-adv="${k}" step="${st}" min="${a}" max="${b}" value="${S[k]}"></label>`).join('') +
@@ -1452,7 +1658,7 @@ function drawPlan(B) {
     s += `<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="${fillFor[b.kind] || 'none'}" stroke="${ink}" stroke-opacity=".7" stroke-width="0.35"${b.kind === 'spare' ? ' stroke-dasharray="1.5 1.2"' : ''}/>`;
     if (b.kind === 'single') for (let i = 1; i < b.n; i++) { const ry = y(b.y0 + i * b.gap + (i - 1) * b.d + b.d / 2); s += `<line x1="${x}" x2="${x + w}" y1="${ry}" y2="${ry}" stroke="${ink}" stroke-opacity=".45" stroke-width="0.25"/>`; }
     if (b.kind === 'ready') for (let i = 0; i < b.n; i++) { const cy = y(b.y0 + i * (b.pitch + b.d) + b.pitch / 2); s += `<circle cx="${x + w / 2}" cy="${cy}" r="${b.m.D / 2}" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width="0.3"/>`; }
-    if (b.kind === 'wells') for (let i = 0; i < b.nw; i++) { const cy = y(b.y0 + (b.m.D + 0.8) / 2 + 0.6 + i * b.pitch); s += `<circle cx="${x + w / 2}" cy="${cy}" r="${(b.m.D + 0.8) / 2}" fill="none" stroke="${ink}" stroke-opacity=".6" stroke-width="0.35"/>`; }
+    if (b.kind === 'wells') for (let i = 0; i < b.nw; i++) { const cy = y(b.y0 + (b.m.D + b.wc) / 2 + 0.6 + i * b.pitch); s += `<circle cx="${x + w / 2}" cy="${cy}" r="${(b.m.D + b.wc) / 2}" fill="none" stroke="${ink}" stroke-opacity=".6" stroke-width="0.35"/>`; }
     if (b.kind === 'flat') s += `<circle cx="${x + w / 2}" cy="${y((b.y0 + b.y1) / 2)}" r="${(b.m.D + 0.8) / 2}" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width="0.35"/>`;
     const lab = b.kind === 'spare' ? T('spare') : blockLabel(b, S), fs = Math.max(2.4, Math.min(5, w / Math.max(3, lab.length) * 1.5, h * 0.4));
     if (lab && w > 6 && h > 5) s += `<text x="${x + w / 2}" y="${yy + h / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="${ink}" font-family="Germania One, Georgia, serif">${esc(lab)}</text>`;
@@ -1518,6 +1724,20 @@ $('dl').onclick = async () => {
   b.disabled = false; $('status').textContent = '';
 };
 
+$('kitBtn').onclick = async () => {
+  if (!GEO) return;
+  const b = $('kitBtn'); b.disabled = true; $('status').textContent = T('Building…');
+  try {
+    await new Promise(r => setTimeout(r, 20));
+    const {zipSync} = await import(FFLATE_URL), enc = new TextEncoder(), files = {}, parts = GEO.buildTestKit(P());
+    for (const p of parts) files['tolerance-test/' + p.name + '.stl'] = new Uint8Array(stlBinary(p.printMesh));
+    for (const pl of make3MF(parts, P(), 'tolerance test')) { const z = {}; for (const [n, c] of Object.entries(pl.files)) z[n] = enc.encode(c); files['tolerance-test/tolerance-test' + (pl.name ? '-' + pl.name : '') + '.3mf'] = zipSync(z, {level: 6}); }
+    files['tolerance-test/README.txt'] = enc.encode(kitReadme(P(), LANG));
+    await saveFile('mini-box-tolerance-test.zip', zipSync(files, {level: 6}));
+  } catch (e) { console.error(e); toast(e.message); }
+  b.disabled = false; $('status').textContent = '';
+};
+
 /* ---------- 3D ---------- */
 let THREE, OrbitControls, renderer, scene, camera, controls, group;
 const view = $('view');
@@ -1556,7 +1776,7 @@ function ghosts(B) {
     if (b.kind === 'bulk') for (let i = 0; i < b.n; i++) add(new THREE.BoxGeometry(wMini, m.thick, m.H), gm, cx, b.y0 + 0.3 + i * (m.thick + S.bulkGap) + m.thick / 2, zf + m.H / 2);
     if (b.kind === 'ready') for (let i = 0; i < b.n; i++) { const cy = b.y0 + i * (b.pitch + b.d) + b.pitch / 2; add(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 40), bm, cx, cy, zf + m.Hb / 2, Math.PI / 2); add(new THREE.BoxGeometry(wMini, m.thick, m.figH), gm, cx, cy, zf + m.Hb + m.figH / 2); }
     if (b.kind === 'trough') for (let i = 0; i < b.n; i++) add(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 40), bm, cx, b.y0 + 0.5 + i * (m.Hb + 0.25) + m.Hb / 2, zf + m.D / 2);
-    if (b.kind === 'wells') { let left = b.holds; for (let i = 0; i < b.nw; i++) { const n = Math.min(b.per, left); left -= n; const cy = b.y0 + (m.D + 0.8) / 2 + 0.6 + i * b.pitch; for (let j = 0; j < n; j++) add(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 40), bm, cx, cy, zf + j * m.Hb + m.Hb / 2, Math.PI / 2); } }
+    if (b.kind === 'wells') { let left = b.holds; for (let i = 0; i < b.nw; i++) { const n = Math.min(b.per, left); left -= n; const cy = b.y0 + (m.D + b.wc) / 2 + 0.6 + i * b.pitch; for (let j = 0; j < n; j++) add(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 40), bm, cx, cy, zf + j * m.Hb + m.Hb / 2, Math.PI / 2); } }
     if (b.kind === 'flat') { const cy = (b.y0 + b.y1) / 2; let z = zf; for (let j = 0; j < b.n; j++) { add(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 48), bm, cx, cy, z + m.Hb / 2, Math.PI / 2); z += m.Hb; } for (let j = 0; j < b.n; j++) { add(new THREE.BoxGeometry(wMini, m.H * 0.9, m.thick), gm, cx, cy, z + m.thick / 2); z += m.thick + 0.8; } }
   }
 }

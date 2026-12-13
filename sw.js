@@ -2,7 +2,7 @@
    Serves the saved copy first (instant, works with no signal) and refreshes it in the background,
    so an updated index.html shows up on the launch after next. To push an update at once (the app then
    offers a "Reload" button), also bump VERSION below when you upload new files. */
-const VERSION = 'lmm-2026-12-13-04';
+const VERSION = 'lmm-2026-12-13-05';
 const FILES = ['./', 'index.html', 'three.min.js', 'gallery.enc', 'exporter.enc', 'manifest.webmanifest',
   'gal/ds24.enc', 'gal/cd1.enc', 'gal/ds25.enc', 'gal/cd2.enc', 'gal/vd21.enc', 'gal/hl.enc', 'gal/med.enc', 'gal/phx.enc', 'gal/cs2.enc', 'gal/hh4.enc', 'gal/rh3.enc', 'gal/nov.enc',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('lmm-') && k !== VERSION) await caches.delete(k);   // leave the box maker's cache alone
     await self.clients.claim();
   })());
 });
@@ -23,6 +23,7 @@ self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.startsWith(new URL('box/', self.registration.scope).pathname)) return;   // the box maker has its own offline copy
   const nav = req.mode === 'navigate';
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);

@@ -252,12 +252,13 @@ const DEFAULTS = {
     {cls: 'large', mode: 'flat', count: 2, stack: 2, name: 'LARGE'}],
   autoBases: true, baseStore: 'trough', grouping: 'height',
   relief: 'single', reliefN: 3, thickScale: true,
-  clearW: 0.5, clearT: 0.3, bulkGap: 0.15, bulkSlack: 0.6, topClear: 0.5,
+  clearW: 0.5, clearT: 0.2, bulkGap: 0.15, bulkSlack: 0.6, topClear: 0.5,
   wall: 1.6, divider: 0.9, floor: 1.2, ribFrac: 0.7,
   notch: true, pushSlot: true, baseRails: true, follower: true,
-  lid: 'slide', lidT: 2.4, lidClear: 0.4, latch: true, clasp: true,
+  lid: 'slide', lidT: 2.4, lidClear: 0.3, latch: true, clasp: true,
   magnets: false, magD: 6, magH: 3, magFit: 0.15,
-  troughClear: 1.0, wellClear: 0.8, folGrip: 0.45, hingeClear: 0.35, stackClear: 0.2, latchBump: 0.9,
+  troughClear: 0.6, wellClear: 0.6, folGrip: 0.5, hingeClear: 0.35, stackClear: 0.1, latchBump: 0.9,
+  tolV: 2,   // tolerance defaults version: 2 = measured on the X2D test kit (Dec 2026)
   stackLip: true, gridfinity: false, gfMagnets: false,
   art: {logo: true, wordmark: true, title: true, map: true, style: 'inlay', depth: 0.6},
   frontTitle: true,
@@ -330,7 +331,7 @@ function rowBlocks(row, ri, P, maxLen) {
 }
 function baseBlocks(cls, n, store, perWell, P, maxLen, base = {}) {
   const m = miniDims(cls, P), out = [];
-  const wc = P.wellClear ?? 0.8, tc = P.troughClear ?? 1.0;
+  const wc = P.wellClear ?? 0.6, tc = P.troughClear ?? 0.6;
   if (store === 'wells') out.push({...base, cls, m, kind: 'wells', nb: n, perWell, wc, d: dFor(cls, P), w: m.D + wc + 1.8 - 0.6, len: 0, H: 0});
   else {
     const fol = P.follower ? FOL.t + FOL.gap : 0, per = m.Hb + 0.25, cap = Math.max(1, Math.floor((maxLen - 1 - fol) / per));
@@ -689,7 +690,7 @@ function makeGeometry(wasm) {
       }
       return {solid: union([...feet, ext(rrect(0, 0, X, Y, R), GF.h - 0.02, H)])};
     }
-    const c = B.lip ? 1.8 + (P.stackClear ?? 0.2) : 0.6;   // the bottom nests into the 0.8 mm lip of the box below
+    const c = B.lip ? 1.8 + (P.stackClear ?? 0.1) : 0.6;   // the bottom nests into the 0.8 mm lip of the box below
     return {solid: hull([ext(rrect(c, c, X - 2 * c, Y - 2 * c, Math.max(0.5, R - c)), 0, 0.01), ext(rrect(0, 0, X, Y, R), c, H)])};
   }
 
@@ -736,7 +737,7 @@ function makeGeometry(wasm) {
           }
         }
         if (b.kind === 'flat') {
-          const m = b.m, ri = (m.D + (P.wellClear ?? 0.8)) / 2, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+          const m = b.m, ri = (m.D + (P.wellClear ?? 0.6)) / 2, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
           inner.push(sub(cylZ(cx, cy, ri + 0.9, zf - ov, zf + b.n * m.Hb - 0.3, 96), cylZ(cx, cy, ri, zf - 1, zf + b.n * m.Hb + 1, 96)));
           if (P.pushSlot) cuts.push(cylZ(cx, cy, 0.18 * m.D, -1, zf + 0.05, 40));
         }
@@ -772,7 +773,7 @@ function makeGeometry(wasm) {
       box = union([box, lid === 'slide' ? sub(ring, cube(-1, -1, B.Hbox - 2, X + 1, wF + 0.6, B.Hbox + 3)) : ring]);
     }
     if (P.frontTitle && B.title && !B.tongue) {
-      const zbot = (B.gf ? GF.h : B.lip ? 1.8 + (P.stackClear ?? 0.2) : 0.6) + 1.6;
+      const zbot = (B.gf ? GF.h : B.lip ? 1.8 + (P.stackClear ?? 0.1) : 0.6) + 1.6;
       let ztop = (lid === 'slide' ? B.zl : B.Hbox) - (lid === 'slide' && P.latch ? 2.4 : 1.6);
       if (lid === 'hinge' && P.clasp) ztop = Math.min(ztop, B.Hbox - 21);
       const cap = Math.min(9, (ztop - zbot) * 0.62), T0 = textPolys(B.title, 1, P.locale);
@@ -1044,7 +1045,7 @@ function makeGeometry(wasm) {
       cuts.push(cube(Math.min(xo + s * 2, xi - s * sl), -1, -1, Math.max(xo + s * 2, xi - s * sl), armBot, tf + 1));
     }
     plate = sub(plate, union(cuts));
-    const e = 0.3 + Math.min(RACK.d, Math.max(0.1, P.folGrip ?? 0.45)), pz = [];   // the pawl tip reaches folGrip past the tooth tips
+    const e = 0.3 + Math.min(RACK.d, Math.max(0.1, P.folGrip ?? 0.5)), pz = [];   // the pawl tip reaches folGrip past the tooth tips
     for (const s of [-1, 1]) {
       const xo = s * Wf / 2;
       const prof = s > 0 ? [[xo - 0.2, 0], [xo + e * 0.15, 0], [xo + e, tf], [xo - 0.2, tf]] : [[xo + 0.2, 0], [xo + 0.2, tf], [xo - e, tf], [xo - e * 0.15, 0]];
@@ -1524,7 +1525,15 @@ const PRESETS = {
   'Dragon trays': {title: 'DRAGONS', autoBases: false, boxTitles: {}, rows: [{cls: 'huge', mode: 'tray', count: 3, name: 'DRAGON'}]}};
 let S;
 function fresh() { const s = clone(DEFAULTS); Object.assign(s, clone(PRESETS['Party box'])); return s; }
+// settings saved before the measured tolerances keep any value the user changed; untouched old defaults move to the new ones
+const OLD_TOL = {clearT: 0.3, troughClear: 1.0, wellClear: 0.8, lidClear: 0.4, stackClear: 0.2, folGrip: 0.45};
+function migrate(o) {
+  if (!o || typeof o !== 'object' || (o.tolV || 1) >= DEFAULTS.tolV) return o;
+  o = {...o}; for (const [k, v] of Object.entries(OLD_TOL)) if (o[k] === v) o[k] = DEFAULTS[k];
+  o.tolV = DEFAULTS.tolV; return o;
+}
 function normalize(o) {
+  o = migrate(o);
   const s = Object.assign(fresh(), o || {});
   for (const k of ['art', 'colours', 'fill', 'plate']) s[k] = Object.assign(clone(DEFAULTS[k]), (o && o[k]) || {});
   s.boxTitles = Object.assign({}, (o && o.boxTitles) || {});

@@ -1112,6 +1112,8 @@ function makeGeometry(wasm) {
       out.lidAdd.push(pl(L.lidAdd)); out.lidCut.push(pl(L.lidCut)); out.keepers.push(pl(L.keeper));
       out.bolts.push(pl(L.bolt)); out.locked.push(tr(pl(L.bolt), [dir[0] * BOLT.travel, dir[1] * BOLT.travel, 0]));
       if (where === 'front') out.avoid.push([x - BOLT.fw - 2, -1, x + BOLT.fw + 2, boltReach() + 1.5]);
+      // a side bolt runs in from its wall: keep the art 6 mm either side of its axis ('side' tells the art it touches a wall)
+      else out.avoid.push(dir[0] < 0 ? [-1, y - 6, boltReach() + 2, y + 6, 'side'] : [B.X - boltReach() - 2, y - 6, B.X + 1, y + 6, 'side']);
     }
     out.bolts = union(out.bolts); out.locked = union(out.locked);
     return out;
@@ -1120,7 +1122,7 @@ function makeGeometry(wasm) {
   function boltsLid(B, P) {
     const z0 = B.Hbox, ztop = z0 + LID2.Tbolt, S = boltSet(B, P, z0, ztop, 'sides');
     const add = [ext(rrect(0, -2.5, B.X, B.Y + 5, B.R), z0, ztop), rimSkirt(B, P, z0, 0), ...S.lidAdd];
-    const r = boltReach() + 2, A = lidArt(B, P, [r, 3, B.X - r, B.Y - 3], ztop);
+    const A = lidArt(B, P, [3, 3, B.X - 3, B.Y - 3], ztop, S.avoid);
     const lid = sub(union(add), union([...S.lidCut, A.cut]));
     return {lid, art: A.part ? inter(A.part, ext(rrect(0, 0, B.X, B.Y, B.R), z0, ztop + 1)) : null, flip: true, top: ztop, bolts: S.bolts, boltsLocked: S.locked};
   }
@@ -1190,7 +1192,10 @@ function makeGeometry(wasm) {
           if (b.name && b.row !== undefined && biggest.get(b.row).b !== b) continue;
           const s = blockLabel(b, P); if (!s) continue;
           let x0 = Math.max(b.x0 + 1.5, rx0), x1 = Math.min(b.x1 - 1.5, rx1), y0 = Math.max(b.y0 + 1.5, ry0), y1 = Math.min(b.y1 - 1.5, mapTop - 1);
-          for (const av of avoid) if (overlap([x0, y0, x1, y1], av) && av[3] + 1 < y1) y0 = Math.max(y0, av[3] + 1);
+          for (const av of avoid) if (overlap([x0, y0, x1, y1], av)) {
+            if (av[4] === 'side' && av[1] - 1 - y0 > y1 - av[3] - 1) y1 = Math.min(y1, av[1] - 1);   // more room in front of a side bolt
+            else if (av[3] + 1 < y1) y0 = Math.max(y0, av[3] + 1);
+          }
           if (x1 - x0 < 6 || y1 - y0 < 4) continue;
           const T0 = textPolys(s, 1, P.locale), cap = Math.min(6, (y1 - y0) * 0.7, (x1 - x0 - 1) / Math.max(0.1, T0.w));
           if (cap < 2.6) continue;
@@ -1208,70 +1213,80 @@ function makeGeometry(wasm) {
       if (want) band = [rx0, ry1 - hb, rx1, ry1];
       parts.push(...M.out);
     }
-    // brand group: in the band if there is a map, else centred in the part of the lid behind any latch tab
-    const fy0 = avoid.length ? Math.max(ry0, ...avoid.map(a => a[3] + 1.0)) : ry0, fh = ry1 - fy0;
-    const box = band || (fh > 14 ? [rx0, fy0, rx1, ry1] : [rx0 + rw * 0.08, ry0 + rh * 0.12, rx1 - rw * 0.08, ry1 - rh * 0.12]);
-    const [bx0, by0, bx1, by1] = box, bw = bx1 - bx0, bh = by1 - by0;
+    // brand group: in the band if there is a map, else centred in the part of the lid behind any latch tab. A side bolt
+    // (an avoid box marked 'side') runs in from a side wall: the group then goes beside the bolts or behind them, whichever
+    // prints better.
+    const frontAv = avoid.filter(a => a[4] !== 'side'), sideAv = avoid.filter(a => a[4] === 'side');
+    const fy0 = frontAv.length ? Math.max(ry0, ...frontAv.map(a => a[3] + 1.0)) : ry0, fh = ry1 - fy0;
+    const box0 = band || (fh > 14 ? [rx0, fy0, rx1, ry1] : [rx0 + rw * 0.08, ry0 + rh * 0.12, rx1 - rw * 0.08, ry1 - rh * 0.12]);
+    const hit = sideAv.filter(a => overlap(box0, a)), boxes = hit.length ? [
+      [Math.max(box0[0], ...hit.filter(a => a[0] <= box0[0]).map(a => a[2] + 1)), box0[1], Math.min(box0[2], ...hit.filter(a => a[2] >= box0[2]).map(a => a[0] - 1)), box0[3]],
+      [box0[0], Math.max(box0[1], ...hit.map(a => a[3] + 1)), box0[2], box0[3]]] : [box0];
     const WM = BRAND.wordmark.line.w, titleW = wantTitle ? Math.max(0.1, textPolys(B.title, 1, P.locale).w) : 0;
     // how well a layout prints: each wanted element against the size where its lines are comfortably printable
     // (logo 26 mm across, BERKAYMAKES 3.5 mm tall, title 4.5 mm caps); the smallest ratio counts. A layout that has to
     // leave the logo out (no room for 22 mm) scores low, so a layout with room for it wins.
     const score = f => Math.min(wantLogo ? (f.D ? Math.min(1, f.D / LOGO_GOOD) : 0.3) : 1, wantWm ? Math.min(1, f.wmH / 3.5) : 1, wantTitle ? Math.min(1, f.cap / 4.5) : 1);
     const nText = (wantWm ? 1 : 0) + (wantTitle ? 1 : 0), gap = 1.6;
-    // a row: logo | wordmark over title; the text is centred on the logo and the whole group in the box
-    const rowFit = D => {
-      const gapX = D ? 2.0 : 0, avail = bw - D - gapX, hEach = nText ? (bh - 2 - gap * (nText - 1)) / nText : 0, f = {D, wmH: 0, cap: 0, gapX};
-      if (avail > 12) {
-        if (wantWm) { const h = Math.min(hEach, avail / WM, 9); if (h >= WM_MIN) f.wmH = h; }
-        if (wantTitle) { const c = Math.min(hEach, avail / titleW, 10, f.wmH ? 1.5 * f.wmH : 10); if (c >= 2.6) f.cap = c; }
-      }
-      f.score = score(f); return f;
-    };
-    const drawRow = f => {
-      const lines = [];
-      if (f.wmH) lines.push({wm: true, h: f.wmH, w: WM * f.wmH}); if (f.cap) lines.push({h: f.cap, w: titleW * f.cap});
-      const tw = lines.reduce((m, l) => Math.max(m, l.w), 0), gw = f.D + (lines.length ? f.gapX + tw : 0), x0 = bx0 + (bw - gw) / 2, cy = (by0 + by1) / 2;
-      if (f.D) parts.push(k(logoCS(f.D).translate([x0 + f.D / 2, cy])));
-      const tx = x0 + f.D + f.gapX, th = lines.reduce((s, l) => s + l.h, 0) + gap * Math.max(0, lines.length - 1);
-      let y = cy + th / 2;
-      for (const l of lines) {
-        if (l.wm) { const M = markPolys('line', l.h); parts.push(place(M.polys, tx + M.w / 2, y - l.h / 2)); }
-        else { const T = textPolys(B.title, l.h, P.locale); parts.push(place(T.polys, tx, y - l.h)); }
-        y -= l.h + gap;
-      }
-    };
-    // a centred stack: logo, wordmark, title
     const items = [];
     if (wantLogo) items.push('logo'); if (wantWm) items.push('wm'); if (wantTitle) items.push('title');
     const wts = {logo: 2.0, wm: 0.45, title: 0.55}, g = 0.22, tot = items.reduce((s, i) => s + wts[i], 0) + g * Math.max(0, items.length - 1);
-    const unit = items.length ? Math.min(bh / tot, bw / 2.0) : 0;
-    const stackFit = () => {
-      const D = Math.min(unit * 2.0, bw), h = Math.min(unit * 0.45, bw / WM), c = titleW ? Math.min(unit * 0.55, bw / titleW) : 0;
-      const f = {D: wantLogo && D >= LOGO_MIN ? D : 0, wmH: wantWm && h >= WM_MIN ? h : 0, cap: wantTitle && c >= 2.6 ? c : 0};
-      f.score = score(f); return f;
-    };
-    const drawStack = f => {
-      const cx = (bx0 + bx1) / 2, el = [];
-      if (f.D) el.push(['logo', f.D]); if (f.wmH) el.push(['wm', f.wmH]); if (f.cap) el.push(['title', f.cap]);
-      const th = el.reduce((s, e) => s + e[1], 0) + unit * g * Math.max(0, el.length - 1);
-      let y = (by0 + by1) / 2 + th / 2;
-      for (const [it, h] of el) {
-        if (it === 'logo') parts.push(k(logoCS(h).translate([cx, y - h / 2])));
-        else if (it === 'wm') { const M = markPolys('line', h); parts.push(place(M.polys, cx, y - h / 2)); }
-        else { const T = textPolys(B.title, h, P.locale); parts.push(place(T.polys, cx - T.w / 2, y - h)); }
-        y -= h + unit * g;
-      }
-    };
-    if (band) { const D = wantLogo ? Math.min(bh - 1, 0.45 * bw) : 0; drawRow(rowFit(D >= LOGO_MIN ? D : 0)); }
-    else if (items.length) {
+    // the best layout in one box: its score and how to draw it
+    const layout = box => {
+      const [bx0, by0, bx1, by1] = box, bw = bx1 - bx0, bh = by1 - by0, none = {score: -1, draw: () => {}};
+      if (bw < 6 || bh < 3) return none;
+      // a row: logo | wordmark over title; the text is centred on the logo and the whole group in the box
+      const rowFit = D => {
+        const gapX = D ? 2.0 : 0, avail = bw - D - gapX, hEach = nText ? (bh - 2 - gap * (nText - 1)) / nText : 0, f = {D, wmH: 0, cap: 0, gapX};
+        if (avail > 12) {
+          if (wantWm) { const h = Math.min(hEach, avail / WM, 9); if (h >= WM_MIN) f.wmH = h; }
+          if (wantTitle) { const c = Math.min(hEach, avail / titleW, 10, f.wmH ? 1.5 * f.wmH : 10); if (c >= 2.6) f.cap = c; }
+        }
+        f.score = score(f); return f;
+      };
+      const drawRow = f => {
+        const lines = [];
+        if (f.wmH) lines.push({wm: true, h: f.wmH, w: WM * f.wmH}); if (f.cap) lines.push({h: f.cap, w: titleW * f.cap});
+        const tw = lines.reduce((m, l) => Math.max(m, l.w), 0), gw = f.D + (lines.length ? f.gapX + tw : 0), x0 = bx0 + (bw - gw) / 2, cy = (by0 + by1) / 2;
+        if (f.D) parts.push(k(logoCS(f.D).translate([x0 + f.D / 2, cy])));
+        const tx = x0 + f.D + f.gapX, th = lines.reduce((s, l) => s + l.h, 0) + gap * Math.max(0, lines.length - 1);
+        let y = cy + th / 2;
+        for (const l of lines) {
+          if (l.wm) { const M = markPolys('line', l.h); parts.push(place(M.polys, tx + M.w / 2, y - l.h / 2)); }
+          else { const T = textPolys(B.title, l.h, P.locale); parts.push(place(T.polys, tx, y - l.h)); }
+          y -= l.h + gap;
+        }
+      };
+      // a centred stack: logo, wordmark, title
+      const unit = items.length ? Math.min(bh / tot, bw / 2.0) : 0;
+      const stackFit = () => {
+        const D = Math.min(unit * 2.0, bw), h = Math.min(unit * 0.45, bw / WM), c = titleW ? Math.min(unit * 0.55, bw / titleW) : 0;
+        const f = {D: wantLogo && D >= LOGO_MIN ? D : 0, wmH: wantWm && h >= WM_MIN ? h : 0, cap: wantTitle && c >= 2.6 ? c : 0};
+        f.score = score(f); return f;
+      };
+      const drawStack = f => {
+        const cx = (bx0 + bx1) / 2, el = [];
+        if (f.D) el.push(['logo', f.D]); if (f.wmH) el.push(['wm', f.wmH]); if (f.cap) el.push(['title', f.cap]);
+        const th = el.reduce((s, e) => s + e[1], 0) + unit * g * Math.max(0, el.length - 1);
+        let y = (by0 + by1) / 2 + th / 2;
+        for (const [it, h] of el) {
+          if (it === 'logo') parts.push(k(logoCS(h).translate([cx, y - h / 2])));
+          else if (it === 'wm') { const M = markPolys('line', h); parts.push(place(M.polys, cx, y - h / 2)); }
+          else { const T = textPolys(B.title, h, P.locale); parts.push(place(T.polys, cx - T.w / 2, y - h)); }
+          y -= h + unit * g;
+        }
+      };
+      if (band) { const D = wantLogo ? Math.min(bh - 1, 0.45 * bw) : 0, f = rowFit(D >= LOGO_MIN ? D : 0); return {score: f.score, draw: () => drawRow(f)}; }
+      if (!items.length) return none;
       // the stack is the usual look; a wide, low space (such as the strip behind a latch tab) takes the row instead when
       // the row prints clearly better. The row's logo size is chosen for the best score.
       const st = stackFit();
       let best = null;
       if (wantLogo && nText) for (let D = Math.max(LOGO_MIN, 0.25 * bw); D <= Math.min(bh - 0.5, 0.5 * bw) + 1e-9; D += 0.25) { const f = rowFit(D); if (!best || f.score > best.score + 1e-9) best = f; }
       if (nText) { const f = rowFit(0); if (!best || f.score > best.score + 1e-9) best = f; }   // the text alone, for when the logo has no room
-      if (best && best.score > st.score + 0.02) drawRow(best); else drawStack(st);
-    }
+      return best && best.score > st.score + 0.02 ? {score: best.score, draw: () => drawRow(best)} : {score: st.score, draw: () => drawStack(st)};
+    };
+    boxes.map(layout).reduce((a, b) => b.score > a.score + 1e-9 ? b : a).draw();
     if (!parts.length) return null;
     let cs = k(CrossSection.union(parts));
     cs = k(cs.intersect(k(k(CrossSection.square([rw, rh])).translate([rx0, ry0]))));

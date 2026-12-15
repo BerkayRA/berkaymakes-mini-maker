@@ -272,6 +272,20 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dFor = (cls, P) => { const f = SIZE_CLASSES[cls].f; return P.divider + (f >= 3 ? 0.9 : f >= 2 ? 0.45 : 0); };
 const RACK = {d: 0.5, p: 1.0};
 const FOL = {t: 2.0, gap: 0.8};
+/* follower v2: coarse ratchet teeth on the slot walls (1 mm deep, 2.5 mm pitch: a flat valley, a ramp, a square locking face),
+   the two walls half a tooth apart; the follower's pawls are square tabs on spring arms that bend in the print plane */
+const RACK2 = {d: 1.0, p: 2.5, v: 1.3, r: 1.2};
+const FOL2 = {t: 3.0, tab: 1.0, pad: 1.0, gap: 1.0, g: 0.25};
+const fv2 = P => P.folV === 2;
+const rackD = P => fv2(P) ? RACK2.d : RACK.d;
+const folRoom = P => fv2(P) ? FOL2.t + FOL2.pad + FOL2.gap : FOL.t + FOL.gap;
+const bRackD = b => b.rd ?? RACK.d, bFolRoom = b => b.fr ?? (FOL.t + FOL.gap);
+/* lids that sit on the box rim with a locating skirt (rather than sliding in a groove) */
+const RIM_LIDS = new Set(['hinge', 'snap', 'chest', 'chestBolt', 'twist', 'bolts']);
+const CHESTS = new Set(['chest', 'chestBolt', 'twist']);           // box and lid print as one piece
+const FRONT_CLOSURES = new Set(['snap', 'chest', 'chestBolt', 'twist', 'hinge']);   // hardware on the box front: no front title
+const LID2 = {T: 2.4, Tbolt: 3.6};
+const lidT2 = lid => lid === 'chestBolt' || lid === 'bolts' ? LID2.Tbolt : LID2.T;
 const CARD = 0.8, TAB_RISE = 3.5, GF = {pitch: 42, h: 4.75};
 // sliding-lid and tray latch: fixed bump on the front wall top, a flex tab in the lid with a pocket, a channel under the lid
 const LATCH = {wF: 4.0, tabW: 10, slot: 0.7, L: 30, Ltray: 34, bh: 0.9, depth: 1.1, bump0: 1.0, pocket0: 0.8, pocket1: 3.4, land1: 4.6, chW: 7.2, bumpW: 6};
@@ -303,11 +317,12 @@ function rowBlocks(row, ri, P, maxLen) {
       break;
     }
     case 'bulk': {
-      const nd = Math.max(0, Math.round(+row.dividers || 0)), fol = P.follower ? FOL.t + FOL.gap : 0;
+      const nd = Math.max(0, Math.round(+row.dividers || 0)), fol = P.follower ? folRoom(P) : 0;
       const pitch = m.thick + P.bulkGap, extra = nd * (CARD + P.bulkGap) + P.bulkSlack + fol;
       const per = clamp(Math.round(+row.perSlot || 10), 1, Math.max(1, Math.floor((maxLen - extra) / pitch)));
-      chunk(n0, per, k => ({...base, kind: 'bulk', n: k, cap: per, nd, w: m.W + 2 * P.clearW + (P.follower ? 2 * RACK.d : 0),
-        len: per * pitch + extra, H: m.H + (nd ? TAB_RISE : 0), fol: !!P.follower, labels: String(row.labels || '').split(',').map(s => s.trim()).filter(Boolean)}));
+      chunk(n0, per, k => ({...base, kind: 'bulk', n: k, cap: per, nd, w: m.W + 2 * P.clearW + (P.follower ? 2 * rackD(P) : 0),
+        len: per * pitch + extra, H: m.H + (nd ? TAB_RISE : 0), fol: !!P.follower, rd: rackD(P), fr: folRoom(P), fv: fv2(P) ? 2 : 1,
+        labels: String(row.labels || '').split(',').map(s => s.trim()).filter(Boolean)}));
       break;
     }
     case 'ready': {
@@ -334,9 +349,10 @@ function baseBlocks(cls, n, store, perWell, P, maxLen, base = {}) {
   const wc = P.wellClear ?? 0.6, tc = P.troughClear ?? 0.6;
   if (store === 'wells') out.push({...base, cls, m, kind: 'wells', nb: n, perWell, wc, d: dFor(cls, P), w: m.D + wc + 1.8 - 0.6, len: 0, H: 0});
   else {
-    const fol = P.follower ? FOL.t + FOL.gap : 0, per = m.Hb + 0.25, cap = Math.max(1, Math.floor((maxLen - 1 - fol) / per));
+    const fol = P.follower ? folRoom(P) : 0, per = m.Hb + 0.25, cap = Math.max(1, Math.floor((maxLen - 1 - fol) / per));
     for (let left = n; left > 0; left -= cap) { const k = Math.min(cap, left);
-      out.push({...base, cls, m, kind: 'trough', n: k, d: dFor(cls, P), w: m.D + tc + (P.follower ? 2 * RACK.d : 0), len: k * per + 1.0 + fol, H: m.D + 0.5, fol: !!P.follower, split: 'trough', per}); }
+      out.push({...base, cls, m, kind: 'trough', n: k, d: dFor(cls, P), w: m.D + tc + (P.follower ? 2 * rackD(P) : 0), len: k * per + 1.0 + fol, H: m.D + 0.5,
+        fol: !!P.follower, rd: rackD(P), fr: folRoom(P), fv: fv2(P) ? 2 : 1, split: 'trough', per}); }
   }
   return out;
 }
@@ -365,7 +381,7 @@ function splitBlock(b, parts) {
       const k = Math.min(per, left), c = {...b, n: k};
       if (b.kind === 'single') c.len = k * b.gap + (k - 1) * b.d;
       else if (b.kind === 'ready') c.len = k * b.pitch + (k - 1) * b.d;
-      else if (b.kind === 'trough') c.len = k * b.per + 1.0 + (b.fol ? FOL.t + FOL.gap : 0);
+      else if (b.kind === 'trough') c.len = k * b.per + 1.0 + (b.fol ? bFolRoom(b) : 0);
       out.push(c);
     }
     return out;
@@ -408,7 +424,7 @@ function boxHeights(Hin, P, kind, tongue) {
   const lid = kind === 'stack' ? 'slide' : P.lid;
   let zl, Hbox;
   if (lid === 'slide') { zl = zf + Hin; Hbox = zl + P.lidT; }
-  else if (lid === 'hinge') { Hbox = zf + Hin + HINGE.skirt; zl = Hbox; }
+  else if (RIM_LIDS.has(lid)) { Hbox = zf + Hin + HINGE.skirt; if (lid !== 'hinge') Hbox = Math.max(Hbox, 24); zl = Hbox; }
   else { Hbox = zf + Hin; zl = Hbox; }
   return {zf, zl, Hbox, lid, gf};
 }
@@ -483,10 +499,10 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
   const hts = boxHeights(Hin, P, kind, tongue);
   const X = Xi + 2 * w, Y = Yi + w + wF;
   const flatDepth = Math.max(0, ...C.flatMap(c => c.blocks.filter(b => b.kind === 'flat').map(b => b.H)));
-  const topLimit = hts.lid === 'slide' ? hts.zl : hts.lid === 'hinge' ? hts.Hbox - HINGE.skirt : hts.Hbox;
+  const topLimit = hts.lid === 'slide' ? hts.zl : RIM_LIDS.has(hts.lid) ? hts.Hbox - HINGE.skirt : hts.Hbox;
   const wallTop = Math.min(Math.max(hts.zf + P.ribFrac * Hin, hts.zf + flatDepth + 1), topLimit - 0.6);
   const B = {kind, cols: C, Xi, Yi, X, Y, H: Hin, d, w, wF, ...hts, wallTop, tongue, gf: gfOn,
-    R: gfOn ? 3.75 : P.cornerR, lip: P.stackLip && hts.lid !== 'hinge' && kind !== 'stack' && !tongue};
+    R: gfOn ? 3.75 : P.cornerR, lip: P.stackLip && !RIM_LIDS.has(hts.lid) && kind !== 'stack' && !tongue};
   B.fitsPlate = X <= P.plate.x && Y <= P.plate.y && B.Hbox <= P.plate.z;
   return B;
 }
@@ -634,9 +650,17 @@ function makeGeometry(wasm) {
   const finish = () => { const t = TR; TR = []; return t; };
   const free = list => { for (const m of list) { try { m.delete(); } catch (e) {} } };
   function toMesh(man) {
-    const mesh = man.getMesh();
-    return {pos: mesh.vertProperties.slice(), numProp: mesh.numProp, tri: mesh.triVerts.slice(), volume: man.volume(),
-      bbox: man.boundingBox(), status: man.status ? String(man.status()) : 'ok', genus: man.genus()};
+    const mesh = man.getMesh(), np = mesh.numProp, from = mesh.mergeFromVert, to = mesh.mergeToVert;
+    let pos = mesh.vertProperties, tri = mesh.triVerts.slice();
+    if (from && from.length) {   // weld the copies a boolean leaves where two source meshes meet, so each corner is one vertex
+      const nv = pos.length / np, map = new Uint32Array(nv), used = new Int32Array(nv).fill(-1), out = [];
+      for (let i = 0; i < nv; i++) map[i] = i;
+      for (let i = 0; i < from.length; i++) map[from[i]] = to[i];
+      let n = 0;
+      for (let i = 0; i < tri.length; i++) { const v = map[tri[i]]; if (used[v] < 0) { used[v] = n++; for (let j = 0; j < np; j++) out.push(pos[v * np + j]); } tri[i] = used[v]; }
+      pos = Float32Array.from(out);
+    } else pos = pos.slice();
+    return {pos, numProp: np, tri, volume: man.volume(), bbox: man.boundingBox(), status: man.status ? String(man.status()) : 'ok', genus: man.genus()};
   }
 
   /* --- groove (sliding lid) dimensions shared by box, lid and tray tongue --- */
@@ -718,15 +742,18 @@ function makeGeometry(wasm) {
           const top = Math.min(wt, zf + b.m.Hb + 0.35 * b.m.figH);
           for (let i = 1; i < b.n; i++) { const y = b.y0 + i * b.pitch + (i - 1) * b.d; xw.push(cube(b.x0 - ov, y, zf - ov, b.x1 + ov, y + b.d, top)); }
         }
-        if ((b.kind === 'bulk' || b.kind === 'trough') && b.fol) inner.push(rack(b, zf, Math.min(wt, zf + (b.kind === 'trough' ? railA(b) + 8 : Math.min(14, 0.55 * b.m.H)))));
+        if ((b.kind === 'bulk' || b.kind === 'trough') && b.fol) {
+          const rt = Math.min(wt, zf + (b.kind === 'trough' ? railA(b) + 8 : Math.min(14, 0.55 * b.m.H)));
+          inner.push(b.fv === 2 ? rack2(b, zf, Math.min(wt, Math.max(rt, zf + follower2Dims(b, P).tabTop + 2.5))) : rack(b, zf, rt));
+        }
         if (b.kind === 'trough') {
-          const bw = b.x1 - b.x0 - (b.fol ? 2 * RACK.d : 0), m = b.m;
+          const bw = b.x1 - b.x0 - (b.fol ? 2 * bRackD(b) : 0), m = b.m;
           if (P.baseRails) {
             const a = railA(b);
             inner.push(prismY([[b.x0 - ov, zf - ov], [b.x0 + a + ov, zf - ov], [b.x0 - ov, zf + a + ov]], b.y0 - ov, b.y1 + ov));
             inner.push(prismY([[b.x1 + ov, zf - ov], [b.x1 + ov, zf + a + ov], [b.x1 - a - ov, zf - ov]], b.y0 - ov, b.y1 + ov));
           }
-          if (P.pushSlot && b.y1 - b.y0 > 12) { const s = clamp(0.3 * m.D, 6, 16), cx = (b.x0 + b.x1) / 2; cuts.push(cube(cx - s / 2, b.y0 + 3, -1, cx + s / 2, b.y1 - 3 - (b.fol ? FOL.t + FOL.gap : 0), zf + 0.05)); }
+          if (P.pushSlot && b.y1 - b.y0 > 12) { const s = clamp(0.3 * m.D, 6, 16), cx = (b.x0 + b.x1) / 2; cuts.push(cube(cx - s / 2, b.y0 + 3, -1, cx + s / 2, b.y1 - 3 - (b.fol ? bFolRoom(b) : 0), zf + 0.05)); }
         }
         if (b.kind === 'wells') {
           const m = b.m, ri = (m.D + b.wc) / 2, ro = ri + 0.9, ringH = Math.min(wt, zf + Math.max(6, 0.55 * b.per * m.Hb)), cx = (b.x0 + b.x1) / 2;
@@ -768,6 +795,8 @@ function makeGeometry(wasm) {
         box = sub(box, cube(B.X / 2 - 4, -1, B.zl - 1.0, B.X / 2 + 4, 0.6, B.zl + 0.01));
       }
     } else if (lid === 'hinge') box = hingeBox(B, P, box);
+    else if (lid === 'snap') box = union([box, ...snapBoxParts(B, P), ...latchBoxParts(B, P)]);
+    else if (lid === 'chest') box = union([box, ...chestBoxParts(B, P), ...latchBoxParts(B, P)]);
     if (B.lip) {
       const ring = sub(ext(rrect(0, 0, X, B.Y, R), B.Hbox - 0.05, B.Hbox + 1.0), ext(rrect(0.8, 0.8, X - 1.6, B.Y - 1.6, Math.max(0.3, R - 0.8)), B.Hbox - 1, B.Hbox + 2));
       box = union([box, lid === 'slide' ? sub(ring, cube(-1, -1, B.Hbox - 2, X + 1, wF + 0.6, B.Hbox + 3)) : ring]);
@@ -790,7 +819,7 @@ function makeGeometry(wasm) {
     }
     return box;
   }
-  const railA = b => { const bw = b.x1 - b.x0 - (b.fol ? 2 * RACK.d : 0); return Math.min((bw - b.m.D) / 2 + b.m.Hb + 0.6, bw * 0.3); };
+  const railA = b => { const bw = b.x1 - b.x0 - (b.fol ? 2 * bRackD(b) : 0); return Math.min((bw - b.m.D) / 2 + b.m.Hb + 0.6, bw * 0.3); };
   /* ratchet racks on both side walls of a bulk slot or trough: steep faces look toward -y (the minis) */
   function rack(b, zf, ztop) {
     const p = RACK.p, dd = RACK.d, ov = 0.2, y0 = b.y0 + 1.7, y1 = b.y1 - 1.7;
@@ -826,6 +855,212 @@ function makeGeometry(wasm) {
     }
     if (P.magnets) for (const mx of [B.X * 0.25, B.X * 0.75]) cuts.push(cylZ(mx, B.wF / 2, P.magD / 2 + P.magFit, B.Hbox - P.magH - 0.2, B.Hbox + 1, 40));
     return sub(box, union(cuts));
+  }
+
+
+  /* ===== follower v2 ===== */
+  const hull2 = pts => {
+    const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  };
+  // a ring sector in (y, z) around (cy, cz), angles in degrees from +y toward +z
+  const arcPts = (cy, cz, r0, r1, a0, a1, n = 48) => {
+    const p = [];
+    for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cy + r1 * Math.cos(a), cz + r1 * Math.sin(a)]); }
+    for (let i = n; i >= 0; i--) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cy + r0 * Math.cos(a), cz + r0 * Math.sin(a)]); }
+    return p;
+  };
+  /* teeth on both side walls: walking toward -y each tooth is a square locking face, a flat valley and a ramp up to the
+     next tip. The pawl sits in a valley with its back against a locking face, so the stack cannot push it back; pushed
+     toward the minis it rides up the ramp. The right wall is half a tooth behind the left, so one side always locks
+     within 1.25 mm. The tops are chamfered so a follower dropped in from above is guided into place. */
+  function rack2(b, zf, ztop) {
+    const {d, p, v} = RACK2, ov = 0.2, y0 = b.y0 + 0.6, y1 = b.y1 - 0.4, out = [];
+    for (const [x0, s, phi] of [[b.x0, 1, 0], [b.x1, -1, p / 2]]) {
+      const f = y => { const kk = Math.floor((y1 - phi - y) / p + 1e-9), t = y1 - phi - kk * p; return y > t - v ? 0 : d * ((t - v) - y) / (p - v); };
+      // the valley floor sits 0.01 mm inside the wall, so it never meets the wall's face or a rounded corner edge to edge
+      const xv = x0 - s * 0.01, at = q => q > 1e-9 ? x0 + s * q : xv;
+      const pts = [[x0 - s * ov, y1], [at(f(y1 - 1e-6)), y1]];
+      for (let kk = -1; ; kk++) {
+        const t = y1 - phi - kk * p;
+        if (t - v <= y0 && t <= y0) break;
+        if (t < y1 - 1e-6 && t > y0 + 1e-6) pts.push([x0 + s * d, t], [xv, t]);
+        if (t - v < y1 - 1e-6 && t - v > y0 + 1e-6) pts.push([xv, t - v]);
+      }
+      pts.push([at(f(y0 + 1e-6)), y0], [x0 - s * ov, y0]);
+      const clean = pts.filter((q, i, a) => !i || Math.abs(q[0] - a[i - 1][0]) > 1e-6 || Math.abs(q[1] - a[i - 1][1]) > 1e-6);
+      let r = ext(csPoly([ccw(clean)]), zf - ov, ztop);
+      r = sub(r, prismY([[x0, ztop + 0.05], [x0 + s * (d + 2), ztop - d - 1.95], [x0 + s * (d + 2), ztop + 2], [x0, ztop + 2]], y0 - 1, y1 + 1));
+      out.push(r);
+    }
+    return union(out);
+  }
+  // follower v2 sizes for a block: arms free at the bottom, pawl tabs near the arm tips
+  function follower2Dims(b, P) {
+    const free = b.x1 - b.x0 - 2 * RACK2.d, Wf = free - 0.6, isT = b.kind === 'trough';
+    const hf = isT ? Math.max(10, 0.62 * b.m.D) : Math.max(12, 0.58 * b.m.H);
+    const armBot = isT && P.baseRails ? railA(b) + 1.6 : 1.0, armTop = Math.min(hf - 3, armBot + Math.max(9, 0.75 * hf));
+    return {free, Wf, hf, isT, armBot, armTop, tabBot: armBot + 0.5, tabTop: armBot + 4.5, aw: armTop - armBot >= 13 ? 1.2 : armTop - armBot >= 11 ? 1.0 : 0.85};
+  }
+  /* the follower, printed flat with its back face on the bed (z = 0) and its front, which meets the minis, on top.
+     Local x runs across the slot, y up. g = how far the pawl tip stays short of the valley floor. */
+  function follower2(b, P, g = FOL2.g, label = '') {
+    const F = follower2Dims(b, P), {Wf, hf, isT, armBot, armTop, aw} = F, tf = FOL2.t, d = RACK2.d, sl = 0.8;
+    const tabH = isT ? 0 : Math.max(0, Math.min(b.m.H - 4, hf + 9) - hf);
+    let outline = [[-Wf / 2, 0], [Wf / 2, 0], [Wf / 2, hf], [-Wf / 2, hf]];
+    if (isT && P.baseRails) { const a = railA(b) + 0.4; outline = [[-Wf / 2 + a, 0], [Wf / 2 - a, 0], [Wf / 2, a], [Wf / 2, hf], [-Wf / 2, hf], [-Wf / 2, a]]; }
+    let plate = ext(csPoly([outline]), 0, tf);
+    if (tabH > 3) plate = union([plate, sub(ext(rrect(-6, hf - 1, 12, tabH + 1, 3), 0, tf), cylZ(0, hf + tabH - 4, 2.6, -1, tf + 1))]);
+    const cuts = [], adds = [];
+    for (const s of [-1, 1]) {
+      const xo = s * Wf / 2, xi = xo - s * aw;
+      cuts.push(cube(Math.min(xi, xi - s * sl), -1, -1, Math.max(xi, xi - s * sl), armTop - sl / 2, tf + 1), cylZ(xi - s * sl / 2, armTop - sl / 2, sl / 2, -1, tf + 1, 24));   // round end: no sharp corner at the arm's root
+      cuts.push(cube(Math.min(xo + s * 2, xi - s * sl), -1, -1, Math.max(xo + s * 2, xi - s * sl), armBot, tf + 1));
+      // pawl: a square tab on the back face, 1 mm thick, its lower outer corner chamfered so it rides over a tooth top
+      const reach = 0.3 + d - g, y0 = F.tabBot, y1 = F.tabTop, ch = Math.min(0.6, reach - 0.1);
+      adds.push(ext(csPoly([ccw([[xo - s * 0.4, y0], [xo + s * (reach - ch), y0], [xo + s * reach, y0 + ch], [xo + s * reach, y1], [xo - s * 0.4, y1]])]), 0, FOL2.tab));
+    }
+    // spring pad: two 0.8 mm tongues on the back face, one from each side to just past the middle, each carrying a bump that
+    // stands 1 mm proud of the front face; the minis press the bumps in and the tongues bend out behind the follower
+    const xin = Wf / 2 - aw - sl - 0.8, th = Math.min(4, hf * 0.18), tt = 0.8;
+    const ys = isT ? [hf * 0.55] : [hf * 0.32, hf * 0.62];
+    ys.forEach((yc, i) => {
+      const s = i % 2 ? 1 : -1, xr = s * xin, xf = -s * 1.5, lo = Math.min(xr, xf), hi = Math.max(xr, xf);
+      const slotBox = cube(s < 0 ? lo : lo - 0.8, yc - th / 2 - 0.8, -1, s < 0 ? hi + 0.8 : hi, yc + th / 2 + 0.8, tf + 1);
+      cuts.push(sub(slotBox, cube(lo - 0.01, yc - th / 2, -2, hi + 0.01, yc + th / 2, tf + 2)));
+      cuts.push(cube(lo + (s < 0 ? 0.6 : 0), yc - th / 2 - 0.01, tt, hi - (s > 0 ? 0.6 : 0), yc + th / 2 + 0.01, tf + 1));
+      adds.push(cylZ(xf + s * 1.7, yc, Math.min(1.5, th / 2 - 0.3), tt - 0.01, tf + FOL2.pad, 32));
+    });
+    let f = sub(plate, union(cuts));
+    f = union([f, ...adds]);
+    if (label) {
+      const cap = Math.min(3.6, hf - (ys[ys.length - 1] + th / 2 + 0.8) - 1.6, (Wf - 2 * (aw + sl) - 3) / Math.max(0.1, textPolys(label, 1, P.locale).w));
+      const T = cap >= 1.8 ? textPolys(label, cap, P.locale) : null;
+      if (T && T.polys.length) f = sub(f, ext(k(csPoly(T.polys).translate([-T.w / 2, hf - 0.8 - cap])), tf - 0.4, tf + 1));
+    }
+    return f;
+  }
+
+  /* ===== lid-mounted latches (A2 and E): a rigid latch pivots on a Ø5 bar under the lid's front lug and hooks a Ø6 keeper
+     bar on the box. Its hook face is an arc about the pivot, so a pull on the lid passes through the pivot and cannot open
+     it; a 0.1 mm flat on the bar gives the click. The latch pushes straight onto its bar and prints on its side. ===== */
+  const LT = {rp: 2.5, rk: 3.0, py: -5.5, pz: -7.0, ky: -3.9, kz: -17.0, lw: 7.2, ci: 7.7, co: 10.5};
+  function closurePositions(X) {
+    const n = X < 50 ? 1 : X < 170 ? 2 : 3, e = Math.max(13, 0.25 * X);
+    return n === 1 ? [X / 2] : n === 2 ? [e, X - e] : [0.2 * X, 0.5 * X, 0.8 * X];
+  }
+  function latchGeo(B) {
+    const Pv = [LT.py, B.Hbox + LT.pz], K = [LT.ky, B.Hbox + LT.kz];
+    return {xs: closurePositions(B.X), P: Pv, K, Rc: Math.hypot(K[0] - Pv[0], Pv[1] - (K[1] - LT.rk - 0.15))};
+  }
+  function latchBoxParts(B, P) {
+    const G = latchGeo(B), K = G.K, out = [];
+    const cheek = hull2([...circlePts(K[0], K[1], LT.rk + 0.6, 48), [0.5, K[1] + LT.rk + 0.6], [0.5, Math.max(0.4, K[1] - LT.rk - 8.1)]]);
+    for (const xl of G.xs) out.push(cylX(K[0], K[1], LT.rk, xl - LT.co, xl + LT.co, 48), prismX(cheek, xl - LT.co, xl - LT.ci), prismX(cheek, xl + LT.ci, xl + LT.co));
+    return out;
+  }
+  function latchLidParts(B, P, z0, ztop) {
+    const G = latchGeo(B), Pv = G.P, add = [], cuts = [];
+    const cheek = hull2([...circlePts(Pv[0], Pv[1], LT.rp + 0.9, 48), [-9.6, z0 + 0.01], [-1.4, z0 + 0.01]]);
+    for (const xl of G.xs) {
+      add.push(ext(rrect(xl - LT.co, -11, 2 * LT.co, 11.5, 2.5), z0, ztop), prismX(cheek, xl - LT.co, xl - LT.ci), prismX(cheek, xl + LT.ci, xl + LT.co),
+        cylX(Pv[0], Pv[1], LT.rp, xl - LT.co, xl + LT.co, 64));
+      cuts.push(prismX([[Pv[0] - 6, Pv[1] + LT.rp - 0.2], [Pv[0] + 6, Pv[1] + LT.rp - 0.2], [Pv[0] + 6, Pv[1] + 6], [Pv[0] - 6, Pv[1] + 6]], xl - 7.3, xl + 7.3));
+    }
+    return {add, cuts};
+  }
+  // one latch, closed, centred on x = 0
+  function latchSolid(B) {
+    const G = latchGeo(B), Pv = G.P, Rc = G.Rc, rp = LT.rp, w = LT.lw;
+    const lipTop = y => Pv[1] - Math.sqrt(Rc * Rc - (y - Pv[0]) ** 2), zl = lipTop(-2.4);
+    const lip = []; for (let i = 0; i <= 26; i++) { const y = -7.6 + i * (5.2 / 26); lip.push([y, lipTop(y)]); }   // starts inside the body: no edge-to-edge contact
+    lip.push([-2.4, zl - 1.2], [-3.4, zl - 2.6], [-9.0, zl - 2.6]);
+    const body = union([prismX(arcPts(Pv[0], Pv[1], rp + 0.15, rp + 1.95, 62, 298, 64), -w, w), cube(-w, -9.9, zl - 2.6, w, -7.3, Pv[1] + 0.5), prismX(lip, -w, w),
+      prismX([[-9.5, Pv[1] - 14.55], [-12.8, Pv[1] - 16.6], [-12.8, Pv[1] - 14.4], [-9.5, Pv[1] - 12.55]], -w, w)]);
+    const flat = inter(prismX([[Pv[0] - 6, Pv[1] + rp - 0.1], [Pv[0] + 6, Pv[1] + rp - 0.1], [Pv[0] + 6, Pv[1] + 8], [Pv[0] - 6, Pv[1] + 8]], -w, w), prismX(circlePts(Pv[0], Pv[1], rp + 0.16, 96), -w, w));
+    return union([sub(body, prismX(circlePts(Pv[0], Pv[1], rp + 0.15, 96), -w - 1, w + 1)), flat]);
+  }
+  const latchPrint = B => k(latchSolid(B).rotate([0, -90, 0]));   // on its side: every load runs along the layers
+
+  // locating skirt inside the walls on the front and sides; it stops `stop` mm short of the back so the lid swings clear
+  function rimSkirt(B, P, z0, stop) {
+    const c = 0.3, so = rrect(P.wall + c, B.wF + c, B.Xi - 2 * c, B.Yi - 2 * c, Math.max(0.3, B.R - P.wall - c)), si = rrect(P.wall + c + 1.2, B.wF + c + 1.2, B.Xi - 2 * c - 2.4, B.Yi - 2 * c - 2.4, Math.max(0.3, B.R - P.wall - c - 1.2));
+    return inter(ext(k(so.subtract(si)), z0 - HINGE.skirt + 0.3, z0 + 0.01), cube(-1, -1, z0 - HINGE.skirt, B.X + 1, B.Y - stop, z0 + 1));
+  }
+  function lidArt(B, P, region, ztop, avoid = []) {
+    const art = artCS(B, P, region, avoid);
+    if (!art) return {cut: null, part: null};
+    const dep = (P.art && P.art.depth) || 0.6;
+    return {cut: ext(art, ztop - dep, ztop + 1), part: P.art.style === 'inlay' ? ext(art, ztop - dep, ztop) : null};
+  }
+
+  /* ===== A2 snap-lock: 3 mm hooks on the lid drop onto Ø6 bars on the box; the hooks open to the back, so the lid only lifts
+     off when it stands upright ===== */
+  const SNAP = {rb: 3.0, dy: 6.8, dz: -4.3};
+  const snapGeo = B => ({xs: closurePositions(B.X), ya: B.Y + SNAP.dy, za: B.Hbox + SNAP.dz, rb: SNAP.rb});
+  function snapBoxParts(B, P) {
+    const S = snapGeo(B), out = [];
+    const cheek = hull2([...circlePts(S.ya, S.za, S.rb + 0.6, 48), [B.Y - 0.5, S.za - 12], [B.Y - 0.5, S.za + S.rb + 0.6]]);
+    for (const xc of S.xs) out.push(cylX(S.ya, S.za, S.rb, xc - 9.5, xc + 9.5, 48), prismX(cheek, xc - 9.5, xc - 6.5), prismX(cheek, xc + 6.5, xc + 9.5));
+    return out;
+  }
+  function snapLid(B, P) {
+    const S = snapGeo(B), z0 = B.Hbox, ztop = z0 + LID2.T;
+    const add = [ext(rrect(0, 0, B.X, B.Y, B.R), z0, ztop), rimSkirt(B, P, z0, 16)];
+    for (const xc of S.xs) add.push(prismX(arcPts(S.ya, S.za, S.rb + 0.4, S.rb + 3.4, 75, 285), xc - 6, xc + 6), cube(xc - 6, B.Y - 4, z0 + 0.3, xc + 6, S.ya + 1.5, ztop));
+    const LL = latchLidParts(B, P, z0, ztop); add.push(...LL.add);
+    const A = lidArt(B, P, [3, 3, B.X - 3, B.Y - 3], ztop);
+    const lid = sub(union(add), union([...LL.cuts, A.cut]));
+    return {lid, art: A.part ? inter(A.part, ext(rrect(0, 0, B.X, B.Y, B.R), z0, ztop + 1)) : null, flip: true, top: ztop};
+  }
+
+  /* ===== E chest: box and lid print as one piece, joined by five knuckles on 45° cones; the hinge axis sits at half the
+     closed height, so the lid prints flat behind the box and opens all the way. Two lid-mounted latches hold it shut. ===== */
+  const CHEST = {rk: 4.5, rc: 2.8, gap: 0.4, s0: 0.8, s1: 4.0};
+  function chestGeo(B, P) {
+    const T = lidT2(B.lid), rk = CHEST.rk, ya = B.Y + CHEST.s0 + rk, za = (B.Hbox + T) / 2, cl = P.pipClear ?? 0.3, g = CHEST.gap;
+    const Lh = Math.min(B.X - 2 * B.R - 4, Math.max(40, 0.72 * B.X)), kl = (Lh - 4 * g) / 5, x0 = (B.X - Lh) / 2, kn = [];
+    for (let i = 0; i < 5; i++) kn.push([x0 + i * (kl + g), x0 + i * (kl + g) + kl, i % 2 ? 'L' : 'B']);
+    const rc = Math.min(CHEST.rc, kl * 0.3);
+    return {T, rk, ya, za, cl, g, rc, kn, Pp: m => k(k(k(m.translate([0, -ya, -za])).rotate([180, 0, 0])).translate([0, ya, za]))};
+  }
+  const coneX = (y, z, r0, x0, len, dir) => { const cn = k(Manifold.cylinder(len, r0, 0, 48)); return dir > 0 ? tr(k(cn.rotate([0, 90, 0])), [x0, y, z]) : tr(k(cn.rotate([0, -90, 0])), [x0, y, z]); };
+  function chestBoxParts(B, P) {
+    const C = chestGeo(B, P), out = [];
+    const web = hull2([...circlePts(C.ya, C.za, C.rk, 48), [B.Y - 0.5, Math.max(0.4, C.za - 11)], [B.Y - 0.5, C.za + C.rk]]);
+    C.kn.forEach(([a, b, who], i) => {
+      if (who !== 'B') return;
+      out.push(prismX(web, a, b));
+      if (i > 0) out.push(coneX(C.ya, C.za, C.rc, a + 0.01, C.rc, -1));
+      if (i < C.kn.length - 1) out.push(coneX(C.ya, C.za, C.rc, b - 0.01, C.rc, +1));
+    });
+    return out;
+  }
+  // the lid closed (lid) and as printed (lidPrint, folded open behind the box); the art follows the lid
+  function chestLid(B, P) {
+    const C = chestGeo(B, P), z0 = B.Hbox, ztop = z0 + C.T, dn = C.cl / Math.cos(Math.PI / 4);
+    const add = [ext(rrect(0, 0, B.X, B.Y + CHEST.s1, B.R), z0, ztop), rimSkirt(B, P, z0, 14)], cuts = [];
+    let avoid = [], extra = null;
+    if (B.lid === 'chest') { const LL = latchLidParts(B, P, z0, ztop); add.push(...LL.add); cuts.push(...LL.cuts); }
+    if (B.lid === 'chestBolt') { extra = boltSet(B, P, z0, ztop, 'front'); add.push(...extra.lidAdd); cuts.push(...extra.lidCut); avoid = extra.avoid; }
+    if (B.lid === 'twist') { extra = twistLidParts(B, P, z0, ztop); add.push(...extra.lidAdd); cuts.push(...extra.lidCut); }
+    const A = lidArt(B, P, [3, 3, B.X - 3, B.Y - 3], ztop, avoid);
+    let closed = sub(union(add), union([...cuts, A.cut]));
+    // knuckles built where they print: a post from the strap up to the barrel, with a sloped underside
+    const yS0 = 2 * C.ya - (B.Y + CHEST.s1), yS1 = 2 * C.ya - (B.Y + CHEST.s0), kn = [];
+    for (const [a, b, who] of C.kn) if (who === 'L')
+      kn.push(cube(a, yS0, 0, b, yS1, C.za), prismX(hull2([...circlePts(C.ya, C.za, C.rk, 48), [yS0 + 0.05, C.za - C.rk - (yS0 - (C.ya - C.rk))], [yS1, C.za - C.rk - 6], [yS1, C.za]]), a, b));
+    let pr = union([C.Pp(closed), ...kn]);
+    const sockets = [];
+    for (const [a, b, who] of C.kn) if (who === 'L')
+      sockets.push(coneX(C.ya, C.za, C.rc - C.g + dn, a - 0.01, C.rc - C.g + dn, +1), coneX(C.ya, C.za, C.rc - C.g + dn, b + 0.01, C.rc - C.g + dn, -1));
+    pr = sub(pr, union(sockets));
+    const art = A.part ? inter(A.part, ext(rrect(0, 0, B.X, B.Y + CHEST.s1, B.R), z0, ztop + 1)) : null;
+    const bolts = extra && extra.bolts ? extra.bolts : null;
+    return {lid: C.Pp(pr), lidPrint: pr, art, artPrint: art ? C.Pp(art) : null, top: ztop, geo: C, bolts, boltsPrint: bolts ? C.Pp(bolts) : null};
   }
 
   /* --- lid art: logo, wordmark, title, compartment map --- */
@@ -867,28 +1102,29 @@ function makeGeometry(wasm) {
         }
         return {out, labels};
       };
-      // the brand band along the back: at least 17 mm tall, room for a logo of about 16 mm whose lines print, unless that
-      // would push a compartment label off the lid (a short lid with a latch tab), then down to 14 mm
-      const want = wantLogo || wantWm || wantTitle;
+      // the brand band along the back: tall enough for a 22 mm logo (23 mm) unless that would push a compartment label off
+      // the lid (a short lid with a latch tab); then down to 14 mm, with the wordmark and title only
+      const want = wantLogo || wantWm || wantTitle, hLogo = LOGO_MIN + 1;
       let hb = clamp(0.26 * rh, 14, 32), M = mapParts(want ? ry1 - hb - 1.5 : ry1);
-      if (want && hb < 17) { const M2 = mapParts(ry1 - 17 - 1.5); if (M2.labels >= M.labels) { hb = 17; M = M2; } }
+      if (want && wantLogo && hb < hLogo) { const M2 = mapParts(ry1 - hLogo - 1.5); if (M2.labels >= M.labels) { hb = hLogo; M = M2; } }
       if (want) band = [rx0, ry1 - hb, rx1, ry1];
       parts.push(...M.out);
     }
     // brand group: in the band if there is a map, else centred in the part of the lid behind any latch tab
-    const fy0 = avoid.length ? Math.max(ry0, ...avoid.map(a => a[3] + 1.5)) : ry0, fh = ry1 - fy0;
-    const box = band || (fh > 14 ? [rx0 + rw * 0.04, fy0 + fh * 0.04, rx1 - rw * 0.04, ry1 - fh * 0.04] : [rx0 + rw * 0.08, ry0 + rh * 0.12, rx1 - rw * 0.08, ry1 - rh * 0.12]);
+    const fy0 = avoid.length ? Math.max(ry0, ...avoid.map(a => a[3] + 1.0)) : ry0, fh = ry1 - fy0;
+    const box = band || (fh > 14 ? [rx0, fy0, rx1, ry1] : [rx0 + rw * 0.08, ry0 + rh * 0.12, rx1 - rw * 0.08, ry1 - rh * 0.12]);
     const [bx0, by0, bx1, by1] = box, bw = bx1 - bx0, bh = by1 - by0;
     const WM = BRAND.wordmark.line.w, titleW = wantTitle ? Math.max(0.1, textPolys(B.title, 1, P.locale).w) : 0;
     // how well a layout prints: each wanted element against the size where its lines are comfortably printable
-    // (logo 18 mm across, BERKAYMAKES 3.5 mm tall, title 4.5 mm caps); the smallest ratio counts
-    const score = f => Math.min(wantLogo ? Math.min(1, f.D / 18) : 1, wantWm ? Math.min(1, f.wmH / 3.5) : 1, wantTitle ? Math.min(1, f.cap / 4.5) : 1);
+    // (logo 26 mm across, BERKAYMAKES 3.5 mm tall, title 4.5 mm caps); the smallest ratio counts. A layout that has to
+    // leave the logo out (no room for 22 mm) scores low, so a layout with room for it wins.
+    const score = f => Math.min(wantLogo ? (f.D ? Math.min(1, f.D / LOGO_GOOD) : 0.3) : 1, wantWm ? Math.min(1, f.wmH / 3.5) : 1, wantTitle ? Math.min(1, f.cap / 4.5) : 1);
     const nText = (wantWm ? 1 : 0) + (wantTitle ? 1 : 0), gap = 1.6;
     // a row: logo | wordmark over title; the text is centred on the logo and the whole group in the box
     const rowFit = D => {
-      const gapX = D ? 2.5 : 0, avail = bw - D - gapX, hEach = nText ? (bh - 2 - gap * (nText - 1)) / nText : 0, f = {D, wmH: 0, cap: 0, gapX};
+      const gapX = D ? 2.0 : 0, avail = bw - D - gapX, hEach = nText ? (bh - 2 - gap * (nText - 1)) / nText : 0, f = {D, wmH: 0, cap: 0, gapX};
       if (avail > 12) {
-        if (wantWm) { const h = Math.min(hEach, avail / WM, 9); if (h >= 2.6) f.wmH = h; }
+        if (wantWm) { const h = Math.min(hEach, avail / WM, 9); if (h >= WM_MIN) f.wmH = h; }
         if (wantTitle) { const c = Math.min(hEach, avail / titleW, 10, f.wmH ? 1.5 * f.wmH : 10); if (c >= 2.6) f.cap = c; }
       }
       f.score = score(f); return f;
@@ -913,7 +1149,7 @@ function makeGeometry(wasm) {
     const unit = items.length ? Math.min(bh / tot, bw / 2.0) : 0;
     const stackFit = () => {
       const D = Math.min(unit * 2.0, bw), h = Math.min(unit * 0.45, bw / WM), c = titleW ? Math.min(unit * 0.55, bw / titleW) : 0;
-      const f = {D: wantLogo && D >= 9 ? D : 0, wmH: wantWm && h >= 2.6 ? h : 0, cap: wantTitle && c >= 2.6 ? c : 0};
+      const f = {D: wantLogo && D >= LOGO_MIN ? D : 0, wmH: wantWm && h >= WM_MIN ? h : 0, cap: wantTitle && c >= 2.6 ? c : 0};
       f.score = score(f); return f;
     };
     const drawStack = f => {
@@ -928,13 +1164,14 @@ function makeGeometry(wasm) {
         y -= h + unit * g;
       }
     };
-    if (band) { const D = wantLogo ? Math.min(bh - 1, 0.45 * bw) : 0; drawRow(rowFit(D >= 12 ? D : 0)); }
+    if (band) { const D = wantLogo ? Math.min(bh - 1, 0.45 * bw) : 0; drawRow(rowFit(D >= LOGO_MIN ? D : 0)); }
     else if (items.length) {
       // the stack is the usual look; a wide, low space (such as the strip behind a latch tab) takes the row instead when
       // the row prints clearly better. The row's logo size is chosen for the best score.
       const st = stackFit();
       let best = null;
-      if (wantLogo && nText) for (let D = Math.max(12, 0.25 * bw); D <= Math.min(bh - 1, 0.5 * bw) + 1e-9; D += 0.25) { const f = rowFit(D); if (!best || f.score > best.score + 1e-9) best = f; }
+      if (wantLogo && nText) for (let D = Math.max(LOGO_MIN, 0.25 * bw); D <= Math.min(bh - 0.5, 0.5 * bw) + 1e-9; D += 0.25) { const f = rowFit(D); if (!best || f.score > best.score + 1e-9) best = f; }
+      if (nText) { const f = rowFit(0); if (!best || f.score > best.score + 1e-9) best = f; }   // the text alone, for when the logo has no room
       if (best && best.score > st.score + 0.02) drawRow(best); else drawStack(st);
     }
     if (!parts.length) return null;
@@ -943,28 +1180,16 @@ function makeGeometry(wasm) {
     for (const av of avoid) cs = k(cs.subtract(k(k(CrossSection.square([av[2] - av[0] + 1.6, av[3] - av[1] + 1.6])).translate([av[0] - 0.8, av[1] - 0.8]))));
     return cs;
   }
-  // the face logo as a cross-section of diameter D centred on the origin. Its lines are about 0.03 D wide, too thin to print
-  // at lid sizes, so they are thickened toward 0.8 mm, never by more than 0.0065 D a side, which keeps the glasses, moustache
-  // and beard apart; a hole that would close up keeps a 0.5 mm opening. Results are cached by size.
+  // the face logo as a cross-section of diameter D centred on the origin. Its lines are about 0.03 D wide; printed as a
+  // first-layer inlay, the gaps between them (glasses, moustache, beard) need room or they close up. So the logo is only
+  // drawn 20 mm or larger, and its lines are thinned to 0.0225 D (0.45 mm at 20 mm, 0.5 at 22, at most 0.8 mm), which opens
+  // every gap by the same amount. Results are cached by size.
+  const LOGO_MIN = 20, LOGO_GOOD = 26, WM_MIN = 3.0;   // BERKAYMAKES under 3 mm tall closes its letter gaps
   function logoCS(D) {
     const key = D.toFixed(2);
     if (LOGO_CACHE.has(key)) return csPoly(LOGO_CACHE.get(key));
-    const L = csPoly(markPolys('logo', D).polys), delta = Math.min(Math.max(0, (0.8 - 0.03 * D) / 2), 0.0065 * D);
-    let out = L;
-    if (delta >= 0.01) {
-      const disk = k(CrossSection.circle(D / 2 + 0.05, 256)), keep = [];
-      for (const C0 of k(disk.subtract(L)).decompose()) {
-        const C = k(C0);
-        let e = delta;
-        if (k(C.offset(-(delta + 0.25), 'Round', 2, 24)).isEmpty()) {   // a narrow space: find its inscribed radius
-          let lo = 0, hi = delta + 0.25;
-          for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (k(C.offset(-mid, 'Round', 2, 24)).isEmpty()) hi = mid; else lo = mid; }
-          e = Math.max(0, lo - 0.25);
-        }
-        keep.push(e > 0 ? k(C.offset(-e, 'Round', 2, 32)) : C);
-      }
-      out = k(disk.subtract(k(CrossSection.union(keep))));
-    }
+    const L = csPoly(markPolys('logo', D).polys), e = Math.max(0, (0.03 * D - clamp(0.0225 * D, 0.45, 0.8)) / 2);
+    let out = e >= 0.005 ? k(L.offset(-e, 'Round', 2, 32)) : L;
     out = k(out.simplify(0.004));   // drop the near-duplicate points the offsets leave, so meshes stay clean at 3MF precision
     if (LOGO_CACHE.size > 64) LOGO_CACHE.clear();
     LOGO_CACHE.set(key, out.toPolygons());
@@ -976,6 +1201,8 @@ function makeGeometry(wasm) {
   /* --- lids --- */
   function buildLid(B, P) {
     const X = B.X, Y = B.Y, R = B.R, lid = B.lid;
+    if (lid === 'snap') return snapLid(B, P);
+    if (lid === 'chest') { const L = chestLid(B, P); return {lid: L.lid, art: L.art, chest: L, flip: false, top: L.top}; }
     if (lid === 'slide') {
       const G = grooveDims(B, P), t = G.t, ch = P.lidClear, cv = 0.2, zl = B.zl, ztop = zl + t - cv, ti = ch + (t - cv);
       let L = dovetail(B, P, zl, ch, cv);
@@ -1092,21 +1319,29 @@ function makeGeometry(wasm) {
     if (B.kind === 'stack') {
       add('tray-bottom', buildBox(B, P), 'box');
       if (B.stackN > 1) { const mid = buildBox({...B.trayMid, title: B.title}, P); add('tray', mid, 'box', null, {count: B.stackN - 1, stackOffset: B.Hbox - P.lidT}); }
-    } else add('box', buildBox(B, P), 'box');
+    } else add('box', buildBox(B, P), 'box', null, B.lid === 'chest' ? {grp: 'chest'} : {});
     const L = buildLid(B, P);
-    if (L) {
-      add('lid', L.lid, 'lid', flip(L.lid));
-      if (L.art) add('lid-art', L.art, 'art', flip(L.art));
+    if (L && L.chest) {   // print-in-place chest: box, lid and art are one print
+      add('lid', L.lid, 'lid', L.chest.lidPrint, {grp: 'chest', groupOf: 'box'});
+      if (L.art) add('lid-art', L.art, 'art', L.chest.artPrint, {grp: 'chest', artOf: 'box'});
+    } else if (L) {
+      add('lid', L.lid, 'lid', flip(L.lid), {grp: 'lid'});
+      if (L.art) add('lid-art', L.art, 'art', flip(L.art), {grp: 'lid', artOf: 'lid'});
+    }
+    if (B.lid === 'snap' || B.lid === 'chest') {
+      const G = latchGeo(B), ls = latchSolid(B);
+      add('latch', union(G.xs.map(xl => tr(ls, [xl, 0, 0]))), 'box', latchPrint(B), {small: true, count: G.xs.length});
     }
     for (const col of B.cols) for (const b of col.blocks) {
       if ((b.kind === 'bulk' || b.kind === 'trough') && b.fol) {
-        const f = follower(b, P), n = b.kind === 'bulk' ? b.n * (b.m.thick + P.bulkGap) + (b.nd || 0) * (CARD + P.bulkGap) : b.n * (b.m.Hb + 0.25) + 0.5;
-        const placed = tr(k(f.rotate([90, 0, 180])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3, B.zf]);
+        const v2 = b.fv === 2, f = v2 ? follower2(b, P) : follower(b, P), n = b.kind === 'bulk' ? b.n * (b.m.thick + P.bulkGap) + (b.nd || 0) * (CARD + P.bulkGap) : b.n * (b.m.Hb + 0.25) + 0.5;
+        const placed = v2 ? tr(k(f.rotate([90, 0, 0])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3 + FOL2.pad + FOL2.t, B.zf])
+          : tr(k(f.rotate([90, 0, 180])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3, B.zf]);
         const tag = b.kind === 'bulk' ? 'follower-' + fileTag(b.name || (b.m.key + b.cap)) : 'trough-follower-' + b.m.D;
         add(tag, placed, 'box', f, {small: true, blockRef: b, key: b.kind + ':' + (b.x1 - b.x0).toFixed(2) + ':' + b.m.H + ':' + b.m.D});
       }
       if (b.kind === 'bulk' && b.nd) {
-        const free = b.x1 - b.x0 - (b.fol ? 2 * RACK.d : 0), h = b.m.H - 0.5;
+        const free = b.x1 - b.x0 - (b.fol ? 2 * bRackD(b) : 0), h = b.m.H - 0.5;
         for (let i = 0; i < b.nd; i++) { const lab = b.labels[i] || String(i + 1), c = card(free - 0.6, h, i, lab, P); add('divider-' + fileTag(b.name || b.m.key) + '-' + fileTag(lab), null, 'box', c, {small: true, key: 'card:' + free.toFixed(2) + ':' + h + ':' + lab + ':' + (i % 3), noAsm: true}); }
       }
       if (b.kind === 'flat' && b.n > 1) for (let i = 1; i < b.n; i++) {
@@ -1126,17 +1361,24 @@ function makeGeometry(wasm) {
     }
     const merged = [];
     for (const p of parts) { const same = p.key && merged.find(q => q.key === p.key); if (same) { same.count++; continue; } merged.push(p); }
-    let lidShift = null;
-    const out = merged.map(p => {
-      let pm = p.printMan;
-      const bb = (p.name === 'lid-art' && lidShift) ? null : pm.boundingBox();
-      const shift = p.name === 'lid-art' && lidShift ? lidShift : [-bb.min[0], -bb.min[1], -bb.min[2]];
-      if (p.name === 'lid') lidShift = shift;
-      pm = tr(pm, shift);
-      return {name: p.name, role: p.role, count: p.count, small: !!p.small, blockRef: p.blockRef, stackOffset: p.stackOffset,
-        assembled: p.man && !p.noAsm ? toMesh(p.man) : null, printMesh: toMesh(pm)};
-    });
+    const out = finishParts(merged, p => ({count: p.count, small: !!p.small, blockRef: p.blockRef, stackOffset: p.stackOffset, assembled: p.man && !p.noAsm ? toMesh(p.man) : null}));
     free(finish());
+    return out;
+  }
+  /* move each print mesh onto the plate origin; members of a group (a lid and its art, or a chest's box, lid and art) share
+     one shift so they keep their places, and the group's first member carries the whole group's footprint */
+  function finishParts(parts, extra) {
+    const grpMin = new Map();
+    for (const p of parts) if (p.grp) { const bb = p.printMan.boundingBox(), g = grpMin.get(p.grp); grpMin.set(p.grp, g ? g.map((v, i) => Math.min(v, bb.min[i])) : [...bb.min]); }
+    const out = parts.map(p => {
+      const mn = p.grp ? grpMin.get(p.grp) : p.printMan.boundingBox().min;
+      // simplify merges vertices closer than 0.2 µm, which would otherwise collapse at the 3MF's 4-decimal precision
+      return {name: p.name, role: p.role, grp: p.grp, groupOf: p.groupOf, artOf: p.artOf, ...extra(p), printMesh: toMesh(k(tr(p.printMan, [-mn[0], -mn[1], -mn[2]]).simplify(2e-4)))};
+    });
+    for (const p of out) if (p.grp && !p.groupOf && !p.artOf) {
+      const mem = out.filter(q => q.grp === p.grp && q.role !== 'art');
+      if (mem.length > 1) p.foot = [0, 1, 2].map(i => Math.max(...mem.map(q => q.printMesh.bbox.max[i])));
+    }
     return out;
   }
 
@@ -1272,7 +1514,55 @@ function makeGeometry(wasm) {
     free(finish());
     return out;
   }
-  return {buildAll, buildTestKit};
+  /* ---------- lid test plate: the A2 snap-lock and the E chest as real dice boxes, and the v2 follower test ---------- */
+  function buildLidPlate(P0) {
+    const P = {...P0, art: {...(P0.art || {})}, fill: {on: false}};
+    const parts = [];
+    const add = (name, man, role = 'box', printMan = null, extra = {}) => parts.push({name, man, role, printMan: printMan || man, ...extra});
+    const flip = m => k(m.rotate([180, 0, 0]));
+    const txtCS = (s, cap, cx, cy) => { const T = textPolys(s, cap, P.locale); return T.polys.length ? k(csPoly(T.polys).translate([cx - T.w / 2, cy - cap / 2])) : null; };
+    const frontText = (s, cap, cx, cz, depth = 0.5) => { const c2 = txtCS(s, cap, cx, cz); return c2 ? tr(k(k(c2.extrude(depth + 1)).rotate([90, 0, 0])), [0, depth, 0]) : null; };
+    const dice = P.locale === 'tr' ? 'ZAR KUTUSU' : 'DICE BOX';
+    const artOn = {logo: true, wordmark: true, title: true, map: false, style: P.art.style || 'inlay', depth: P.art.depth || 0.6};
+    const plan = (Pc, Xi, Yi, Hin) => {
+      const wF = frontWall(Pc, 'box'), hts = boxHeights(Hin, Pc, 'box', false), X = Xi + 2 * Pc.wall, Y = Yi + Pc.wall + wF;
+      return {kind: 'box', cols: [], Xi, Yi, X, Y, H: Hin, d: Pc.divider, w: Pc.wall, wF, ...hts, wallTop: hts.Hbox - HINGE.skirt - 0.6, tongue: false, gf: false,
+        R: Pc.cornerR, lip: false, title: dice, summary: []};
+    };
+    // A2: box, lid (+ art) and two latches
+    {
+      const Pa = {...P, lid: 'snap', frontTitle: false, stackLip: false, gridfinity: false, art: artOn};
+      const B = plan(Pa, 88, 46, 24), L = buildLid(B, Pa), G = latchGeo(B), ls = latchSolid(B);
+      add('a2-box', buildBox(B, Pa));
+      add('a2-lid', L.lid, 'lid', flip(L.lid), {grp: 'a2-lid'});
+      if (L.art) add('a2-lid-art', L.art, 'art', flip(L.art), {grp: 'a2-lid', artOf: 'a2-lid'});
+      add('a2-latch', union(G.xs.map(xl => tr(ls, [xl, 0, 0]))), 'box', latchPrint(B), {count: G.xs.length});
+    }
+    // E: the chest prints as one piece (box, lid and its art in place), plus two latches
+    {
+      const Pe = {...P, lid: 'chest', frontTitle: false, stackLip: false, gridfinity: false, art: artOn};
+      const B = plan(Pe, 88, 46, 24), box = buildBox(B, Pe), L = chestLid(B, Pe), G = latchGeo(B), ls = latchSolid(B);
+      add('e-chest', box, 'box', box, {grp: 'e'});
+      add('e-chest-lid', L.lid, 'lid', L.lidPrint, {grp: 'e', groupOf: 'e-chest'});
+      if (L.art) add('e-chest-lid-art', L.art, 'art', L.artPrint, {grp: 'e', artOf: 'e-chest'});
+      add('e-latch', union(G.xs.map(xl => tr(ls, [xl, 0, 0]))), 'box', latchPrint(B), {count: G.xs.length});
+    }
+    // follower v2: a real bulk slot for six Medium minis, cut down to 16 mm, and three followers whose pawls reach
+    // 0.6, 0.75 and 0.9 mm into the 1 mm teeth
+    {
+      const Pb = {...P, folV: 2, rows: [{cls: 'medium', mode: 'bulk', count: 6, perSlot: 6}], autoBases: false, lid: 'none', stackLip: false, frontTitle: false,
+        gridfinity: false, notch: false, follower: true, boxTitles: {}};
+      const B = planBoxes(Pb)[0], blk = B.cols[0].blocks.find(b => b.kind === 'bulk'), top = B.zf + 16;
+      let box = inter(buildBox(B, Pb), cube(-1, -1, -1, B.X + 1, B.Y + 1, top));
+      box = sub(box, frontText('BULK 2', 3.2, B.X / 2, top / 2 + 1));
+      add('follower-coupon-v2', box);
+      for (const g of [0.4, 0.25, 0.1]) { const e = String(Math.round((RACK2.d - g) * 100)); add('follower-v2-' + e, null, 'box', follower2(blk, Pb, g, e)); }
+    }
+    const out = finishParts(parts, p => ({count: p.count || 1, small: true, assembled: p.man ? toMesh(p.man) : null}));
+    free(finish());
+    return out;
+  }
+  return {buildAll, buildTestKit, buildLidPlate};
 }
 
 function estimate(parts, P) {
@@ -1308,9 +1598,9 @@ function stlBinary(mesh, label = 'Layered Mini Box Maker - BerkayMakes') {
    Returns [{items: [{p, x, y, w, h, rot}]}]: x, y is the footprint's lower-left corner, w × h its size on the plate. */
 function packPlates(parts, P) {
   const inst = [];
-  for (const p of parts) { if (p.role === 'art') continue; const n = p.small ? (p.count || 1) : 1; for (let i = 0; i < n; i++) inst.push(p); }
+  for (const p of parts) { if (p.role === 'art' || p.groupOf) continue; const n = p.small ? (p.count || 1) : 1; for (let i = 0; i < n; i++) inst.push(p); }
   const m = P.margin, W = P.plate.x - m, H = P.plate.y - m, e = 1e-6, t0 = Date.now();
-  const dim = p => [p.printMesh.bbox.max[0], p.printMesh.bbox.max[1]];
+  const dim = p => p.foot ? [p.foot[0], p.foot[1]] : [p.printMesh.bbox.max[0], p.printMesh.bbox.max[1]];
   const keys = [p => dim(p)[0] * dim(p)[1], p => Math.max(...dim(p)), p => dim(p)[1], p => dim(p)[0]];
   let best = null, bestScore = null;
   const better = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i] - e) return true; if (a[i] > b[i] + e) return false; } return false; };
@@ -1339,6 +1629,12 @@ function packPlates(parts, P) {
     const last = plates[plates.length - 1], score = [plates.length, gap === 4 ? 0 : 1, last ? Math.max(...last.items.map(r => r.y + r.h)) : 0];
     if (!best || better(score, bestScore)) { best = plates; bestScore = score; }
   }
+  // centre each plate's layout on the bed
+  for (const pl of best || []) {
+    const x1 = Math.max(...pl.items.map(r => r.x + r.w)), y1 = Math.max(...pl.items.map(r => r.y + r.h));
+    const dx = Math.max(0, (P.plate.x - (x1 - m)) / 2 - m), dy = Math.max(0, (P.plate.y - (y1 - m)) / 2 - m);
+    for (const r of pl.items) { r.x += dx; r.y += dy; }
+  }
   return best || [];
 }
 
@@ -1360,12 +1656,14 @@ function make3MF(parts, P, title) {
     for (const {p, x: px, y: py, rot, w: pw} of pl.items) {
       let oid = made.get(p);
       if (!oid) {
-        const art = parts.find(q => q.artOf === p.name) || (p.name === 'lid' ? parts.find(q => q.name === 'lid-art') : null);
-        if (art) {
-          const a = id++, b = id++, c = id++;
-          objs.push(`<object id="${a}" name="${esc(p.name)}" type="model" pid="1" pindex="${roleIdx[p.role] ?? 1}">${meshXml(p.printMesh)}</object>`);
-          objs.push(`<object id="${b}" name="${esc(art.name)}" type="model" pid="1" pindex="${roleIdx.art}">${meshXml(art.printMesh)}</object>`);
-          objs.push(`<object id="${c}" name="${esc(title)} ${esc(p.name)}" type="model"><components><component objectid="${a}"/><component objectid="${b}"/></components></object>`);
+        // a part with members (its inlay art, or a print-in-place lid with its art) becomes one object of several parts
+        let mem = parts.filter(q => q !== p && (q.groupOf === p.name || q.artOf === p.name));
+        if (!mem.length && p.name === 'lid') mem = parts.filter(q => q.name === 'lid-art');
+        if (mem.length) {
+          const ids = [];
+          for (const q of [p, ...mem]) { const a = id++; ids.push(a); objs.push(`<object id="${a}" name="${esc(q.name)}" type="model" pid="1" pindex="${roleIdx[q.role] ?? 1}">${meshXml(q.printMesh)}</object>`); }
+          const c = id++;
+          objs.push(`<object id="${c}" name="${esc(title)} ${esc(p.name)}" type="model"><components>${ids.map(a => `<component objectid="${a}"/>`).join('')}</components></object>`);
           oid = c;
         } else {
           oid = id++;

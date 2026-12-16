@@ -1,6 +1,6 @@
 /* Layered Mini Box Maker — offline copy. Serves the saved copy first and refreshes it in the background;
    bump VERSION when files change so installed copies pick the update up. */
-const VERSION = 'lmbox-2026-12-15-04';
+const VERSION = 'lmbox-2026-12-16-01';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'vendor/three.module.min.js', 'vendor/jsm/controls/OrbitControls.js',
   'vendor/manifold.js', 'vendor/fflate.js', '../icon-192.png', '../icon-512.png', '../favicon.png', '../apple-touch-icon.png'];
 self.addEventListener('install', e => {

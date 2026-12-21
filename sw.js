@@ -2,9 +2,9 @@
    Serves the saved copy first (instant, works with no signal) and refreshes it in the background,
    so an updated index.html shows up on the launch after next. To push an update at once (the app then
    offers a "Reload" button), also bump VERSION below when you upload new files. */
-const VERSION = 'lmm-2026-12-17-01';
+const VERSION = 'lmm-2026-12-21-01';
 const FILES = ['./', 'index.html', 'three.min.js', 'gallery.enc', 'exporter.enc', 'manifest.webmanifest',
-  'gal/ds24.enc', 'gal/cd1.enc', 'gal/ds25.enc', 'gal/cd2.enc', 'gal/ds26.enc', 'gal/cd3.enc', 'gal/ds27.enc', 'gal/cd4.enc', 'gal/ds28.enc', 'gal/cd5.enc', 'gal/ds29.enc', 'gal/cd6.enc', 'gal/ds30.enc', 'gal/cd7.enc', 'gal/ds31.enc', 'gal/ds32.enc', 'gal/ds33.enc', 'gal/ds34.enc', 'gal/ds35.enc', 'gal/ds36.enc', 'gal/ds37.enc', 'gal/ds38.enc', 'gal/ds39.enc', 'gal/ds40.enc', 'gal/ds41.enc', 'gal/ds42.enc', 'gal/ds43.enc', 'gal/ds44.enc', 'gal/vd21.enc', 'gal/hl.enc', 'gal/med.enc', 'gal/phx.enc', 'gal/cs2.enc', 'gal/hh4.enc', 'gal/rh3.enc', 'gal/nov.enc',
+  'gal/ds24.enc', 'gal/cd1.enc', 'gal/ds25.enc', 'gal/cd2.enc', 'gal/ds26.enc', 'gal/cd3.enc', 'gal/ds27.enc', 'gal/cd4.enc', 'gal/ds28.enc', 'gal/cd5.enc', 'gal/ds29.enc', 'gal/cd6.enc', 'gal/ds30.enc', 'gal/cd7.enc', 'gal/ds31.enc', 'gal/ds32.enc', 'gal/ds33.enc', 'gal/ds34.enc', 'gal/ds35.enc', 'gal/ds36.enc', 'gal/ds37.enc', 'gal/ds38.enc', 'gal/ds39.enc', 'gal/ds40.enc', 'gal/ds41.enc', 'gal/ds42.enc', 'gal/ds43.enc', 'gal/ds44.enc', 'gal/ds45.enc', 'gal/vd21.enc', 'gal/hl.enc', 'gal/med.enc', 'gal/phx.enc', 'gal/cs2.enc', 'gal/hh4.enc', 'gal/rh3.enc', 'gal/nov.enc',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
 
 self.addEventListener('install', e => {

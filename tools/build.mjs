@@ -30,12 +30,34 @@ export function page({ inline = false, flags = '', data = '' } = {}) {
   h = once(h, '<!--LIBS-->', (inline ? `<script>${rd('three.min.js').replace(/<\/script/g, '<\\/script')}</script>` : '<script src="three.min.js"></script>') + (flags ? `\n<script>${flags}</script>` : ''));
   h = once(h, '<!--DATA-->', data); const i = h.indexOf('/*APP*/'); return h.slice(0, i) + app + h.slice(i + 7);
 }
+/* ---- the Box Maker: its own page (box/) in the same shell, and the geometry engine that runs beside it ---- */
+const between = (f, a, b) => { const s = rd(f), i = a ? s.indexOf(a) : 0, j = b ? s.indexOf(b, i) : s.length; if (i < 0 || j < 0) throw new Error(f + ': missing marker'); return s.slice(i, j); };
+export function boxEngine() {
+  const mod = (f, name) => esbuild.buildSync({ entryPoints: [path.join(ROOT, 'src/box/vendor', f)], bundle: true, write: false, format: 'iife', globalName: name, external: ['module'], define: { 'import.meta.url': '"https://berkayra.github.io/"' }, minify: true, target: 'safari14', legalComments: 'none', charset: 'ascii' }).outputFiles[0].text;
+  const own = ['layout.js', 'solid.js', 'readme.js', 'worker.js'].map(f => rd('src/box/' + f)).join('\n');
+  return '/* Box Maker geometry engine by BerkayMakes. Includes manifold-3d 3.3.2 (Apache-2.0) and fflate (MIT). Built from src/box/. */\n(() => {\n' + mod('manifold.js', 'ManifoldModule') + mod('fflate.js', 'FFLATE') + rd('src/box/vendor/manifold-wasm.js') + rd('src/box/vendor/brand.js') + shrinkJS('{\n' + own + '\n}') + '\n})();\n';
+}
+export function boxPage({ inline = false, flags = '', data = '' } = {}) {
+  const dict = Object.assign(tr(), JSON.parse(rd('src/box/tr.json'))), own = rd('src/box/layout.js') + ['app.js', 'view.js', 'start.js'].map(f => rd('src/box/' + f)).join('\n');
+  const used = Object.fromEntries(Object.entries(dict).filter(([k]) => [JSON.stringify(k).slice(1, -1), k, k.replace(/'/g, "\\'"), k.replace(/&/g, '&amp;')].some(q => own.includes(q) || rd('src/box/page.html').includes(q) || rd('src/box/worker.js').includes(q) || rd('src/box/solid.js').includes(q)) || /^[a-z-]+$/.test(k) || PLAIN.has(k)));
+  const shared = ["const $ = id => document.getElementById(id), root = document.documentElement;", "const esc = s => String(s).replace(/[&<>\"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'}[c]));", "const status = t => { $('status').textContent = T(t); };", between('src/js/08-lock.js', 'const lsGet =', '\n'), between('src/js/08-lock.js', 'const lsSet =', '\n'), between('src/js/00-i18n.js', '', 'const STATIC ='), between('src/js/00-i18n.js', 'const ic =', null), between('src/js/05b-store.js', '', '/* My minis:'), between('src/js/09-save.js', '', '/* several files from one tap'), between('src/js/09b-shell.js', 'function toast(', '/* ask({title')].join('\n');
+  const app = shrinkJS('{\n' + once(shared, '__TR__', JSON.stringify(used)) + '\n' + own + '\n}').replace(/<\/script/g, '<\\/script');
+  let h = rd('src/box/page.html');
+  h = once(h, '<!--HEADLINKS-->', inline ? `<link rel="icon" href="data:image/png;base64,${fs.readFileSync(path.join(ROOT, 'favicon.png')).toString('base64')}">` : '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
+  h = once(h, '/*FONTS*/', fontCSS(inline, '../')); h = once(h, '/*CSS*/', shrinkCSS(['src/css/forge.css', 'src/css/shell.css', 'src/css/views.css', 'src/box/box.css'].map(rd).join('\n'))); h = once(h, '<!--SPRITE-->', sprite([...new Set([...h.matchAll(/\{\{i:(\w+)/g)].map(m => m[1]).concat('plates', 'showcase', 'cards', 'workshop', 'x', 'minus', 'plus', 'trash', 'copy', 'check'))]));
+  h = once(h, '<!--RAIL-->', ['plates', 'showcase', 'cards', 'workshop'].map(v => `<a href="../#${v}">{{i:${v}}}<span data-t>${v[0].toUpperCase() + v.slice(1)}</span></a>`).join('\n    ')); h = icons(h); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim());
+  h = once(h, '<!--LIBS-->', (inline ? `<script>${rd('three.min.js').replace(/<\/script/g, '<\\/script')}</script>\n<script type="text/plain" id="engineSrc">${boxEngine().replace(/<\/script/g, '<\\/script')}</script>` : '<script src="../three.min.js"></script>') + (flags ? `\n<script>${flags}</script>` : ''));
+  h = once(h, '<!--DATA-->', data); const i = h.indexOf('/*APP*/'); return h.slice(0, i) + app + h.slice(i + 7);
+}
+const PLAIN = new Set(['Lid open', 'Lid closed', 'Plates', 'Showcase', 'Cards', 'Workshop', 'Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan', 'Contents', 'Bases', 'Size', 'Lid', 'Art', 'Stacking', 'Fit', 'Files', 'Black', 'White', 'Silver', 'Yellow', 'Green', 'Dark green', 'Gold', 'Blue', 'Brown', 'Violet', 'Red', 'Skin']);
+
 export const partFiles = () => ['print.enc', 'gallery.enc', ...fs.readdirSync(path.join(ROOT, 'gal')).filter(f => f.endsWith('.enc')).map(f => 'gal/' + f)];
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const parts = {}, tags = {}; for (const f of partFiles()) { const b = fs.readFileSync(path.join(ROOT, f)); tags[f] = crypto.createHash('sha256').update(b).digest('hex').slice(0, 10); parts[f] = [b.length, tags[f]]; }
   const html = page({ flags: 'window.FORGE_PARTS=' + JSON.stringify(parts) }); fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-  const shell = ['./', 'index.html', 'three.min.js', 'manifest.webmanifest', ...FONTS.map(f => `fonts/${f[1]}.woff2`), 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
+  fs.writeFileSync(path.join(ROOT, 'box/engine.js'), boxEngine()); const box = boxPage(); fs.writeFileSync(path.join(ROOT, 'box/index.html'), box);
+  const shell = ['./', 'index.html', 'box/index.html', 'box/engine.js', 'box/manifest.webmanifest', 'three.min.js', 'manifest.webmanifest', ...FONTS.map(f => `fonts/${f[1]}.woff2`), 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
   const hash = crypto.createHash('sha256'); for (const f of shell.slice(1)) hash.update(fs.readFileSync(path.join(ROOT, f)));
   fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc'])).replace('__PARTS__', JSON.stringify(tags)));
-  console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'version', VERSION, 'parts', Object.keys(tags).length);
+  console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'box', (box.length / 1e3).toFixed(0) + ' KB', 'version', VERSION, 'parts', Object.keys(tags).length);
 }

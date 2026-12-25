@@ -119,7 +119,7 @@ function linkRead(u) {
   return {id:'link', name, W, H, cls, pal, f, b, s:null, t:Date.now(), u:Date.now()};
 }
 async function linkFor(d) { const raw = linkBytes(d); if (!raw) return null; const z = deflateSmall(raw), use = z.length < raw.length; return LINK_BASE + '#m=' + (use ? 'd' : 'r') + b64u(use ? z : raw); }
-function openHash(h) { const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
+function openHash(h) { if (h === 'pack') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} boxPack(); return true; } const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
   try { const u = unb64u(m[2]), d = linkRead(m[1] === 'd' ? inflateRaw(u) : u); if (!d) throw 0; try { history.replaceState(null, '', '#mini'); } catch (e) {} docOpen(d, 'mini'); return true; } catch (e) { toast(T('That link does not hold a mini.')); return false; } }
 async function shareLink(d) {
   const url = await linkFor(d); if (!url) { toast(T('Draw something first.')); return; }
@@ -132,7 +132,7 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }

@@ -38,6 +38,7 @@
 button.kept{border-color:var(--ok);color:var(--ok)}
 .spoolpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.spoolpick button{justify-content:flex-start}
 @media (max-width:1240px){.plates{grid-template-columns:288px minmax(0,1fr) 270px}}
+@media (max-width:1240px) and (pointer:coarse){.f-desk .plitem{grid-template-columns:54px minmax(0,1fr)}.f-desk .plitem .pm1{align-self:start}.f-desk .plitem .qty{grid-column:2;justify-self:start;margin-top:-4px}}
 .f-pad .plates{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,1fr)}.f-pad .plmain{grid-column:1/-1;grid-row:1}.f-pad .plq{border-top:1px solid var(--line)}.f-pad .plinfo{border-top:1px solid var(--line)}
 .f-pad .isempty .plates,.f-pad.isempty .plates{grid-template-columns:minmax(0,1fr)}
 .f-phone .plates{display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .plq,.f-phone .plinfo{border:0;border-top:1px solid var(--line);overflow:visible;flex:none}.f-phone .plmain{display:block;flex:none;order:0}.f-phone .plinfo{order:1}.f-phone .plq{order:2}.f-phone .plstage{height:min(92vw,56vh);padding:8px}

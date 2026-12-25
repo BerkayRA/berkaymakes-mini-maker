@@ -1,17 +1,32 @@
 {
-  "name": "Layered Mini Box Maker — BerkayMakes",
+  "name": "Box Maker by BerkayMakes",
   "short_name": "Box Maker",
-  "description": "Design 3D-printable carry boxes for Layered Minis and their bases. Runs fully offline.",
+  "description": "Design 3D-printable carry boxes for flat pixel-art minis and their bases. Runs fully offline.",
   "id": "./",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D0D0D",
-  "theme_color": "#0D0D0D",
+  "background_color": "#0E0B0A",
+  "theme_color": "#0E0B0A",
   "icons": [
-    {"src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "../icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

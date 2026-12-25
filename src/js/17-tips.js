@@ -59,6 +59,7 @@ const TIPS = {
   miniRedo:['Redo', [['Ctrl', 'Shift', 'Z']], 'Brings back the change you undid.'],
   upFront:['Open artwork', [], 'Opens an SVG or a pixel-art picture. Pick two files to load the front and the back together.'],
   shareImg:['Share a picture', [], 'A square picture of the 3D mini for Instagram, WhatsApp or your photos.'],
+  plBox:['Box for these', [], 'Opens the Box Maker with a slot for every mini on the list, at their real sizes.'],
   toPlate:['Add to plate', [], 'Puts this mini on the plate planner, next to the others you want to print.'],
   dl:['Print files', [], 'One STL per colour, a colour 3MF, the artwork and a ready Bambu Studio project for the X2D, in one zip.'],
   toEditor:['Edit the drawing', [['Alt', '1']], 'The drawing and the mini are the same thing: change one and the other follows.'],

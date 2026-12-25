@@ -14,10 +14,11 @@ const OKL = new Map();
 function okl(hex) { const k = hex.toLowerCase(); let v = OKL.get(k); if (v) return v; const [r, g, b] = rgbOf(k).map(x => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   v = [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; OKL.set(k, v); return v; }
-/* greys stay with grey spools and hues with their own family; lightness counts a little less */
+/* greys stay with grey spools and hues with their own family (olive skin is a green, not a gold); lightness counts a little less */
+const isGreen = (p, c) => { const h = Math.atan2(p[2], p[1]) * 180 / Math.PI; return c > 0.045 && h >= 103 && h <= 175; };
 const hexDist = (x, y) => { const p = okl(x), q = okl(y), cp = Math.hypot(p[1], p[2]), cq = Math.hypot(q[1], q[2]), lo = Math.min(cp, cq), ab = Math.hypot(p[1] - q[1], p[2] - q[2]);
   const hue = lo > 0.012 ? Math.abs(Math.sin((Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) / 2)) * Math.min(1, lo / 0.05) : 0;
-  return Math.hypot(0.75 * (p[0] - q[0]), ab * (lo < 0.015 && Math.max(cp, cq) > 0.05 ? 3.5 : lo < 0.03 && Math.max(cp, cq) > 0.05 ? 2.6 : 1.7)) + 0.16 * hue; };
+  return Math.hypot(0.75 * (p[0] - q[0]), ab * (lo < 0.015 && Math.max(cp, cq) > 0.05 ? 3.5 : lo < 0.03 && Math.max(cp, cq) > 0.05 ? 2.6 : 1.7)) + 0.16 * hue + (lo > 0.045 && isGreen(p, cp) !== isGreen(q, cq) ? 0.07 : 0); };
 const FAR = 0.19;
 /* a spool for every colour of one mini: the closest ones, but never one spool for two colours while there is a choice */
 function spoolsFor(hexes, own = {}) {

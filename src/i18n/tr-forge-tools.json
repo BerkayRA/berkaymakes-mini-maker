@@ -286,5 +286,15 @@
 "Open": "Aç",
 "Opened": "Açık",
 "Square 1:1": "Kare 1:1",
-"QR code": "QR kodu"
+"QR code": "QR kodu",
+"Measuring the minis…": "Miniler ölçülüyor…",
+"These minis could not be measured.": "Bu miniler ölçülemedi.",
+"Which minis go in the box?": "Kutuya hangi miniler girecek?",
+"Make the box": "Kutuyu yap",
+"Pack in a box": "Kutula",
+"Pack minis in a box": "Minileri kutula",
+"A box for the minis on the plate planner": "Tablalardaki miniler için kutu",
+"Add minis to the plate planner first.": "Önce tablalara mini ekle.",
+"Box for these": "Bunlara kutu yap",
+"Opens the Box Maker with a slot for every mini on the list, at their real sizes.": "Kutu Yapıcı’yı, listedeki her mini için gerçek ölçüsünde bir yuvayla açar."
 }

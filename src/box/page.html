@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="dark" class="f-desk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Box Maker · BerkayMakes Forge</title>
+<meta name="description" content="Design 3D-printable carry boxes for flat pixel-art tabletop minis and their round bases: slots, wells, trays, lids with clasps or bolts. STL and colour 3MF, offline too.">
+<meta name="theme-color" content="#0E0B0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Box Maker">
+<meta name="format-detection" content="telephone=no">
+<!--HEADLINKS-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+<script>
+(function () { var r = document.documentElement, t = 'dark'; try { t = localStorage.getItem('forge-theme') || 'dark'; } catch (e) {}
+  if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  r.setAttribute('data-theme', t); window.__form = function () { var w = window.innerWidth, h = window.innerHeight;
+    return w < 700 || (h < 500 && w < 960) ? 'f-phone' : w < 1000 ? 'f-pad' : 'f-desk'; };
+  r.className = window.__form() + (window.innerWidth < 1400 ? ' one-dock' : ''); })();
+</script>
+</head>
+<body>
+<!--SPRITE-->
+<div class="app" id="app">
+  <nav class="rail" id="rail" aria-label="Tools">
+    <a class="mark" href="../#home" aria-label="BerkayMakes Forge"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path fill-rule="evenodd" d="/*FACE*/"/></svg></a>
+    <a href="../#draw">{{i:draw}}<span data-t>Draw</span></a>
+    <a href="../#mini">{{i:mini}}<span data-t>Mini</span></a>
+    <a href="../#gallery">{{i:gallery}}<span data-t>Gallery</span></a>
+    <!--RAIL-->
+    <a href="./" aria-current="page">{{i:box}}<span data-t>Boxes</span></a>
+    <span class="sp"></span>
+    <a href="../#settings">{{i:settings}}<span data-t>Settings</span></a>
+  </nav>
+  <main class="main" id="main">
+    <section class="ws ws-box" aria-label="Box Maker">
+      <header class="vbar">
+        <h1 data-t>Box Maker</h1>
+        <div class="seg boxtabs" id="boxTabs" role="tablist" aria-label="Boxes" hidden></div>
+        <span class="sep deskonly"></span>
+        <button type="button" class="ghost icon" id="undo" aria-label="Undo" title="Undo">{{i:undo}}</button>
+        <button type="button" class="ghost icon" id="redo" aria-label="Redo" title="Redo">{{i:redo}}</button>
+        <div class="end">
+          <button type="button" class="alone icon" id="themeBtn" aria-label="Dark or light theme" title="Dark or light theme" hidden>{{i:sun}}</button>
+          <button type="button" class="alone" id="langBtn" hidden>TR</button>
+          <button type="button" id="openBtn" aria-label="Open a box">{{i:folder}}<span data-t>Open</span></button>
+          <button type="button" id="keepBtn" aria-label="Keep this box">{{i:heart}}<span data-t>Keep</span></button>
+          <button type="button" id="fromMinis" aria-label="From my minis">{{i:mini}}<span data-t>From my minis</span></button>
+          <button type="button" class="primary" id="dl" disabled>{{i:down}}<span data-t>Print files</span></button>
+        </div>
+      </header>
+      <div class="mini boxws">
+        <div class="stagecol">
+          <div class="stagehome">
+            <div class="view" id="view">
+              <canvas id="c3d" aria-label="3D preview of the box"></canvas>
+              <div class="tools seg" id="views"><button type="button" data-v="open" aria-pressed="true" data-t data-k="Lid open">Open</button><button type="button" data-v="shut" aria-pressed="false" data-t data-k="Lid closed">Closed</button><button type="button" data-v="plate" aria-pressed="false" data-t>Print plate</button><button type="button" class="phoneonly" data-v="plan" aria-pressed="false" data-t>Plan</button></div>
+              <div class="vtools"><button type="button" class="icon" id="vGhost" aria-pressed="true" aria-label="Show the minis" title="Show the minis">{{i:mini}}</button><button type="button" class="icon deskonly" id="vReset" aria-label="Reset the view" title="Reset the view">{{i:fit}}</button></div>
+              <div class="busyline" id="busy" hidden><i></i><span data-t>Building…</span></div>
+              <div class="msg" id="vmsg" data-t>Lighting the forge…</div>
+              <div class="hint" id="hint"></div>
+            </div>
+          </div>
+          <div class="factbar" id="stats"></div>
+          <div class="planbox" id="planBox"><svg class="plan" id="plan" role="img" aria-label="Top view of the compartments"></svg></div>
+          <div class="chips" id="chips" role="tablist" aria-label="Settings"></div>
+        </div>
+        <div class="docks" id="docks">
+          <div class="dock" id="dockA">
+            <details class="pnl" open data-chip="Contents"><summary><h2 data-t>What goes in the box</h2></summary><div class="in">
+              <ul class="warn" id="warns"></ul>
+              <div class="handoff" id="handoff" hidden></div>
+              <div class="rows" id="rows"></div>
+              <div class="row"><button type="button" id="addRow">{{i:plus}}<span data-t>Add a row</span></button><button type="button" class="ghost" id="addPack">{{i:mini}}<span data-t>From my minis</span></button></div>
+              <div class="legend" id="legend"></div>
+              <div class="drop" id="drop"><span data-t>Drop Mini Maker export .zip files (or front-view PNG/SVG) here to measure your minis</span><label class="btn"><span data-t>Choose files</span><input type="file" id="measFile" accept=".zip,.png,.svg,application/zip,image/png,image/svg+xml" multiple></label></div>
+              <div class="measured" id="measured"></div>
+            </div></details>
+            <details class="pnl" open data-chip="Bases"><summary><h2 data-t>Bases</h2></summary><div class="in">
+              <label class="chk"><input type="checkbox" id="autoBases"><span data-t>Add one base per mini in single and bulk slots (per box)</span></label>
+              <div><div class="lab" data-t>How bases are stored</div>
+              <div class="seg wide" id="baseStore"><button type="button" data-v="trough" data-t>On edge in troughs</button><button type="button" data-v="wells" data-t>Stacked in round wells</button></div></div>
+              <p class="note" data-t>For a shared set or a separate base box, add a Bases row and give it its own box number.</p>
+            </div></details>
+            <details class="pnl" open data-chip="Size"><summary><h2 data-t>Fit to a size</h2></summary><div class="in">
+              <label class="chk"><input type="checkbox" id="fillOn"><span data-t>Fill a box of a given outer size: the row marked Fill gets as many minis as fit</span></label>
+              <div class="three" id="fillOpts"><label class="fld"><span data-t>Width (mm)</span><input type="number" id="fillX" min="40" max="256" step="1"></label><label class="fld"><span data-t>Depth (mm)</span><input type="number" id="fillY" min="40" max="256" step="1"></label><label class="fld"><span data-t>Height (mm)</span><input type="number" id="fillZ" min="20" max="256" step="1"></label></div>
+            </div></details>
+          </div>
+          <div class="dock" id="dockB">
+            <details class="pnl" open data-chip="Lid"><summary><h2 data-t>Lid and latch</h2></summary><div class="in">
+              <div class="lids" id="lid"></div>
+              <p class="note" id="lidInfo"></p>
+              <div id="slideOpts"><label class="chk"><input type="checkbox" id="latch"><span data-t>Flex-tab latch: clicks shut, lift the tab to open</span></label></div>
+            </div></details>
+            <details class="pnl" open data-chip="Art"><summary><h2 data-t>Lid art</h2></summary><div class="in">
+              <label class="fld"><span data-t>Title of this box</span><input type="text" id="title" maxlength="24" autocomplete="off" spellcheck="false"></label>
+              <div class="two"><label class="chk"><input type="checkbox" id="artLogo"><span data-t>Face logo</span></label><label class="chk"><input type="checkbox" id="artWm"><span data-t>Wordmark</span></label><label class="chk"><input type="checkbox" id="artTitle"><span data-t>Title</span></label><label class="chk"><input type="checkbox" id="artMap"><span data-t>Compartment map</span></label></div>
+              <label class="chk"><input type="checkbox" id="frontTitle"><span data-t>Also deboss the title on the box front</span></label>
+              <div class="seg wide" id="artStyle"><button type="button" data-v="inlay" data-t>Two-colour inlay</button><button type="button" data-v="deboss" data-t>One colour, debossed</button></div>
+              <div class="swrow"><span data-t>Box</span><div class="sw" id="cBox"></div></div>
+              <div class="swrow"><span data-t>Lid</span><div class="sw" id="cLid"></div></div>
+              <div class="swrow"><span data-t>Inlay</span><div class="sw" id="cArt"></div></div>
+            </div></details>
+            <details class="pnl" open data-chip="Stacking"><summary><h2 data-t>Stacking</h2></summary><div class="in">
+              <label class="chk"><input type="checkbox" id="stackLip"><span data-t>Stacking lip: boxes key into each other (sliding lid or no lid)</span></label>
+              <label class="chk"><input type="checkbox" id="gridfinity"><span data-t>Gridfinity bottom (42 mm grid)</span></label>
+              <label class="chk"><input type="checkbox" id="gfMagnets"><span data-t>Gridfinity magnet holes (6 × 2 mm)</span></label>
+            </div></details>
+            <details class="pnl" open data-chip="Fit"><summary><h2 data-t>Fit, walls and plate</h2></summary><div class="in">
+              <div><div class="lab" data-t>Mini thickness</div>
+              <div class="seg wide" id="relief"><button type="button" data-v="single" data-t>Single relief</button><button type="button" data-v="stepped" data-t>Stepped relief</button></div></div>
+              <label class="chk"><input type="checkbox" id="thickScale"><span data-t>Thickness scales up with size (Mini Maker default)</span></label>
+              <div class="adv" id="adv"></div>
+              <p class="note" data-t>Not sure about a clearance? Print the test kit first: pieces made with the same code as your boxes, each labelled with its value, plus a README that says which setting to change. Two of them are real boxes you keep: one for 20 bases and one for a set of dice.</p>
+              <button type="button" id="kitBtn">{{i:down}}<span data-t>Tolerance test kit</span></button>
+            </div></details>
+            <details class="pnl" open data-chip="Files"><summary><h2 data-t>Files</h2></summary><div class="in">
+              <div><div class="lab" data-t>Single parts (STL)</div><div class="parts" id="parts"></div></div>
+              <div class="row"><button type="button" id="copyLink">{{i:share}}<span data-t>Copy a link to this box</span></button><button type="button" id="saveJson">{{i:file}}<span data-t>Save settings</span></button><button type="button" id="reset">{{i:trash}}<span data-t>Start over</span></button></div>
+              <p class="note" data-t>Print the box upright and the lid top-down, as exported; no supports. 0.4 mm nozzle, 0.2 mm layers.</p>
+            </div></details>
+          </div>
+        </div>
+        <div class="boxphone" id="boxPhone"></div>
+      </div>
+    </section>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Tools">
+    <a href="../#home">{{i:home}}<span data-t>Home</span></a>
+    <a href="../#mini">{{i:mini}}<span data-t>Mini</span></a>
+    <a href="../#gallery">{{i:gallery}}<span data-t>Gallery</span></a>
+    <a href="../#plates">{{i:plates}}<span data-t>Plates</span></a>
+    <a href="./" aria-current="page">{{i:box}}<span data-t>Boxes</span></a>
+  </nav>
+</div>
+<div class="veil" id="opener" role="dialog" aria-modal="true" aria-labelledby="openerT" hidden><div class="dlg boxopen">
+  <div class="row nowrap"><h2 class="grow" id="openerT" data-t>Open a box</h2><button type="button" class="ghost icon" data-x aria-label="Close">{{i:x}}</button></div>
+  <div class="scroll stack" id="openList"></div>
+  <div class="row act"><label class="btn">{{i:folder}}<span data-t>Open a settings file</span><input type="file" id="loadJson" accept=".json,application/json"></label></div>
+  <div class="row nowrap"><input type="text" id="code" autocomplete="off" spellcheck="false" aria-label="Settings code or link" placeholder="Paste a settings code or link"><button type="button" id="applyCode" data-t>Open</button></div>
+</div></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="vh" id="status" role="status"></div>
+<!--LIBS-->
+<script>
+/*APP*/
+</script>
+<!--DATA-->
+</body>
+</html>

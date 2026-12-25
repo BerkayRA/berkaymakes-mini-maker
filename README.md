@@ -12,7 +12,7 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | Showcase | Pictures and turntable videos for posts, stories and listings |
 | Cards and Labels | Mini cards, box labels, price tags, paper minis and a catalogue as PDF |
 | Workshop | Filament spools, prices, orders and a print log |
-| Box Maker | Carry boxes with slots that fit minis and their bases |
+| Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |
 
 It has separate layouts for computers, iPad and iPhone, works in English and Turkish, and works offline. On iPhone and iPad: Share, then Add to Home Screen. In Chrome or Edge on a computer: the install button in the address bar.
 
@@ -25,4 +25,4 @@ npm i esbuild
 node tools/build.mjs
 ```
 
-[src/README.md](src/README.md) explains how the parts fit together. The Box Maker lives in `box/`.
+[src/README.md](src/README.md) explains how the parts fit together.

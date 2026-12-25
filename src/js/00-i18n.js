@@ -6,7 +6,7 @@ const loc = v => LANG === 'tr' ? String(v).replace(/(\d)\.(\d)/g, '$1,$2') : Str
 const MISSING = new Set();                        // strings without a Turkish translation, for the checks
 function T(key, ...a) { if (key && !TR[key]) MISSING.add(key); let s = (LANG === 'tr' && TR[key]) || key;
   if (!a.length) return s; s = s.replace(/\{(\d+)\}/g, (m, i) => /^-?\d+(\.\d+)?$/.test(String(a[+i])) ? loc(a[+i]) : a[+i]);
-  return LANG === 'en' ? s.replace(/(^|[^\d.,])1 (minis|plates|figures|bases|designs|spools|days|colour changes|pages|cards|labels|copies|pictures|slots|boxes)\b/g, (m, p, w) => p + '1 ' + (w === 'copies' ? 'copy' : w === 'boxes' ? 'box' : w.slice(0, -1))) : s; }
+  return LANG === 'en' ? s.replace(/(^|[^\d.,])1 (minis|plates|figures|sets|versions|files|bases|designs|spools|days|colour changes|pages|cards|labels|copies|pictures|slots|boxes)\b/g, (m, p, w) => p + '1 ' + (w === 'copies' ? 'copy' : w === 'boxes' ? 'box' : w.slice(0, -1))) : s; }
 const STATIC = {nodes:[], attrs:[]};
 function collectStatic(root) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => n.parentElement.closest('script,style,svg,canvas,[data-no-t]') || !n.nodeValue.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});

@@ -114,6 +114,7 @@ const TOOLS = [
   {go:'draw', icon:'draw', n:'Pixel Editor', d:'Draw the front and the back, with the 3D mini beside you'},
   {go:'mini', icon:'mini', n:'Mini Maker', d:'Size, layers, colours, base and print files'},
   {go:'gallery', icon:'gallery', n:'Gallery', d:'Your minis and the BerkayMakes collections'},
+  {go:'archive', href:'archive/', icon:'archive', n:'Archive', d:'Every version of every set, with before and after'},
   {go:'box', href:'box/', icon:'box', n:'Box Maker', d:'Carry boxes with slots for minis and bases'}];
 
 /* ---- search everything (Ctrl or Cmd + K) ---- */

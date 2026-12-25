@@ -1,6 +1,6 @@
 /* ================= Workshop: spools, prices, orders and the print log ================= */
 VIEWS.workshop = 'viewWorkshop'; VIEW_NAMES.workshop = 'Workshop';
-TOOLS.splice(4, 0, {go:'workshop', icon:'workshop', n:'Workshop', d:'Spools, prices, orders and the print log'});
+TOOLS.splice(5, 0, {go:'workshop', icon:'workshop', n:'Workshop', d:'Spools, prices, orders and the print log'});
 const CALC0 = {cur:'TRY', usd:0, eur:0, kg:800, watt:120, kwh:0, wear:0, labour:0, mins:5, pack:0, fail:5, margin:60, vat:0, round:5, n:10}, CALC = Object.assign({}, CALC0);
 const SHOP = {tab:lsGet('forge-shop') || 'spools', sel:null, orders:[], log:[], order:null, ready:null, mini:null};
 const CUR = {TRY:'₺', USD:'$', EUR:'€'};

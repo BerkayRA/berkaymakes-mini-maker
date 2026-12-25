@@ -2,7 +2,7 @@
 const PL = {items:[], max:4, free:0, base:'with', gap:5, sel:0, plan:null, done:{}, start:[0, 0, 0, 0, 0], ready:null, mass:new Map(), size:new Map(), pics:new Map()};
 const PLB = {x0:7, y0:6, x1:250, y1:250, tx:195, ty:189};            // usable bed (mm); the prime tower keeps the corner from tx, ty
 VIEWS.plates = 'viewPlates'; VIEW_NAMES.plates = 'Plates';
-TOOLS.splice(3, 0, {go:'plates', icon:'plates', n:'Plate Planner', d:'Many minis on one plate, with the fewest spools'});
+TOOLS.splice(4, 0, {go:'plates', icon:'plates', n:'Plate Planner', d:'Many minis on one plate, with the fewest spools'});
 function plLoad() { return PL.ready || (PL.ready = Promise.all([shelfLoad(), kvGet('plate')]).then(([, v]) => { if (v) { Object.assign(PL, {max:v.max || 4, free:v.free || 0, base:v.base || 'with', gap:v.gap || 5, done:v.done || {}, start:v.start || PL.start}); PL.items = (v.items || []).map(x => { const d = docUnpack(x.d); return d ? {id:x.id, q:x.q, map:x.map || {}, d} : null; }).filter(Boolean); } else plStart(); plPlan(); plBadge(); })); }
 function plSave() { kvSet('plate', {max:PL.max, free:PL.free, base:PL.base, gap:PL.gap, done:PL.done, start:PL.start, items:PL.items.map(i => ({id:i.id, q:i.q, map:i.map, d:docPack(i.d)}))}); plBadge(); }
 const plStart = () => { PL.start = [1, 2, 3, 4, 5].map(n => { const f = SHELF.list.find(x => x.slot === n); return f ? f.id : 0; }); };

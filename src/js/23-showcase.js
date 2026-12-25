@@ -1,6 +1,6 @@
 /* ================= Showcase: pictures and turntable videos for posts, stories and listings ================= */
 VIEWS.showcase = 'viewShowcase'; VIEW_NAMES.showcase = 'Showcase';
-TOOLS.splice(4, 0, {go:'showcase', icon:'showcase', n:'Showcase', d:'Pictures and turntable videos for posts, stories and listings'});
+TOOLS.splice(5, 0, {go:'showcase', icon:'showcase', n:'Showcase', d:'Pictures and turntable videos for posts, stories and listings'});
 const SC = {items:[], mode:'scene', fmt:'post', scene:'forge', title:'', sub:'', price:'', sign:true, names:true, spools:false, back:false, th:0.42, ph:0.16, zoom:1, cap:'', ready:null, G:null, spin:0, dirty:true, rec:false};
 const SC_FMT = {post:['Post 4:5', 1080, 1350], square:['Square 1:1', 1080, 1080], story:['Story', 1080, 1920], wide:['Wide', 1920, 1080]};
 /* sky: top, middle, bottom; ink: text; glow: colour behind the minis; floor: how the ground is drawn */

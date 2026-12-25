@@ -20,6 +20,6 @@ export async function keys() {
   if (!out.x && process.env.LMM_XPW && R.x) out.x = await raw(await open(await derive(process.env.LMM_XPW, R.x.s, R.x.i), R.x));
   return out;
 }
-// file format: "LMM1", 12-byte iv, AES-GCM over gzip
-export async function encFile(key, data) { const iv = rand(12), ct = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, zlib.gzipSync(data, { level: 9 }))); return Buffer.concat([Buffer.from('LMM1'), Buffer.from(iv), Buffer.from(ct)]); }
-export async function decFile(key, buf) { if (buf.subarray(0, 4).toString() !== 'LMM1') throw new Error('bad file'); return zlib.gunzipSync(Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(4, 16) }, key, buf.subarray(16)))); }
+// file format: "LMM1", 12-byte iv, AES-GCM over gzip; "LMM2" is the same without the gzip, for data that is packed already
+export async function encFile(key, data, packed = false) { const iv = rand(12), ct = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, packed ? data : zlib.gzipSync(data, { level: 9 }))); return Buffer.concat([Buffer.from(packed ? 'LMM2' : 'LMM1'), Buffer.from(iv), Buffer.from(ct)]); }
+export async function decFile(key, buf) { const kind = buf.subarray(0, 4).toString(); if (kind !== 'LMM1' && kind !== 'LMM2') throw new Error('bad file'); const raw = Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(4, 16) }, key, buf.subarray(16))); return kind === 'LMM2' ? raw : zlib.gunzipSync(raw); }

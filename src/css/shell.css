@@ -60,6 +60,7 @@ html:not(.touch) .touchonly{display:none!important}
 @media (max-width:899px){.f-pad .ws-draw .vbar h1{display:none}}
 
 /* iPad upright and narrow windows: the rail stays, the panels sit under the work in two columns */
+@media (max-height:670px){.f-desk .rail{--short:1}.f-desk .rail .mark svg{width:38px;height:38px}.f-desk .rail a:not(.mark),.f-desk .rail button{padding:3px 2px 2px!important;min-height:44px!important}}
 @media (max-height:760px){.f-desk .rail a:not(.mark),.f-desk .rail button{min-height:50px;gap:2px;font-size:12px}.f-desk .rail .ic{width:20px;height:20px}}
 .f-pad{--rail:66px}
 .f-pad .rail a,.f-pad .rail button{font-size:11.5px;min-height:56px}

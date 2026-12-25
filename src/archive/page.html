@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"<!--THEME--> class="f-desk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1<!--FIT-->">
+<title><!--TITLE--></title>
+<!--META-->
+<meta name="theme-color" content="#0E0B0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<!--HEADLINKS-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+<script>
+(function () { var r = document.documentElement, t = r.getAttribute('data-theme') || 'auto'; /*OWNTHEME*/
+  if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  r.setAttribute('data-theme', t); window.__form = function () { var w = window.innerWidth, h = window.innerHeight;
+    return w < 700 || (h < 500 && w < 960) ? 'f-phone' : w < 1000 ? 'f-pad' : 'f-desk'; };
+  r.className = window.__form(); })();
+</script>
+</head>
+<body>
+<!--SPRITE-->
+<div class="app" id="app">
+  <nav class="rail" id="rail" aria-label="Tools">
+    <a class="mark" href="../#home" aria-label="BerkayMakes Forge"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path fill-rule="evenodd" d="/*FACE*/"/></svg></a>
+    <a href="../#draw">{{i:draw}}<span data-t>Draw</span></a>
+    <a href="../#mini">{{i:mini}}<span data-t>Mini</span></a>
+    <a href="../#gallery">{{i:gallery}}<span data-t>Gallery</span></a>
+    <a href="./" aria-current="page">{{i:archive}}<span data-t>Archive</span></a>
+    <!--RAIL-->
+    <a href="../box/">{{i:box}}<span data-t>Boxes</span></a>
+    <span class="sp"></span>
+    <a href="../#settings">{{i:settings}}<span data-t>Settings</span></a>
+  </nav>
+  <main class="main" id="main">
+    <section class="ws ws-arc" aria-label="Archive">
+      <header class="vbar">
+        <button type="button" class="ghost icon" id="back" aria-label="Back to the list">{{i:chev}}</button>
+        <h1 id="h1" data-t>Archive</h1>
+        <div class="setbar" id="setBar"><b></b><small class="mono"></small></div>
+        <nav class="seg" id="fams" aria-label="Families"></nav>
+        <select id="famSel" aria-label="Families"></select>
+        <div class="end">
+          <div class="seg" id="modeSw" role="group" aria-label="View"><button type="button" data-m="sets" aria-pressed="true">{{i:grid}}<span data-t>Sets</span></button><button type="button" data-m="time" aria-pressed="false">{{i:clock}}<span data-t>Timeline</span></button></div>
+          <button type="button" class="icon" id="themeBtn" aria-label="Dark or light theme" title="Dark or light theme" hidden>{{i:sun}}</button>
+          <button type="button" id="langBtn" hidden>TR</button>
+          <button type="button" id="offBtn" hidden>{{i:cloud}}<span data-t>Offline</span></button>
+        </div>
+      </header>
+      <div class="arc" id="arc">
+        <aside class="alist scroll" id="alist" aria-label="Sets">
+          <div class="ahead"><div class="searchbox">{{i:search}}<input type="search" id="q" placeholder="Search sets, versions and notes" aria-label="Search sets, versions and notes" autocomplete="off" spellcheck="false"></div><p class="note" id="sum"></p></div>
+          <div id="list"></div>
+        </aside>
+        <div class="astage" id="stage">
+          <div class="atop"><div class="aname"><h2 id="setName"></h2><span class="mono" id="setSub"></span></div>
+            <div class="seg" id="kindSw" role="group" aria-label="What to show"><button type="button" data-k="sheet" aria-pressed="true" data-t>Sheet</button><button type="button" data-k="figs" aria-pressed="false" data-t>Figures</button></div>
+            <div class="seg" id="cmpSw" role="group" aria-label="Compare"><button type="button" data-c="off" data-t>One</button><button type="button" data-c="side" data-t>Side by side</button><button type="button" data-c="slide" data-t>Slider</button><button type="button" data-c="blink" data-t>Blink</button><button type="button" data-c="diff" data-t hidden>Changes</button></div></div>
+          <div class="abox"><div class="aview" id="view" tabindex="-1"></div><div class="zoombar" id="zoomBar"><button type="button" id="zOut" aria-label="Zoom out">{{i:minus}}</button><button type="button" class="zoom" id="zTxt" aria-label="Fit" title="Fit"></button><button type="button" id="zIn" aria-label="Zoom in">{{i:plus}}</button></div></div>
+          <div class="film scroll" id="film" role="tablist" aria-label="Versions"></div>
+        </div>
+        <aside class="ainfo scroll" id="info" aria-label="This version"></aside>
+        <div class="atime scroll" id="time" hidden></div>
+      </div>
+    </section>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Tools">
+    <a href="../#home">{{i:home}}<span data-t>Home</span></a>
+    <a href="../#mini">{{i:mini}}<span data-t>Mini</span></a>
+    <a href="../#gallery">{{i:gallery}}<span data-t>Gallery</span></a>
+    <a href="./" aria-current="page">{{i:archive}}<span data-t>Archive</span></a>
+    <a href="../#home">{{i:more}}<span data-t>More</span></a>
+  </nav>
+</div>
+<div class="veil" id="off" role="dialog" aria-modal="true" aria-labelledby="offT" hidden><div class="dlg"><div class="row nowrap"><h2 class="grow" id="offT" data-t>Keep the archive on this device</h2><button type="button" class="ghost icon" data-x aria-label="Close">{{i:x}}</button></div><p class="muted" data-t>What you open is kept by itself. Here you can keep a whole family, so it works without a connection.</p><div class="stack" id="offList"></div></div></div>
+<!--LOCK-->
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="vh" id="status" role="status"></div>
+<!--LIBS-->
+<script>
+/*APP*/
+</script>
+<!--DATA-->
+</body>
+</html>

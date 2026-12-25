@@ -54,15 +54,15 @@ $('lockEye').onclick = () => { const i = $('lockPw'), on = i.type === 'password'
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lock').hidden) { e.stopImmediatePropagation(); lockEnd(false); } }, true);
 function lockForget() { LOCK_KEY = null; XKEY = null; XP = null; xpLoading = null; lsSet('lmm-key-v1', null); lsSet('forge-xkey-v1', null); GAL.data = null; GAL.loading = null; GAL.cards.clear(); GAL.chunks.clear(); lockChanged(); }
 
-/* an encrypted file of the app: "LMM1", 12-byte iv, AES-GCM over gzip. Offline files carry it inside the page instead. */
+/* an encrypted file of the app: "LMM1", 12-byte iv, AES-GCM over gzip ("LMM2": over data that is packed already). Offline files carry it inside the page instead. */
 const partURL = f => { const p = window.FORGE_PARTS && FORGE_PARTS[f]; return p ? f + '?v=' + p[1] : f; };      // name and checksum, see sw.js
 async function encBytes(url) {
   const inl = window.FORGE_FILES && FORGE_FILES[url]; if (inl) return typeof inl === 'string' ? lockB(inl) : inl;
   const r = await fetch(partURL(url)); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer());
 }
 async function openEnc(url, key) {
-  const buf = await encBytes(url); if (String.fromCharCode(...buf.subarray(0, 4)) !== 'LMM1') throw new Error('bad file'); if (!key) throw new Error('locked');
-  return gunzip(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:buf.subarray(4, 16)}, key, buf.subarray(16))));
+  const buf = await encBytes(url), kind = String.fromCharCode(...buf.subarray(0, 4)); if (kind !== 'LMM1' && kind !== 'LMM2') throw new Error('bad file'); if (!key) throw new Error('locked');
+  const raw = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:buf.subarray(4, 16)}, key, buf.subarray(16))); return kind === 'LMM2' ? raw : gunzip(raw);
 }
 
 /* ---------- print files: the code that makes them arrives with its key ---------- */

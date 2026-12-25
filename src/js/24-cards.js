@@ -1,6 +1,6 @@
 /* ================= Cards, labels, tags, paper minis and catalogue pages, as print-ready PDF ================= */
 VIEWS.cards = 'viewCards'; VIEW_NAMES.cards = 'Cards';
-TOOLS.splice(5, 0, {go:'cards', icon:'cards', n:'Cards and Labels', d:'Mini cards, box labels, price tags, paper minis and a catalogue, ready to print'});
+TOOLS.splice(6, 0, {go:'cards', icon:'cards', n:'Cards and Labels', d:'Mini cards, box labels, price tags, paper minis and a catalogue, ready to print'});
 const CD = {items:[], kind:'card', paper:'a4', marks:true, backs:true, look:'dark', qr:'insta', sel:0, title:'', ready:null, page:0};
 /* sizes in mm */
 const CD_KIND = {card:['Mini card', 'cards', 63, 88], tag:['Price tag', 'tag', 45, 70], label:['Box label', 'box', 70, 35], tent:['Table tent', 'warn', 60, 100], paper:['Paper mini', 'mini', 0, 0], list:['Catalogue', 'gallery', 0, 0]};

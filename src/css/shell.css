@@ -51,7 +51,7 @@
 .f-phone .vbar .icon{width:40px}.f-phone .vbar .seg>button{padding:3px 10px}.f-phone .vbar .end{gap:4px;margin-left:0}
 .f-phone .vbar .deskonly,.f-phone .deskonly{display:none!important}
 .f-desk .phoneonly,.f-pad .phoneonly{display:none!important}
-.f-pad .deskwide{display:none!important}
+.f-pad .deskwide,.f-phone .deskwide{display:none!important}
 html:not(.touch) .touchonly{display:none!important}
 .vbar.tight .end>button:not(.primary):not(.icon)>span,.vbar.tight .end>.btn>span{display:none}.vbar.tight .end>button:not(.primary),.vbar.tight .end>.btn{width:var(--ctl);padding:0;flex:none}
 .vbar.tighter h1,.vbar.tighter .sep,.vbar.tighter [data-act=help]{display:none}.vbar.tiny .primary>span{display:none}.vbar.tiny .primary{width:var(--ctl);padding:0;flex:none}

@@ -110,7 +110,7 @@
 .herotxt{display:grid;gap:12px;justify-items:start}.herotxt h1{font-size:clamp(38px,5vw,62px)}.herotxt p{font-size:19px;color:var(--mute);max-width:52ch}
 .brandline{font:400 18px var(--display);color:var(--mute)}
 .heroart{image-rendering:pixelated;width:min(380px,32vw)}
-.hsec{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.hsec h2{font-size:25px}
+.hsec{display:flex;align-items:center;gap:4px;margin-bottom:10px}.hsec h2{font-size:25px;margin-right:auto}.hsec button{white-space:nowrap;flex:none}
 .recents{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .recents button{display:grid;gap:6px;padding:8px;justify-items:stretch;align-content:start;text-align:left;background:var(--panel);border-color:var(--line)}
 .thumb{background:var(--stage);border-radius:8px;height:104px;display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:9px 6px}
@@ -197,7 +197,7 @@
 .f-phone .toolbox{order:2;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px 1px;padding:4px 6px;border-right:0;border-top:1px solid var(--line);overflow:visible}
 .f-phone .toolbox button{width:auto;height:42px;min-height:42px}.f-phone .tsep{display:none}
 .f-phone .edstatus{max-width:calc(100% - 160px);font-size:11px;left:6px;bottom:6px;padding:2px 7px}.f-phone .zoombar{right:6px;bottom:6px}
-.f-phone .docname{flex:1 1 0;min-width:0}
+.f-phone .docname{flex:1 1 0;min-width:0}.f-phone #galExport{width:44px;padding:0}.f-phone #galExport>span{display:none}
 @media (max-width:369px){.f-phone .ws-draw .docname{visibility:hidden}}
 .f-phone #edToMini span,.f-phone #dl .dlt{display:none}
 .f-phone #edToMini,.f-phone #dl{width:46px;padding:0;flex:none}

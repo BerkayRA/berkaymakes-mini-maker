@@ -46,19 +46,24 @@ function show3(M, keepView) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setIndex(m.idx);
     const ng = g.toNonIndexed(); g.dispose(); ng.computeVertexNormals();
     (p.role === 'figure' ? fig : base).add(new THREE.Mesh(ng, mat(p.ci))); }
+  if (P.mag) { const g = new THREE.CylinderGeometry(P.mag.r - 0.1, P.mag.r - 0.1, S.magH, 40).toNonIndexed(), m = new THREE.Mesh(g, V.steel || (V.steel = new THREE.MeshStandardMaterial({color:0x9aa0a6, roughness:0.35, metalness:0.5}))); g.rotateX(Math.PI / 2); m.position.set(P.mag.x, P.mag.y, S.magH / 2 + 0.05); fig.add(m); }      // the magnet, only to look at
   const grid = new THREE.GridHelper(25.4 * 12, 12, 0xb3aa98, 0xcfc8b8); grid.rotation.x = Math.PI / 2; grid.material.transparent = true; grid.material.opacity = 0.5;
   if (S.view === 'print') {
-    const total = P.figW + 12 + P.D, sx = -total / 2;
+    const total = P.figW + (P.D ? 12 + P.D : 0), sx = -total / 2;
     fig.position.set(sx, -(P.figH - P.tabD) / 2, 0); base.position.set(sx + P.figW + 12 + P.D / 2, 0, 0);
     const bed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(BED, BED)), new THREE.LineBasicMaterial({color:0xd7263d}));
     V.root.add(bed); V.target.set(0, 0, 0); V.size = Math.max(total, P.figH) * 0.62; V.halfW = total / 2;
+  } else if (P.kind === 'token') {                 // a token lies on the table; "Back" turns it over
+    fig.matrixAutoUpdate = false; if (S.view === 'back') fig.matrix.set(-1, 0, 0, P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, -1, P.ft, 0, 0, 0, 1); else fig.matrix.set(1, 0, 0, -P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    V.target.set(0, 0, P.ft / 2); V.size = P.figW * 0.58; V.halfW = P.figW / 2;
   } else {
-    fig.matrixAutoUpdate = false;
+    const up = P.figH + P.Hb + (P.ring ? P.ring.ext : 0); fig.matrixAutoUpdate = false;
     fig.matrix.set(1, 0, 0, -P.tabCx, 0, 0, -1, P.ft / 2, 0, 1, 0, P.Hb, 0, 0, 0, 1);
-    V.target.set(0, 0, (P.Hb + P.figH) * 0.45); V.size = Math.max(P.figH + P.Hb, P.D) * 0.55; V.halfW = Math.max(P.figW, P.D) / 2;
+    V.target.set(0, 0, up * 0.45); V.size = Math.max(up, P.D) * 0.55; V.halfW = Math.max(P.figW, P.D) / 2;
   }
   V.root.add(grid, fig, base);
-  if (!keepView) { V.dist = 1; V.theta = S.view === 'back' ? Math.PI / 2 - 0.5 : -Math.PI / 2 - 0.5; V.phi = S.view === 'print' ? 0.95 : 0.3; }
+  const lies = P.kind === 'token' && S.view !== 'print'; if (V.kind !== P.kind) { V.kind = P.kind; keepView = false; }
+  if (!keepView) { V.dist = 1; V.theta = lies ? -Math.PI / 2 - 0.25 : S.view === 'back' ? Math.PI / 2 - 0.5 : -Math.PI / 2 - 0.5; V.phi = S.view === 'print' ? 0.95 : lies ? 0.98 : 0.3; }
   draw3();
 }
 

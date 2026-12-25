@@ -9,11 +9,11 @@ function thicknessFor(f, nRelief, back = true) {      // same rules as params(),
   return S.relief === 'single' ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + (nRelief - 1) * r02(S.adv.next * tf);
 }
 function params() {
-  const G = S.grid, f = S.factor, back = S.backMode !== 'none';
+  const G = S.grid, f = S.factor, kind = kindOf(), back = S.backMode !== 'none' && kind !== 'magnet' && kind !== 'token';
   const tf = S.thickScale ? f : Math.min(f, 1); // thickness factor: small minis always thin down; scaling up is optional
   const cell = S.hMed * f / G.H;
   const backD = back ? r02(S.adv.back) : 0;
-  const T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), 1.2);
+  const T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), kind === 'magnet' ? r02((S.magH || 2) + 0.8) : 1.2);
   let rN = 0; if (G.raise) for (let i = 0; i < G.W * G.H; i++) if (G.raise[i] && G.front[i] === S.slab) rN++;
   const own = S.relief === 'stepped' && rN > 0 && S.raiseLevel === 'own';
   const levels = S.order.filter(i => i === 'R' ? own : i !== S.slab && G.frontCount[i] > 0);   // 'R' = the raised outline's own step
@@ -37,9 +37,9 @@ function params() {
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2};
-  return {f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, room:groundRoom(D, ft),
+  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, room:groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
-          layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)};
+          layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
 let WM = null; // traced wordmark {groups (cell units, y-up), W, H}
 async function loadWordmark() {
@@ -114,7 +114,7 @@ function detailCheck(G, P) {
   return {thin: thinComp.size, gaps};
 }
 function buildModel() {
-  const G = S.grid, P = params(), parts = new Map(), warn = [];
+  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);
   const toMM = p => [p[0] * P.cell, p[1] * P.cell];
@@ -131,16 +131,20 @@ function buildModel() {
       for (const r of [x > 0 ? q - 1 : -1, x < G.W - 1 ? q + 1 : -1, y > 0 ? q - G.W : -1, y < G.H - 1 ? q + G.W : -1]) if (r >= 0 && !seen[r] && same(r)) { seen[r] = 1; comp.push(r); } }
     return comp; };
   for (let s0 = 0; s0 < G.W * G.H; s0++) { const l = G.front[s0]; if (seen[s0] || l < 0 || l === S.slab) continue;
-    const comp = island(s0, r => G.front[r] === l), small = P.sinkD > 0 && comp.length <= S.sinkMax;
+    const comp = island(s0, r => G.front[r] === l), small = P.sinkD > 0 && comp.length <= S.sinkMax && !(ring && comp.some(q => ring[q]));
     if (small) { nSunk++; for (const q of comp) sunk[q] = 1; } else if (comp.length <= 2) tinyFree++; }
   seen.fill(0);
   for (let s0 = 0; s0 < G.W * G.H; s0++) if (!seen[s0] && raisedAt(s0) && island(s0, raisedAt).length <= 2) tinyR++;
   P.nSunk = nSunk;
   // slab (+ coloured back band); with sinking, the top of the slab has pockets for the sunk areas
+  if (P.mag) {                                    // the pocket for the magnet opens at the back, on the print bed
+    const gs = mapGroups(trace(mask(inS), G.W, G.H, eps), toMM), at = [P.mag.x, P.mag.y], hole = circle(P.mag.r, 64).map(p => [p[0] + at[0], p[1] + at[1]]);
+    add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) ? {outer:g.outer, holes:[...g.holes, hole]} : g), 0, P.mag.h)); P.backD = P.mag.h;
+  }
   if (nSunk) { add('figure', S.slab, body(mask(inS), P.backD, P.T - P.sinkD)); addM('figure', S.slab, i => inS(i) && !sunk[i], P.T - P.sinkD, P.T); }
   else add('figure', S.slab, body(mask(inS), P.backD, P.T));
-  if (P.backD > 0) {
-    const bl = i => S.backMode === 'mirror' ? G.front[i] : (G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
+  if (P.mag) P.backD = 0; else if (P.backD > 0) {
+    const bl = i => ring && ring[i] ? S.slab : S.backMode === 'mirror' ? G.front[i] : (G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
     const cols = new Set(); for (let i = 0; i < G.W * G.H; i++) if (inS(i)) cols.add(bl(i));
     for (const ci of cols) add('figure', ci, body(mask(i => inS(i) && bl(i) === ci), 0, P.backD));
   }
@@ -158,24 +162,17 @@ function buildModel() {
     if (gs.length) add('figure', ci, extrude(gs, z0, z1));
   }
   if (P.rN) addM('figure', S.slab, raisedAt, P.T, P.raiseTop);
+  if (ring) add('figure', S.slab, extrude(P.ring.groups, 0, P.T));
+  let wmStroke = 0; P.top = 0; if (P.kind === 'mini') {
   // tab
   const x0 = P.tabCx - P.tabW / 2, x1 = P.tabCx + P.tabW / 2, ch = P.tabCh;
   add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
   add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot));
-  let wmGroups = [], wmStroke = 0;
-  if (S.wm && WM) {
-    let w = P.D * S.wmSize / 100, s = w / WM.W, h = WM.H * s;
-    const lim = 0.9 * P.rb, half = Math.hypot(w / 2, h / 2); if (half > lim) { s *= lim / half; w = WM.W * s; h = WM.H * s; }
-    wmGroups = mapGroups(WM.groups, p => [(p[0] - WM.W / 2) * s, -(p[1] - WM.H / 2) * s]);   // read from below, "BERKAY" toward the front (−y)
-    wmStroke = 0.045 * w;
-    add('base', S.wmC, extrude(wmGroups, 0, BAND));
-  }
-  const outerC = circle(P.rb);
-  const band = [{outer:outerC, holes:wmGroups.map(g => g.outer)}];
-  for (const g of wmGroups) for (const h of g.holes) band.push({outer:h, holes:wmGroups.filter(o => o !== g && pip(o.outer[0], h)).map(o => o.outer)});
-  add('base', S.baseC, extrude(band, 0, BAND));
-  P.top = 0; for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
+  wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0);
+  for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
+  } else if (P.kind === 'key') { if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
+  else if (!P.mag) warn.push(T('There is no room for a {0} mm magnet with a full wall around it. Choose a smaller magnet or a bigger size.', fx(S.magD, 0)));
   // warnings
   if (S.pixel && P.cell < 0.8) warn.push(T('Pixels are {0} mm wide. Single-pixel details under about 0.8 mm may not print cleanly with a 0.4 mm nozzle.', fx(P.cell, 2)));
   { const comp = new Int32Array(G.W * G.H).fill(-1); let parts = 0;
@@ -190,9 +187,9 @@ function buildModel() {
     if (D.gaps) warn.push(T(D.gaps === 1 ? '1 black gap between colours is narrower than {0} mm, so the colours on either side may bleed together. Widen it to 2 px or print bigger.' : '{1} black gaps between colours are narrower than {0} mm, so the colours on either side may bleed together. Widen them to 2 px or print bigger.', fx(P.thin, 2), D.gaps)); }
   if (G.dropped) warn.push(T('The artwork has more than 12 colours; {0} rare colours were merged into their nearest match.', G.dropped));
   if (G.mismatch) warn.push(T('The back does not match the front outline in {0} cells: {1} fall outside it and are left out, {2} inside it have no back colour and use the base colour. They are highlighted under Back fit.', G.mismatch, G.extra, G.missing));
-  if (P.extent > P.room + 0.05) warn.push(T('The ground line (the bottom row) is {0} px, {1} mm wide, but the base top only has room for {2} mm under the figure, so it overhangs the edge. Shorten it to {3} px or less, centred under the figure (the Pixel editor\'s "Add ground line" does this).', Math.round(P.extent / P.cell), fx(P.extent), fx(P.room), Math.floor(P.room / P.cell)));
-  if (P.extent < 6 * P.f) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
-  if (S.wm && wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
+  if (P.kind === 'mini' && P.extent > P.room + 0.05) warn.push(T('The ground line (the bottom row) is {0} px, {1} mm wide, but the base top only has room for {2} mm under the figure, so it overhangs the edge. Shorten it to {3} px or less, centred under the figure (the Pixel editor\'s "Add ground line" does this).', Math.round(P.extent / P.cell), fx(P.extent), fx(P.room), Math.floor(P.room / P.cell)));
+  if (P.kind === 'mini' && P.extent < 6 * P.f) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
+  if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
   if (P.figW + P.D + 12 > BED - 6 || Math.max(P.figH + P.tabD, P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
   if (P.ft < 0.08 * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
   return {P, parts:[...parts.values()].sort((a, b) => (a.role > b.role ? -1 : a.role < b.role ? 1 : a.ci - b.ci)), warn};

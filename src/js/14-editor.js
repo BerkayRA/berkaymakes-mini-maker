@@ -672,7 +672,7 @@ $('edSavePal').onclick = () => { const cols = E.pal.slice(1, maxCols()); if (!co
   const nm = ($('edPalName').value || '').trim() || T('My palette {0}', myPalettes.length + 1); myPalettes.push([nm, cols]); $('edPalName').value = '';
   try { localStorage.setItem('lmm-palettes', JSON.stringify(myPalettes)); } catch (e) {} edPanel(); edSay(T('Saved "{0}".', nm)); };
 $('edChecks').onclick = e => { const b = e.target.closest('[data-fix]'); if (!b) return; setPage('front'); (b.dataset.fix === 'ground' ? addGround : autoOutline)(); };
-function drawNew() { docStash(); commitFloat(); const H2 = ED_ROWS[E.cls] + 2; E.W = Math.round(H2 * 1.1); E.H = H2; E.pages.front = new Uint8Array(E.W * E.H); E.pages.back = null; E.page = 'front'; E.px = E.pages.front; E.sel = null; E.float = null; E.flags = null;
+function drawNew() { docStash(); commitFloat(); Object.assign(S, OWN0); const H2 = ED_ROWS[E.cls] + 2; E.W = Math.round(H2 * 1.1); E.H = H2; E.pages.front = new Uint8Array(E.W * E.H); E.pages.back = null; E.page = 'front'; E.px = E.pages.front; E.sel = null; E.float = null; E.flags = null;
   E.undo = []; E.redo = []; E.docId = null; E.name = ''; E.cur = 1; if (E.tool !== 'pencil') setTool('pencil'); edFit(); edChanged(true); }
 $('edNew').onclick = async () => { const had = E.undo.length && bbox(E.pages.front) && docDirty(); drawNew(); if (had) toast(T('Your last drawing is in My minis.'), {id:'ed'}); };
 $('edOpen').onchange = async e => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (E.page === 'front') { docStash(); E.docId = null; } if (fs.length > 1) openPairInEditor(fs); else if (fs[0]) openInEditor(fs[0]); };

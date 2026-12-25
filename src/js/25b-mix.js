@@ -3,7 +3,11 @@
 function mixFig(d) {
   const bb = bbox(d.f, d.W, d.H); if (!bb) return null; const {w:W, h:H} = bb, F = new Uint8Array(W * H), B = new Uint8Array(W * H), one = v => v === RAISED ? 1 : v;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = d.f[(bb.y + y) * d.W + bb.x + x]; if (!v) continue; F[y * W + x] = one(v); const q = d.b ? d.b[(bb.y + y) * d.W + d.W - 1 - bb.x - x] : 0; B[y * W + x] = q ? one(q) : 1; }
-  const o = {W, H, F, B, pal:d.pal.map(c => c.toLowerCase()), name:d.name, cls:d.cls}; o.runs = Array.from({length:H}, (_, y) => { const l = []; for (let x = 0; x < W; x++) if (F[y * W + x]) { if (l.length && l[l.length - 1][1] === x - 1) l[l.length - 1][1] = x; else l.push([x, x]); } return l; });
+  const o = {W, H, F, B, pal:d.pal.map(c => c.toLowerCase()), name:d.name, cls:d.cls}; return mixShape(o);
+}
+/* the runs of every row, the middle of the head and the row where the body starts */
+function mixShape(o) {
+  const {W, H, F} = o; o.runs = Array.from({length:H}, (_, y) => { const l = []; for (let x = 0; x < W; x++) if (F[y * W + x]) { if (l.length && l[l.length - 1][1] === x - 1) l[l.length - 1][1] = x; else l.push([x, x]); } return l; });
   let s = 0, n = 0; const top = Math.max(3, Math.round(H * 0.34)); for (let y = 0; y < top; y++) { let big = null; for (const r of o.runs[y]) if (!big || r[1] - r[0] > big[1] - big[0]) big = r; if (big) { const k = big[1] - big[0] + 1; s += (big[0] + big[1] + 1) / 2 * k * k; n += k * k; } } o.cx = n ? s / n : W / 2; o.cut = mixNeck(o); return o;
 }
 const mixRun = (o, y) => { let best = null, bd = 1e9; for (const r of o.runs[y] || []) { const d = o.cx < r[0] ? r[0] - o.cx : o.cx > r[1] + 1 ? o.cx - r[1] - 1 : 0; if (d < bd) { bd = d; best = r; } } return best; };

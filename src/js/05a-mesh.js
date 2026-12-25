@@ -47,13 +47,18 @@ function jit(x, y, salt) {
   let h = Math.imul(Math.round(x * 1e5) | 0, 0x9E3779B1) ^ Math.imul((Math.round(y * 1e5) | 0) + salt, 0x85EBCA6B);
   h ^= h >>> 15; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 13; return (h >>> 0) / 4294967296 - 0.5;
 }
+// every edge inside a cap must belong to two triangles that lie on its two sides; only the n edges of the outline have one
+function capOK(flat, t, n) {
+  const N = flat.length / 2, e = new Set(); for (let k = 0; k < t.length; k += 3) { let a = t[k], c = t[k + 1], d = t[k + 2]; if ((flat[2 * c] - flat[2 * a]) * (flat[2 * d + 1] - flat[2 * a + 1]) - (flat[2 * d] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]) < 0) { const q = c; c = d; d = q; } for (const [p, q] of [[a, c], [c, d], [d, a]]) { if (e.has(p * N + q)) return false; e.add(p * N + q); } }
+  let open = 0; for (const k of e) if (!e.has(k % N * N + Math.floor(k / N))) open++; return open === n;
+}
 function capTriangulate(rings, n) {
-  for (let tryN = 0; tryN < 5; tryN++) {
+  for (let tryN = 0; tryN < 9; tryN++) {
     const amp = tryN ? 2e-4 * (tryN + 1) : 0, flat = [], hi = [];
     for (const r of rings) { if (r !== rings[0]) hi.push(flat.length / 2);
       for (const p of r) flat.push(p[0] + amp * jit(p[0], p[1], 17 * tryN), p[1] + amp * jit(p[0], p[1], 17 * tryN + 9)); }
     const t = earcut(flat, hi.length ? hi : null, 2);
-    if (t.length / 3 === n + 2 * hi.length - 2 || tryN === 4) return {flat, t};
+    if (tryN === 8 || (t.length / 3 === n + 2 * hi.length - 2 && capOK(flat, t, n))) return {flat, t};
   }
 }
 function extrude(groups, z0, z1) {

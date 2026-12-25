@@ -3,10 +3,10 @@ let LINKED = false, syncSig = '', syncing = null;
 E.docId = null;
 const fnv = (a, h = 0x811c9dc5) => { if (!a) return h ^ 77; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 0x01000193); return h >>> 0; };
 const drawSig = () => `${E.W}x${E.H}|${E.pal.join()}|${E.cls}|${fnv(E.pages.front)}|${E.pages.back ? fnv(E.pages.back) : ''}`;
-const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d', 'topK', 'topA', 'topB', 'topH'];
+const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d', ...Object.keys(OWN0)];
 const roles = () => S.grid ? {slab:S.colors[S.slab], base:S.colors[S.baseC], wm:S.colors[S.wmC], order:S.order.map(i => i === 'R' ? 'R' : S.colors[i])} : null;
 function miniSet() { const o = {adv:Object.assign({}, S.adv), col:roles(), mirror:S.backMode === 'mirror'}; for (const k of SETK) o[k] = S[k]; return o; }
-function miniApply(o, keepSize) { if (!o) return; for (const k of SETK) if (o[k] !== undefined && !(keepSize && ['size', 'baseD', 'factor'].includes(k))) S[k] = o[k]; if (o.adv) Object.assign(S.adv, o.adv); if (o.mirror && S.backMode !== 'svg') S.backMode = 'mirror'; }
+function miniApply(o, keepSize) { if (!o) return; o = Object.assign({}, OWN0, o); for (const k of SETK) if (o[k] !== undefined && !(keepSize && ['size', 'baseD', 'factor'].includes(k))) S[k] = o[k]; if (o.adv) Object.assign(S.adv, o.adv); if (o.mirror && S.backMode !== 'svg') S.backMode = 'mirror'; }
 function rolesApply(c) {                            // by colour, so they survive a changed palette order
   if (!c || !S.grid) return; const at = h => h ? S.colors.findIndex(x => x.toLowerCase() === h.toLowerCase()) : -1;
   const a = at(c.slab), b = at(c.base), w = at(c.wm); if (a >= 0 && a !== S.slab) { S.slab = a; } if (b >= 0) S.baseC = b; if (w >= 0) S.wmC = w;
@@ -27,7 +27,7 @@ function drawMoved() {                              // called after every change
 }
 /* a colour picked in the Mini Maker also changes the drawing */
 function miniColour(i, hex) {
-  const old = S.pal[i], was = S.colors[i]; S.colors[i] = hex; for (const k of ['topA', 'topB']) if (S[k] && was && S[k].toLowerCase() === was.toLowerCase()) S[k] = hex;
+  const old = S.pal[i], was = S.colors[i]; S.colors[i] = hex; for (const k of ['topA', 'topB', 'tokRim']) if (S[k] && was && S[k].toLowerCase() === was.toLowerCase()) S[k] = hex;
   if (LINKED && old) { const j = E.pal.findIndex(c => c.toLowerCase() === old.toLowerCase());
     if (j >= 0 && E.pal[j].toLowerCase() !== hex.toLowerCase()) { pushUndo(); E.pal[j] = hex; S.pal[i] = hex; if (S.grid) S.grid.pal[i] = hex; S.front.svg = toSVG() || S.front.svg; if (S.backMode === 'svg') S.back.svg = toBackSVG() || S.back.svg; syncSig = drawSig(); edPanel(); edDraw(); docState(); } }
   for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]);

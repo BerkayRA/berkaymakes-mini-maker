@@ -60,7 +60,7 @@ function renderUI() {
   $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
   swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
   swatches($('baseSw'), S.baseC, i => { S.baseC = i; rebuild(); });
-  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI();
+  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); kindUI(MODEL ? MODEL.P : params());
   const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
   $('pal').innerHTML = S.pal.map((orig, i) => {
     const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
@@ -80,7 +80,7 @@ function renderStats() {
   if (!MODEL) return;
   const P = MODEL.P, dot = c => `<span class="dot" style="background:${S.colors[c]}"></span>`;
   const rows = [
-    [T('Figure'), T('{0} × {1} mm · {2} mm thick', fx(P.figW), fx(P.figH), fx(P.ft))],
+    [T('Figure'), T('{0} × {1} mm · {2} mm thick', fx(P.figW), fx(P.figH + (P.ring ? P.ring.ext : 0)), fx(P.ft))],
     [T('Pixel / cell size'), `${fx(P.cell, S.pixel ? 2 : 3)} mm`]];
   if (P.backD) rows.push([`${dot(S.slab)}${T('Back inlay (bed side)')}`, `0–${fx(P.backD)} mm`]);
   rows.push([`${dot(S.slab)}${T('Base layer + tab')}`, `${fx(P.backD)}–${fx(P.T)} mm`]);
@@ -88,10 +88,11 @@ function renderStats() {
   if (P.rN) rows.push([`${dot(S.slab)}${T('Raised outline')}`, `${fx(P.T)}–${fx(P.raiseTop)} mm`]);
   if (P.nSunk) rows.push([T('Sunk small details'), T('{0} areas from {1} mm', P.nSunk, fx(P.T - P.sinkD))]);
   rows.push([T('Clean colour edges'), (S.blackKeep ? T('colour seams {0} mm · full size along black', fx(2 * S.colGap, 2)) : T('colour seams {0} mm · outline −{1} mm', fx(2 * S.colGap, 2), fx(S.edgeIn, 2))) + (P.nRecess ? ' · ' + T('{0} details one layer lower', P.nRecess) : '')]);
-  rows.push([`${dot(S.baseC)}${T('Base')}`, T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
+  if (P.ring) rows.push([T('Ring'), T('Ø {0} mm hole', fx(2 * P.ring.r))]); if (P.mag) rows.push([T('Magnet pocket'), `Ø ${fx(2 * P.mag.r)} × ${fx(P.mag.h)} mm`]); if (P.tok) rows.push([`${dot(tokRim())}${T('Rim')}`, `${fx(P.tok.w)} mm`]);
+  if (P.D) rows.push([`${dot(S.baseC)}${T('Base')}`, T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
   if (P.top) rows.push([`${dot(topCol(TOPS[S.topK].a === 'base' ? 'b' : 'a'))}${T('Top of the base')}`, T('{0}, {1} mm high', T(TOPS[S.topK].n), fx(P.top))]);
-  if (S.wm) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
-  rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
+  if (S.wm && (P.D || P.tok)) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
+  if (P.D) rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
   $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
   $('warns').innerHTML = MODEL.warn.length ? MODEL.warn.map(w => `<li>${esc(w)}</li>`).join('') : `<li class="good">${esc(T('Everything checks out for a 0.4 mm nozzle.'))}</li>`; factsDraw();
 }
@@ -153,6 +154,8 @@ function topUI() {
   swatches($('topASw'), topCol('a'), i => { S.topA = S.colors[i]; rebuild(); }); swatches($('topBSw'), topCol('b'), i => { S.topB = S.colors[i]; rebuild(); }); document.querySelectorAll('#topHSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === (S.topH || 0.4)));
 }
 $('topKinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.topK = b.dataset.k; S.topA = S.topB = null; rebuild(); }; $('topHSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.topH = +b.dataset.h; rebuild(); } };
+$('kindSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.kind = b.dataset.k; rebuild(true); } }; $('keyD').onchange = e => { S.keyD = Math.max(2, Math.min(10, +e.target.value || 4)); rebuild(); }; $('keyX').oninput = e => { S.keyX = +e.target.value; $('keyXV').textContent = loc(fx(S.keyX)) + ' mm'; rebuild(); };
+$('magSel').onchange = e => { [S.magD, S.magH] = e.target.value.split('x').map(Number); rebuild(true); }; $('tokArt').onclick = e => { const b = e.target.closest('button'); if (b) { S.tokArt = b.dataset.a; rebuild(true); } }; $('tokNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); };
 $('wmOn').onchange = e => { S.wm = e.target.checked; rebuild(); };
 $('wmSize').oninput = e => { S.wmSize = +e.target.value; $('wmSizeV').textContent = S.wmSize + '%'; rebuild(); };
 $('reliefSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.relief = b.dataset.r; rebuild(true); } };
@@ -239,7 +242,7 @@ function estimate(M = MODEL) {
 const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
 function factsDraw() {
   if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length;
-  const f = [[T('Figure'), `${fx(P.figW)} × ${fx(P.figH)} mm`], [T('Thick'), `${fx(P.ft)} mm`], [T('Base'), `Ø ${fx(P.D, 0)} mm`], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
+  const f = [[T('Figure'), P.tok ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
   $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
 }
 

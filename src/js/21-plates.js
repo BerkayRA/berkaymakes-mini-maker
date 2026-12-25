@@ -34,6 +34,7 @@ const PL_FREE = [0, 0.075, 0.16];                    // how much further than th
 /* the jobs: a figure, a base, or both together; hx = its colours */
 function plJobs() {
   const out = []; for (const it of PL.items) { const s = plSize(it); it.fil = null; if (!s) continue; const low = l => [...new Set(l.map(h => h.toLowerCase()))];
+    if (!s.D) { out.push({it, roles:['figure'], hx:low(s.fig)}); continue; }
     if (PL.base === 'with') out.push({it, roles:['figure', 'base'], hx:low([...s.fig, ...s.bas])}); else { out.push({it, roles:['figure'], hx:low(s.fig)}); if (PL.base === 'own') out.push({it, roles:['base'], hx:low(s.bas)}); } } return out;
 }
 /* job.can: for each colour, the spools it may use, as Map id -> extra distance. The closest fit is always allowed. */
@@ -63,7 +64,7 @@ function plPlan() {
   if (PL.sel >= out.plates.length) PL.sel = Math.max(0, out.plates.length - 1); plMassRun(); return out;
 }
 function plPack(jobs, turn) {
-  const out = {plates:[], skipped:[], over:[]}, G = new Map(); for (const j of jobs) { const s = plSize(j.it), fils = new Set([...j.fil.values()].filter(Boolean).map(f => f.id)), parts = j.roles.map(r => r === 'figure' ? {role:r, it:j.it, fil:j.fil, w:s.w, h:s.h + s.tab} : {role:r, it:j.it, fil:j.fil, w:s.D, h:s.D}), area = parts.reduce((a, p) => a + p.w * p.h, 0); let g = G.get(j.set || j); if (!g) G.set(j.set || j, g = {fils:new Set(), list:[], area:0}); g.fils = uni(g.fils, fils); for (let k = 0; k < j.it.q; k++) { g.list.push({it:j.it, parts, fils, area}); g.area += area; } }
+  const out = {plates:[], skipped:[], over:[]}, G = new Map(); for (const j of jobs) { const s = plSize(j.it), fils = new Set([...j.fil.values()].filter(Boolean).map(f => f.id)), parts = j.roles.map(r => r === 'figure' ? {role:r, it:j.it, fil:j.fil, w:s.w, h:s.h + s.tab + (s.ext || 0)} : {role:r, it:j.it, fil:j.fil, w:s.D, h:s.D}), area = parts.reduce((a, p) => a + p.w * p.h, 0); let g = G.get(j.set || j); if (!g) G.set(j.set || j, g = {fils:new Set(), list:[], area:0}); g.fils = uni(g.fils, fils); for (let k = 0; k < j.it.q; k++) { g.list.push({it:j.it, parts, fils, area}); g.area += area; } }
   const groups = [...G.values()].sort((a, b) => b.area - a.area);
   const put = (p, parts) => { let f = p.free; const at = []; for (const q of parts) { const s = plSpot(f, q.w, q.h, turn && q.role === 'figure'); if (!s) return false; at.push({it:q.it, role:q.role, fil:q.fil, x:s.x, y:s.y, w:s.w, h:s.h, rot:s.rot}); f = plCut(f, s); } p.free = f; p.objs.push(...at); return true; };
   const fresh = fils => { const p = {allow:new Set(fils), fils:new Set(), objs:[], free:plRects(fils.size > 1)}; out.plates.push(p); return p; }, uses = (p, q) => { const s = plSize(q.it); for (const h of q.role === 'figure' ? s.fig : s.bas) { const f = q.fil.get(h.toLowerCase()); if (f) p.fils.add(f.id); } };
@@ -97,7 +98,7 @@ function plCost(p) {
 
 /* ---- drawing ---- */
 function plPic(it, fil) {                                // the front as it will print, in the colours of the chosen spools
-  const k = it.sig + '|' + [...fil].map(([h, f]) => h + f.hex).join(); let c = PL.pics.get(k); if (c) return c; const g = gridOf(it.d); c = document.createElement('canvas'); c.width = g.W; c.height = g.H; const x = c.getContext('2d'), im = x.createImageData(g.W, g.H), rgb = g.pal.map(h => rgbOf((fil.get(h.toLowerCase()) || {hex:h}).hex));
+  const k = it.sig + '|' + [...fil].map(([h, f]) => h + f.hex).join(); let c = PL.pics.get(k); if (c) return c; const z = plSize(it); if (z && z.kind === 'token') { c = withMini(it.d, () => tokenPic(240, h => (fil.get(h.toLowerCase()) || {hex:h}).hex)); PL.pics.set(k, c); return c; } const g = gridOf(it.d); c = document.createElement('canvas'); c.width = g.W; c.height = g.H; const x = c.getContext('2d'), im = x.createImageData(g.W, g.H), rgb = g.pal.map(h => rgbOf((fil.get(h.toLowerCase()) || {hex:h}).hex));
   for (let i = 0; i < g.W * g.H; i++) if (g.front[i] >= 0) { const [r, q, b] = rgb[g.front[i]]; im.data[i * 4] = r; im.data[i * 4 + 1] = q; im.data[i * 4 + 2] = b; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); if (PL.pics.size > 300) PL.pics.clear(); PL.pics.set(k, c); return c;
 }
 function plPaint(cv, p, px, plain) {
@@ -107,8 +108,8 @@ function plPaint(cv, p, px, plain) {
   if (p.fils.size > 1) { x.save(); x.globalAlpha = 0.8; x.fillStyle = '#37302B'; x.fillRect(206 * k, Y(236), 35 * k, 35 * k); x.strokeStyle = '#6B5D4F'; x.lineWidth = Math.max(1, k * 0.8); x.strokeRect(206 * k, Y(236), 35 * k, 35 * k); if (!plain && k > 1.4) { x.fillStyle = '#BFB398'; x.font = `500 ${Math.round(4.6 * k)}px "IBM Plex Mono",monospace`; x.textAlign = 'center'; x.fillText(T('prime'), 223.5 * k, Y(221)); x.fillText(T('tower'), 223.5 * k, Y(214.5)); } x.restore(); }
   for (const o of p.objs) { const s = plSize(o.it); x.save();
     if (o.role === 'base') { const cx = (o.x + o.w / 2) * k, cy = Y(o.y + o.h / 2), r = s.D / 2 * k, f = o.fil.get(s.base.toLowerCase()) || {hex:s.base}; x.fillStyle = f.hex; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = Math.max(1, 0.5 * k); x.stroke(); x.beginPath(); x.arc(cx, cy, r * 0.88, 0, 7); x.strokeStyle = 'rgba(255,255,255,.13)'; x.stroke(); x.fillStyle = 'rgba(0,0,0,.55)'; const tw = Math.min(s.w, s.D * 0.7) * 0.6 * k; x.fillRect(cx - tw / 2, cy - 1.3 * k, tw, 2.6 * k); }
-    else { const pic = plPic(o.it, o.fil), tw = s.w * k, th = s.h * k, tab = s.tab * k; x.imageSmoothingEnabled = pic.width > tw; if (o.rot) { x.translate(o.x * k, Y(o.y)); x.rotate(-Math.PI / 2); x.translate(0, 0); /* the figure's up points left on the plate */ x.translate(0, o.w * k); x.fillStyle = (o.fil.get(s.slab.toLowerCase()) || {hex:s.slab}).hex; x.fillRect(tw * 0.3, -tab, tw * 0.4, tab); x.drawImage(pic, 0, -tab - th, tw, th); }
-      else { x.fillStyle = (o.fil.get(s.slab.toLowerCase()) || {hex:s.slab}).hex; x.fillRect(o.x * k + tw * 0.3, Y(o.y + s.tab), tw * 0.4, tab); x.drawImage(pic, o.x * k, Y(o.y + s.tab + s.h), tw, th); } }
+    else { const slabC = (o.fil.get(s.slab.toLowerCase()) || {hex:s.slab}).hex, pic = plPic(o.it, o.fil), tw = s.w * k, th = s.h * k, tab = s.tab * k; x.imageSmoothingEnabled = pic.width > tw; if (o.rot) { x.translate(o.x * k, Y(o.y)); x.rotate(-Math.PI / 2); x.translate(0, 0); /* the figure's up points left on the plate */ x.translate(0, o.w * k); x.fillStyle = slabC; x.fillRect(tw * 0.3, -tab, tw * 0.4, tab); if (s.ring) ringShape(x, s.ring, 0, -tab, k, slabC); x.drawImage(pic, 0, -tab - th, tw, th); }
+      else { x.fillStyle = slabC; x.fillRect(o.x * k + tw * 0.3, Y(o.y + s.tab), tw * 0.4, tab); if (s.ring) ringShape(x, s.ring, o.x * k, Y(o.y + s.tab), k, slabC); if (s.kind === 'token') { x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = Math.max(1, 0.5 * k); x.beginPath(); x.arc(o.x * k + tw / 2, Y(o.y + s.h / 2), tw / 2, 0, 7); x.stroke(); } x.drawImage(pic, o.x * k, Y(o.y + s.tab + s.h), tw, th); } }
     x.restore(); }
 }
 const filDot = (f, big) => `<i class="fdot${big ? ' lg' : ''}" style="background:${f.hex}"></i>`;

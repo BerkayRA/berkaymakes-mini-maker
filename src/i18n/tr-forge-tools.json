@@ -399,5 +399,8 @@
 "Hole for the key ring: {0} mm": "Anahtar halkası deliği: {0} mm",
 "Glue a {0} x {1} mm magnet into the round pocket on the back ({2} x {3} mm).": "Arkadaki yuvarlak yuvaya ({2} x {3} mm) {0} x {1} mm mıknatıs yapıştır.",
 "Prints FLAT, back side on the bed, without supports. 0.2 mm layers.": "Arka yüzü tablada, YATIK basılır, destek gerekmez. 0,2 mm katman.",
-"Files: one STL per colour (already aligned: load them together as one object with multiple parts) and a 3MF with the colours embedded.": "Dosyalar: her renk için bir STL (hizalı: hepsini çok parçalı tek nesne olarak birlikte yükle) ve renkleri içinde olan bir 3MF."
+"Files: one STL per colour (already aligned: load them together as one object with multiple parts) and a 3MF with the colours embedded.": "Dosyalar: her renk için bir STL (hizalı: hepsini çok parçalı tek nesne olarak birlikte yükle) ve renkleri içinde olan bir 3MF.",
+"A numbered set, from 1 to": "Numaralı takım, 1’den",
+"Last number of the set": "Takımın son numarası",
+"{0} tokens are on the plate planner.": "{0} jeton tabla planlayıcıda."
 }

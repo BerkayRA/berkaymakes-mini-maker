@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"<!--MANIFEST-->>
+<head>
+<meta charset="utf-8">
+<title>Forge Classic</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Forge Classic">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<!--HEADLINKS-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <a id="mark" href="<!--HOME-->"><svg viewBox="-4 -4 108 108" width="38" height="38"><path fill-rule="evenodd" fill="#F4ECD2" d="/*FACE*/"/></svg></a>
+    <input type="text" id="name" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false">
+    <span id="state"></span>
+    <span class="gap"></span>
+    <button type="button" id="undo" class="ic"><svg viewBox="0 0 24 24"><path d="M9 7L4.500 11.500 9 16M5 11.500h9a5 5 0 015 5V18"/></svg></button>
+    <button type="button" id="redo" class="ic"><svg viewBox="0 0 24 24"><path d="M15 7l4.500 4.500L15 16M19 11.500h-9a5 5 0 00-5 5V18"/></svg></button>
+    <button type="button" id="new" data-t="New"></button>
+    <button type="button" id="mine" data-t="My minis"></button>
+    <button type="button" id="keep" data-t="Keep"></button>
+    <button type="button" id="send" class="hot" data-t="Send"></button>
+    <button type="button" id="lang">TR</button>
+  </div>
+  <div id="work">
+    <div id="tools">
+      <button type="button" data-tool="pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg><i data-t="Pencil"></i></button>
+      <button type="button" data-tool="rub"><svg viewBox="0 0 24 24"><path d="M8 19h12M5 14.500l8.500-8.500 5.500 5.500L11.500 19H8.500z"/></svg><i data-t="Eraser"></i></button>
+      <button type="button" data-tool="fill"><svg viewBox="0 0 24 24"><path d="M4 12.500L11.500 5l7 7-6.500 6.500a2 2 0 01-2.800 0zM19.500 15.500c1 1.500 1.500 2.300 1.500 3a1.500 1.500 0 01-3 0c0-.700.500-1.500 1.500-3z"/></svg><i data-t="Fill"></i></button>
+      <button type="button" data-tool="line"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg><i data-t="Line"></i></button>
+      <button type="button" data-tool="box"><svg viewBox="0 0 24 24"><path d="M5 6h14v12H5z"/></svg><i data-t="Box"></i></button>
+      <button type="button" data-tool="pick"><svg viewBox="0 0 24 24"><path d="M13 6l5 5M5 19l1-4 8-8 3 3-8 8zM15 4.500a2 2 0 013 0l1.500 1.500a2 2 0 010 3L18 10.500 13.500 6z"/></svg><i data-t="Colour"></i></button>
+      <button type="button" data-tool="move"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><i data-t="Move"></i></button>
+      <button type="button" id="sym"><svg viewBox="0 0 24 24"><path d="M12 3v18M9 7L4 17h5zM15 7l5 10h-5z"/></svg><i data-t="Mirror"></i></button>
+      <button type="button" id="brush"><b id="brushN">1</b><i data-t="Size"></i></button>
+    </div>
+    <div id="mid">
+      <div id="cvbox"><canvas id="cv"></canvas><div id="zoom"><button type="button" id="zo">&minus;</button><button type="button" id="zf"></button><button type="button" id="zi">+</button></div><p id="hint"></p></div>
+      <div id="under">
+        <div class="seg" id="sides"><button type="button" data-side="f" data-t="Front"></button><button type="button" data-side="b" data-t="Back"></button></div>
+        <button type="button" id="copyBack" data-t="Copy the front"></button>
+        <button type="button" id="plainBack" data-t="Plain back"></button>
+        <span class="gap"></span>
+        <button type="button" id="outline" data-t="Outline"></button>
+        <button type="button" id="ground" data-t="Ground line"></button>
+        <button type="button" id="flip" data-t="Flip"></button>
+      </div>
+    </div>
+    <div id="side">
+      <div class="card"><h2 data-t="Colours"></h2><div id="pal"></div><div id="mix"><div class="sl"><span data-t="Hue"></span><div class="track" id="h"><b></b><u></u></div></div><div class="sl"><span data-t="Strength"></span><div class="track" id="s"><b></b><u></u></div></div><div class="sl"><span data-t="Light"></span><div class="track" id="v"><b></b><u></u></div></div></div><div id="ready"></div></div>
+      <div class="card"><h2 data-t="Size of the mini"></h2><div id="cls"></div><p class="note" id="clsNote"></p></div>
+      <div class="card" id="turnCard"><h2 data-t="Turn it"></h2><canvas id="turn"></canvas></div>
+    </div>
+  </div>
+</div>
+<div id="veil"><div id="sheet"><div id="sheetHead"><h2 id="sheetT"></h2><span class="gap"></span><button type="button" id="sheetX">&times;</button></div><div id="sheetB"></div></div></div>
+<div id="toast"></div>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ function pickMinis(o = {}) { return new Promise(res => {
     else { const h = here(), l = docsSorted().filter(d => !d.auto).map(itMine); if (h && !l.some(x => docSig(x.d) === docSig(h))) l.unshift(Object.assign(itMine(h), {name:h.name + ' · ' + T('open now')})); list = l; }
     const w = splitW(inp.value); if (w.length) list = list.filter(it => itHit(it, w)); if (!list.length) { say(T(w.length ? 'Nothing found.' : 'Minis you keep appear here. Draw one, or open a file, and press Keep.')); return; } more(); }
   io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, {root:grid, rootMargin:'500px 0px'});
-  q('[data-src]').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s === 'set' && !LOCK_KEY && !(window.FORGE_OPEN && GAL.data)) { if (!(await lockGate('gallery'))) return; } src = b.dataset.s; draw(); };
+  q('[data-src]').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s === 'set' && !LOCK_KEY) { if (!(await lockGate('gallery'))) return; } src = b.dataset.s; draw(); };
   sel.onchange = draw; let t = 0; inp.oninput = () => { clearTimeout(t); t = setTimeout(draw, 140); }; v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-x]')) done([]); }); if (multi) q('[data-ok]').onclick = () => done([...got.values()].map(g => ({d:galDoc(g.it), q:g.q, it:g.it})));
-  addEventListener('keydown', key, true); document.body.append(v); count(); if (LOCK_KEY && !docsSorted().some(d => !d.auto)) src = 'set'; draw(); if (FINE) inp.focus();
+  addEventListener('keydown', key, true); if (window.FORGE_LEAN) q('[data-src]').hidden = true; document.body.append(v); count(); if (LOCK_KEY && !docsSorted().some(d => !d.auto)) src = 'set'; draw(); if (FINE) inp.focus();
 }); }

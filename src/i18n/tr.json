@@ -646,5 +646,8 @@
 "The X2D project could not be added: ": "X2D projesi eklenemedi: ",
 "The X2D project is in the zip, but the mini and its base do not both fit beside the prime tower. Press Arrange in Bambu Studio.": "X2D projesi zip’te, ama mini ve kaidesi temizleme kulesinin yanına birlikte sığmıyor. Bambu Studio’da Düzenle’ye basın.",
 "the X2D project takes up to {0} colours": "X2D projesi en fazla {0} renk alır",
-"Drag to orbit · scroll to zoom · double-click to reset": "Döndürmek için sürükleyin · yakınlaştırmak için kaydırın · sıfırlamak için çift tıklayın"
+"Drag to orbit · scroll to zoom · double-click to reset": "Döndürmek için sürükleyin · yakınlaştırmak için kaydırın · sıfırlamak için çift tıklayın",
+"v34, first render (only what differs)": "v34, ilk hali (yalnızca farklı olanlar)",
+"v18.1 choices": "v18.1 seçenekleri",
+"Dec 5–6 trials": "5–6 Aralık denemeleri"
 }

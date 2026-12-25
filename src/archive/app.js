@@ -1,7 +1,7 @@
 /* ================= Archive: every version of every set, with before and after ================= */
 const ARC = window.ARC || {mode: 'forge'}, FORGE = ARC.mode === 'forge', form = () => root.classList.contains('f-phone') ? 'phone' : root.classList.contains('f-pad') ? 'pad' : 'desk';
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const APP = 'https://berkayra.github.io/berkaymakes-mini-maker/';
+const FOLDER = window.FORGE_FOLDER || null, APP = FOLDER && FOLDER.forge ? encodeURI(FOLDER.forge) : 'https://berkayra.github.io/berkaymakes-mini-maker/';      // offline copies open each other when they lie in one folder
 const F = {all: [], i: 0, D: null, data: new Map()};                      // the families, and the open one's data
 const Q = {g: 0, c: 0, v: 0, b: -1, kind: 'sheet', cmp: 'off', fig: null, q: '', view: 'sets', only: null, zoom: 1, slide: 0.5};
 const card = () => F.D && F.D.groups[Q.g] && F.D.groups[Q.g].cards[Q.c], ver = () => card() && card().versions[Q.v];

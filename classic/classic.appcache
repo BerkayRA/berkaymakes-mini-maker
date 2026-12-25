@@ -1,0 +1,11 @@
+CACHE MANIFEST
+# 2026.12.25 90cad65f2d
+CACHE:
+index.html
+../fonts/classic-alegreya-regular.woff
+../fonts/classic-alegreya-bold.woff
+../fonts/classic-germania-one.woff
+../apple-touch-icon.png
+../favicon.png
+NETWORK:
+*

@@ -303,5 +303,5 @@ function packRows(how, first) {
   const std = ['PARTY', 'HEROES', 'BASES', 'DRAGONS', 'MINIS', 'MİNİLER', '']; S.rows = rows; S.boxTitles = {}; if (std.includes(S.title)) S.title = LANG === 'tr' ? 'MİNİLER' : 'MINIS'; S.autoBases = how !== 'ready'; delete S.kept; state.cur = 0; if (!S.prev.ghosts) S.prev.ghosts = true;
   renderAll(); schedule(true); if (first) toast(T('{0} minis are in the box, at their real sizes.', PACK.items.reduce((s, i) => s + i.q, 0)), {label: T('Undo'), action: undo, id: 'use'});
 }
-$('fromMinis').onclick = $('addPack').onclick = () => { if (ALONE) toast(T('This needs the whole suite. Here you can drop Mini Maker downloads instead.')); else location.href = '../#pack'; };
-const ALONE = !!window.BOX_ALONE;
+const ALONE = !!window.BOX_ALONE, FOLDER = window.FORGE_FOLDER || null;      // an offline file, and the files beside it
+$('fromMinis').onclick = $('addPack').onclick = () => { if (!ALONE) location.href = '../#pack'; else if (FOLDER && FOLDER.forge) location.href = encodeURI(FOLDER.forge) + '#pack'; else toast(T('This needs the whole suite. Here you can drop Mini Maker downloads instead.')); };

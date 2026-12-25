@@ -14,14 +14,16 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | Workshop | Filament spools, prices, orders and a print log |
 | Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |
 
-It has separate layouts for computers, iPad and iPhone, works in English and Turkish, and works offline. On iPhone and iPad: Share, then Add to Home Screen. In Chrome or Edge on a computer: the install button in the address bar.
+An old iPad or iPhone (iOS 9 and later) gets **Forge Classic** at the same address: a small drawing board that hands its minis over with a QR code.
+
+The suite has separate layouts for computers, iPad and iPhone, works in English and Turkish, and works offline. On iPhone and iPad: Share, then Add to Home Screen. In Chrome or Edge on a computer: the install button in the address bar.
 
 ## Working on it
 
 The app is plain HTML, CSS and JavaScript. The sources are in `src/`; `index.html` and `sw.js` are built from them.
 
 ```
-npm i esbuild
+npm i esbuild typescript@5
 node tools/build.mjs
 ```
 

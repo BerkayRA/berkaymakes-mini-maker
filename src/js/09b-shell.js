@@ -109,6 +109,7 @@ $('tabMore').onclick = () => { const w = document.createElement('div'); w.classN
     const a = document.createElement('a'); if (t.href) a.href = t.href; else { a.href = '#' + t.go; a.dataset.go = t.go; } a.innerHTML = ic(t.icon) + `<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`; w.append(a); }
   openSheet('more', T('More'), w); };
 
+const hop = u => { if (SOLO && /^https:/.test(u)) window.open(u, '_blank', 'noopener'); else location.href = u; };
 /* ---- the tools, shown on Home, in the phone menu and in search ---- */
 const TOOLS = [
   {go:'draw', icon:'draw', n:'Pixel Editor', d:'Draw the front and the back, with the 3D mini beside you'},
@@ -126,7 +127,7 @@ function cmdClose() { $('cmd').hidden = true; }
 function cmdList() {
   const words = $('cmdQ').value.toLowerCase().split(/\s+/).filter(Boolean), hit = s => words.every(w => s.toLowerCase().includes(w));
   const out = [];
-  for (const t of TOOLS) if (hit(T(t.n) + ' ' + t.n + ' ' + T(t.d))) out.push({g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? (location.href = t.href) : go(t.go)});
+  for (const t of TOOLS) if (hit(T(t.n) + ' ' + t.n + ' ' + T(t.d))) out.push({g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? hop(t.href) : go(t.go)});
   for (const a of ACTIONS) if ((!a.when || a.when()) && hit(T(a.n) + ' ' + a.n)) out.push({g:T(a.g), n:T(a.n), icon:a.icon, k:a.k, run:a.run});
   if (words.length) { let n = 0; for (const d of docsSorted()) if (n < 8 && hit(d.name)) { n++; out.push({g:T('My minis'), n:d.name, pic:d, run:() => docOpen(d)}); }
     if (GAL.data) { n = 0; for (const it of galSearch(words)) { if (n++ >= 14) break; out.push({g:T('Gallery'), n:it.name, d:[galSetLabel(it.set), it.m && it.m.g].filter(Boolean).join(' · '), gal:it, run:() => { go('gallery'); galPick(it); }}); } } }
@@ -149,7 +150,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') for (const id of ['cmd', 'edHelp', 'sculpt']) if (!$(id).hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (id === 'sculpt') scClose(); else $(id).hidden = true; return; }
   if (e.target.closest && e.target.closest('input,select,textarea') || !$('lock').hidden || !$('ask').hidden || !$('cmd').hidden) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); docKeep(); return; }
-  if (e.altKey && /^[1-9]$/.test(e.key)) { const t = TOOLS[+e.key - 1]; if (t) { e.preventDefault(); t.href ? (location.href = t.href) : go(t.go); } }
+  if (e.altKey && /^[1-9]$/.test(e.key)) { const t = TOOLS[+e.key - 1]; if (t) { e.preventDefault(); t.href ? hop(t.href) : go(t.go); } }
 }, true);
 
 /* ---- help: every shortcut, and the touch gestures ---- */

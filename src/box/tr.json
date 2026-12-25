@@ -210,5 +210,6 @@
 "This box does not fit the plate: move rows to another box number or lower the counts.": "Bu kutu tablaya sığmıyor: satırları başka bir kutu numarasına al ya da sayıları azalt.",
 "Wider than 235.5 mm: print it with the main nozzle only, not as a two-nozzle job.": "235,5 mm’den geniş: iki nozullu değil, yalnızca ana nozulla bas.",
 "Ribs thinner than 0.8 mm are fragile with a 0.4 mm nozzle.": "0,8 mm’den ince kaburgalar 0,4 mm nozulla kırılgan olur.",
-"3D preview is not available here; the plan and the downloads still work.": "3B önizleme burada yok; plan ve indirmeler çalışır."
+"3D preview is not available here; the plan and the downloads still work.": "3B önizleme burada yok; plan ve indirmeler çalışır.",
+"Back to the suite": "Diğer araçlara dön"
 }

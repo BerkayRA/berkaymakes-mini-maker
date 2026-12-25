@@ -4,7 +4,8 @@
 const LOCK = __LOCK__;
 const lockB = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const lock64 = u => btoa(String.fromCharCode(...u));
-let LOCK_KEY = null, XKEY = null, lockWait = null, lockKind = 'gallery';
+const SOLO = !!window.FORGE_FILES, OPEN = !!window.FORGE_OPEN;      // one file with everything inside; OPEN = its owner's copy, without passwords
+let LOCK_KEY = OPEN || null, XKEY = OPEN || null, lockWait = null, lockKind = 'gallery';
 const hasCrypto = () => !!(window.crypto && crypto.subtle);
 async function pwKey(pw, s, i, use) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
@@ -16,7 +17,7 @@ async function lockCheck(key) { try { return new TextDecoder().decode(await open
 async function xFromG(key) { try { return await rawKey(await openBox(key, LOCK.gx.v, LOCK.gx.c)); } catch (e) { return null; } }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const lockReady = (async () => { try { if (!hasCrypto()) return;
+const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
   const r = lsGet('lmm-key-v1'); if (r) { const k = await rawKey(lockB(r)); if (await lockCheck(k)) { LOCK_KEY = k; XKEY = await xFromG(k); } else lsSet('lmm-key-v1', null); }
   const x = lsGet('forge-xkey-v1'); if (x && !XKEY) XKEY = await rawKey(lockB(x)); } catch (e) {} })();
 const unlocked = kind => kind === 'print' ? !!XKEY : !!LOCK_KEY;
@@ -57,11 +58,11 @@ function lockForget() { LOCK_KEY = null; XKEY = null; XP = null; xpLoading = nul
 /* an encrypted file of the app: "LMM1", 12-byte iv, AES-GCM over gzip ("LMM2": over data that is packed already). Offline files carry it inside the page instead. */
 const partURL = f => { const p = window.FORGE_PARTS && FORGE_PARTS[f]; return p ? f + '?v=' + p[1] : f; };      // name and checksum, see sw.js
 async function encBytes(url) {
-  const inl = window.FORGE_FILES && FORGE_FILES[url]; if (inl) return typeof inl === 'string' ? lockB(inl) : inl;
+  if (SOLO && FORGE_FILES[url]) { if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, {once:true})); return lockB(document.getElementById('file:' + url).textContent); }
   const r = await fetch(partURL(url)); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer());
 }
 async function openEnc(url, key) {
-  const buf = await encBytes(url), kind = String.fromCharCode(...buf.subarray(0, 4)); if (kind !== 'LMM1' && kind !== 'LMM2') throw new Error('bad file'); if (!key) throw new Error('locked');
+  const buf = await encBytes(url); if (OPEN) return gunzip(buf); const kind = String.fromCharCode(...buf.subarray(0, 4)); if (kind !== 'LMM1' && kind !== 'LMM2') throw new Error('bad file'); if (!key) throw new Error('locked');
   const raw = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:buf.subarray(4, 16)}, key, buf.subarray(16))); return kind === 'LMM2' ? raw : gunzip(raw);
 }
 
@@ -69,11 +70,11 @@ async function openEnc(url, key) {
 let XP = null, xpLoading = null;
 function xpEval(src) { return eval(src); }          // direct eval, so the loaded code sees this page's names
 function xpLoad() {
-  if (XP) return Promise.resolve(XP); if (window.FORGE_XP) return Promise.resolve(XP = xpEval(window.FORGE_XP)); if (!XKEY) return Promise.resolve(null);
+  if (XP) return Promise.resolve(XP); if (!XKEY) return Promise.resolve(null);
   if (!xpLoading) xpLoading = openEnc('print.enc', XKEY).then(u => (XP = xpEval(new TextDecoder().decode(u)))).catch(e => { xpLoading = null; console.error(e); return null; });
   return xpLoading;
 }
 async function xp(say) {
-  if (!window.FORGE_XP && !(await lockGate('print'))) { say(T('Print files need the exports password.')); return null; }
+  if (!(await lockGate('print'))) { say(T('Print files need the exports password.')); return null; }
   const x = await xpLoad(); if (!x) say(T('The print files could not start. Connect to the internet once, then try again.')); return x;
 }

@@ -9,9 +9,11 @@ async function boxSend(list) {
   const by = new Map(); let n = 0, bad = 0; if (list.length > 12) toast(T('Measuring the minis…'), {id:'box'});
   for (const {d, q} of list) { if (!(++n % 8)) await new Promise(r => setTimeout(r, 0)); let i = null; try { i = boxItem(d, q || 1); } catch (e) { console.warn(e); } if (!i) { bad++; continue; } const o = by.get(i.k); if (o) o.q += i.q; else by.set(i.k, i); }
   if (!by.size) { toast(T('These minis could not be measured.')); return; } if (bad) console.warn(bad + ' minis skipped');
-  await kvSet('boxlist', {t:Date.now(), items:[...by.values()]}); location.href = 'box/#minis';
+  const items = [...by.values()]; await kvSet('boxlist', {t:Date.now(), items}); if (!SOLO) { location.href = 'box/#minis'; return; }
+  if (!FOLDER || !FOLDER.box) { toast(T('Put the Box Maker’s offline file and forge-offline.js in the same folder as this file, then the minis go over.'), {sticky:true, id:'box'}); return; }
+  location.href = encodeURI(FOLDER.box) + '#give=' + b64u(deflateSmall(new TextEncoder().encode(JSON.stringify(items))));      // files on a disk do not share storage everywhere, so the minis travel in the address
 }
-async function boxPack() { await docsLoadOnce(); const l = await pickMinis({title:'Which minis go in the box?', ok:'Make the box', multi:true}); if (l.length) boxSend(l); else if (/\/box\//.test(document.referrer)) location.href = 'box/'; }
+async function boxPack() { await docsLoadOnce(); const l = await pickMinis({title:'Which minis go in the box?', ok:'Make the box', multi:true}); if (l.length) boxSend(l); else if (!SOLO && /\/box\//.test(document.referrer)) location.href = 'box/'; }
 const docsLoadOnce = () => DOCS.ready || (DOCS.ready = DOCS.list.length ? Promise.resolve() : docsLoad());
 GAL_DO.push({n:'Pack in a box', icon:'box', run:d => boxSend([{d, q:1}])});
 act$('Box Maker', 'Pack minis in a box', 'box', boxPack); act$('Box Maker', 'A box for the minis on the plate planner', 'box', plBox, null, () => PL.items.length > 0);

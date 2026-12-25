@@ -29,7 +29,7 @@ function swStart() {
 /* the rows for a table when this page is exported on claude.ai */
 addEventListener('claude:export', e => { const D = F.D; if (D && e.detail && e.detail.setRows) e.detail.setRows('#list', D.groups.flatMap(g => g.cards.flatMap(c => c.versions.map(v => ({Group: g.name, Set: c.title, Version: v.ver, Built: v.when, Status: v.status || '', Figures: String(v.n), Note: v.note || ''}))))); });
 
-if (!FORGE) { root.classList.add('alone'); $('langBtn').hidden = false; $('themeBtn').hidden = ARC.mode === 'artifact'; const t = ARC.mode === 'offline' && lsGet('forge-theme'); if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t); } if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');
+if (!FORGE) { root.classList.add('alone'); $('langBtn').hidden = false; $('themeBtn').hidden = ARC.mode === 'artifact'; const t = ARC.mode === 'offline' && lsGet('forge-theme'); if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t); if (ARC.mode === 'offline' && FOLDER && FOLDER.forge) { $('toForge').hidden = false; $('toForge').href = APP + '#home'; } } if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');
 if (location.hostname === 'localhost') window.__arc = {ev: s => eval(s)};      // tests only
 applyLang(); applyForm(); $('list').innerHTML = `<div class="await"><i></i><span>${esc(T('Opening the archive…'))}</span></div>`;
 async function begin() {

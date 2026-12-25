@@ -16,7 +16,7 @@ function applyForm() {
 addEventListener('resize', applyForm);
 $('langBtn').onclick = () => { LANG = LANG === 'tr' ? 'en' : 'tr'; lsSet('lmm-lang', LANG); applyLang(); chips(); renderAll(); schedule(true); fitBar(); };
 $('themeBtn').onclick = () => { const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; lsSet('forge-theme', t); root.setAttribute('data-theme', t); };
-if (ALONE) { root.classList.add('alone'); $('langBtn').hidden = $('themeBtn').hidden = false; }
+if (ALONE) { root.classList.add('alone'); $('langBtn').hidden = $('themeBtn').hidden = false; if (FOLDER && FOLDER.forge) { root.classList.add('infolder'); const a = $('toForge'); a.hidden = false; a.href = encodeURI(FOLDER.forge) + '#home'; } }
 function swStart() {
   if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost') || ALONE) return; let again = false; const had = !!navigator.serviceWorker.controller, offer = w => toast(T('A new version is ready.'), {sticky: true, id: 'sw', label: T('Reload'), action: () => w.postMessage('skip')});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !again) { again = true; location.reload(); } });
@@ -29,7 +29,8 @@ if (location.hostname === 'localhost') window.__box = {ev: s => eval(s)};      /
 applyLang(); chips(); init3D(); engStart(); vColour(); applyForm(); renderAll(); histBtns();
 (async () => {
   const h = location.hash; let first = ''; if (/^#s=/.test(h)) { try { const o = readCode(h), was = JSON.stringify({...S, prev: 0}); HIST.now = was; S = normalize(o); renderAll(); first = 'link'; } catch (e) { toast(T('That code could not be read')); } }
-  packTake(await kvGet('boxlist', null)); PACK.how = lsGet('forge-box-pack') || 'auto'; if (h === '#minis' && PACK.items.length) { HIST.now = JSON.stringify({...S, prev: 0}); packRows('auto', true); first = 'minis'; } if (h) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (/^#give=/.test(h)) try { await kvSet('boxlist', {t: Date.now(), items: JSON.parse(new TextDecoder().decode(inflateRaw(unB64(h.slice(6).replace(/-/g, '+').replace(/_/g, '/')))))}); } catch (e) { console.error(e); }
+  packTake(await kvGet('boxlist', null)); PACK.how = lsGet('forge-box-pack') || 'auto'; if (/^#(minis$|give=)/.test(h) && PACK.items.length) { HIST.now = JSON.stringify({...S, prev: 0}); packRows('auto', true); first = 'minis'; } if (h) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   renderAll(); rebuild(); if (first === 'link') toast(T('Box opened.'), {label: T('Undo'), action: undo, id: 'use'});
   const [sh, ca] = await Promise.all([kvGet('shelf', null), kvGet('calc', null)]); SHOP.list = sh && Array.isArray(sh.list) ? sh.list : null; SHOP.calc = ca; if (SHOP.list) { swatches('cBox', 'box'); swatches('cLid', 'lid'); swatches('cArt', 'art'); } facts(); swStart(); if (document.fonts) document.fonts.ready.then(fitBar);
 })();

@@ -62,7 +62,7 @@
 "Nothing found.": "Bir şey bulunamadı.",
 "Made": "Yapıldığı an",
 "Modern dragons": "Modern ejderhalar",
-"Vintage dragons": "Eski usul ejderhalar",
+"Vintage dragons": "Klasik ejderhalar",
 "Class and race heroes": "Sınıf ve ırk kahramanları",
 "Creatures and everything else": "Yaratıklar ve diğer her şey",
 "Front": "Ön",
@@ -82,5 +82,6 @@
 "The archive": "Arşiv",
 "Show what changed": "Değişenleri göster",
 "The two sheets look the same, but {0} figures changed.": "İki tablo aynı görünüyor ama {0} figür değişmiş.",
-"The two sheets look the same.": "İki tablo aynı görünüyor."
+"The two sheets look the same.": "İki tablo aynı görünüyor.",
+"Back to the suite": "Diğer araçlara dön"
 }

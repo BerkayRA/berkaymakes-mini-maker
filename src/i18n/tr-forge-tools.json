@@ -300,5 +300,8 @@
 "Archive": "Arşiv",
 "Every version of every set, with before and after": "Her setin her sürümü, öncesi ve sonrasıyla",
 "The BerkayMakes collections, their earlier versions and the Archive": "BerkayMakes koleksiyonları, önceki sürümleri ve Arşiv",
-"Kept family by family, on its own page": "Kendi sayfasında, aile aile saklanır"
+"Kept family by family, on its own page": "Kendi sayfasında, aile aile saklanır",
+"These are files of their own. They open when they lie in the same folder as this one.": "Bunlar ayrı dosyalardır. Bu dosyayla aynı klasördelerse açılırlar.",
+"Put the Box Maker’s offline file and forge-offline.js in the same folder as this file, then the minis go over.": "Box Maker'ın çevrimdışı dosyasını ve forge-offline.js dosyasını bu dosyayla aynı klasöre koyun, minyatürler o zaman aktarılır.",
+"On an old iPad or iPhone, from iOS 9 on, this same address opens a small edition for drawing:": "iOS 9 ve sonrası eski bir iPad ya da iPhone'da bu adres, çizim için küçük bir sürüm açar:"
 }

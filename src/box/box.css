@@ -44,5 +44,5 @@
 .f-phone .boxws .stagehome{height:var(--mvh)}.f-phone .chips{display:flex}.f-phone .boxws .factbar{padding:8px 10px}.f-phone .boxphone{display:block;background:var(--panel);min-height:calc(100% - var(--mvh) - 90px)}.f-phone .boxphone .pnl{display:none;border:0}.f-phone .boxphone .pnl.on{display:block}.f-phone .boxphone .pnl>summary{display:none}.f-phone .boxphone .pnl>.in{padding:14px 12px 30px}
 .f-phone .ws-box .vbar{flex-wrap:wrap}.f-phone .ws-box .boxtabs{order:9;max-width:100%;flex:1 1 100%}.f-phone .ws-box .vbar .end{margin-left:auto}.f-phone .vtools button,.f-phone .view .tools>button{min-height:38px}.f-phone .vtools .icon{width:40px}.f-phone .drop{display:none}
 .f-phone .ws-box .vbar .end>button>span{display:none}.f-phone .ws-box .vbar .end>button{width:42px;padding:0;flex:none}.f-phone .ws-box .vbar .end>.primary{width:46px}
-.alone .rail,.alone .tabbar,.alone #fromMinis,.alone #addPack{display:none!important}.alone .app{grid-template-columns:minmax(0,1fr)!important}.alone{--tabh:0px!important}
+.alone .rail,.alone .tabbar{display:none!important}.alone:not(.infolder) #fromMinis,.alone:not(.infolder) #addPack{display:none!important}.alone .app{grid-template-columns:minmax(0,1fr)!important}.alone{--tabh:0px!important}
 @media (max-height:760px){.f-desk .boxws .stagecol{grid-template-rows:minmax(0,1fr) auto minmax(0,150px)}}

@@ -79,5 +79,8 @@
 "{0} sets, {1} versions": "{0} set, {1} sürüm",
 "{0} versions": "{0} sürüm",
 "ZIP": "ZIP",
-"The archive": "Arşiv"
+"The archive": "Arşiv",
+"Show what changed": "Değişenleri göster",
+"The two sheets look the same, but {0} figures changed.": "İki tablo aynı görünüyor ama {0} figür değişmiş.",
+"The two sheets look the same.": "İki tablo aynı görünüyor."
 }

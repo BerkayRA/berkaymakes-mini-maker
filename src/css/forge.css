@@ -109,7 +109,7 @@ table{width:100%;border-collapse:collapse}
 .facts tr:last-child td{border-bottom:0}.facts td:last-child{text-align:right;font:500 12.5px/1.6 var(--mono);padding-left:12px}
 
 /* dialogs */
-.veil{position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;background:rgba(8,6,5,.62);display:grid;place-items:center;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.veil{position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;background:rgba(8,6,5,.62);display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .dlg{width:min(460px,100%);max-height:100%;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow);padding:20px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);animation:dlg .16s ease-out}
 .dlg h2{font-size:24px}.dlg .row.act{justify-content:flex-end;margin-top:4px}
 @keyframes dlg{from{opacity:0;transform:translateY(8px) scale(.985)}}

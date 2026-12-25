@@ -109,6 +109,14 @@ function rebuild(now) {
     catch (e) { console.error(e); status(T('Could not build the model: ') + e.message); } };
   if (now) go(); else tmr = setTimeout(go, 120);
 }
+function rolesAuto() {                              // base layer = most common colour on the outline; wordmark = strongest contrast to it
+  const g = S.grid, edge = g.pal.map(() => 0), W = g.W, H = g.H, F = g.front; S.pal = g.pal; S.colors = g.pal.slice();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = F[y * W + x]; if (l < 0) continue;
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || F[y * W + x - 1] < 0 || F[y * W + x + 1] < 0 || F[(y - 1) * W + x] < 0 || F[(y + 1) * W + x] < 0) edge[l]++; }
+  S.slab = edge.indexOf(Math.max(...edge)); S.baseC = S.slab; S.order = S.front.isDefault ? DEFAULT_ORDER.map(h => g.pal.indexOf(h)).filter(i => i >= 0) : []; fixOrder();
+  const others = g.pal.map((_, i) => i).filter(i => i !== S.slab);
+  S.wmC = others.length ? others.sort((a, b) => contrast(g.pal[b], g.pal[S.slab]) - contrast(g.pal[a], g.pal[S.slab]))[0] : S.slab;
+}
 async function reload(resetColours, keep) {
   const my = ++busy; status('Reading artwork…');
   try {
@@ -117,18 +125,7 @@ async function reload(resetColours, keep) {
     for (let i = 0; i < g.front.length; i++) { if (g.front[i] >= 0) g.frontCount[g.front[i]]++; if (g.back && g.back[i] >= 0) g.backCount[g.back[i]]++; }
     const same = S.grid && S.grid.pal.join() === g.pal.join();
     S.grid = g;
-    if (resetColours || !same) {
-      S.pal = g.pal; S.colors = g.pal.slice();
-      // base layer = most common colour on the outline
-      const edge = g.pal.map(() => 0), W = g.W, H = g.H, F = g.front;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = F[y * W + x]; if (l < 0) continue;
-        if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || F[y * W + x - 1] < 0 || F[y * W + x + 1] < 0 || F[(y - 1) * W + x] < 0 || F[(y + 1) * W + x] < 0) edge[l]++; }
-      S.slab = edge.indexOf(Math.max(...edge)); S.baseC = S.slab;
-      S.order = S.front.isDefault ? DEFAULT_ORDER.map(h => g.pal.indexOf(h)).filter(i => i >= 0) : [];
-      fixOrder();
-      const others = g.pal.map((_, i) => i).filter(i => i !== S.slab);
-      S.wmC = others.length ? others.sort((a, b) => contrast(g.pal[b], g.pal[S.slab]) - contrast(g.pal[a], g.pal[S.slab]))[0] : S.slab;
-    } else fixOrder();
+    if (resetColours || !same) rolesAuto(); else fixOrder();
     if (keep) rolesApply(keep);
     status(''); const hold = !!MODEL && !!keep; MODEL = buildModel(); renderUI(); show3(MODEL, hold); draw2(); miniMark(resetColours && !keep);
   } catch (e) { console.error(e); if (my === busy) status(e.message || 'Could not read that SVG.'); }
@@ -220,9 +217,10 @@ function thumbDraw() {
 function meshVol(b) { let v = 0; const p = b.pos, t = b.idx; for (let i = 0; i < t.length; i += 3) { const a = t[i] * 3, c = t[i + 1] * 3, d = t[i + 2] * 3;
     v += p[a] * (p[c + 1] * p[d + 2] - p[c + 2] * p[d + 1]) - p[a + 1] * (p[c] * p[d + 2] - p[c + 2] * p[d]) + p[a + 2] * (p[c] * p[d + 1] - p[c + 1] * p[d]); } return Math.abs(v) / 6; }
 /* rough weights: about 2 mm of every part prints solid (top, bottom, walls), the rest is infill. Colour changes add purge that a slicer knows better. */
+function partGrams(p, P) { let v = 0; for (const b of p.bodies) v += meshVol(b); const th = p.role === 'base' ? P.Hb : p.ci === S.slab ? P.T : Math.max(0.2, P.ft - P.T), sh = p.role === 'base' ? 2 : 2.2, solid = Math.min(1, (Math.min(th, sh) + Math.max(0, th - sh) * 0.25) / th); return v * 1.24e-3 * solid; }
 function estimate(M = MODEL) {
   const by = new Map(); let fig = 0, base = 0; const P = M.P;
-  for (const p of M.parts) { let v = 0; for (const b of p.bodies) v += meshVol(b); const th = p.role === 'base' ? P.Hb : p.ci === S.slab ? P.T : Math.max(0.2, P.ft - P.T), sh = p.role === 'base' ? 2 : 2.2, solid = Math.min(1, (Math.min(th, sh) + Math.max(0, th - sh) * 0.25) / th); const g = v * 1.24e-3 * solid; by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
+  for (const p of M.parts) { const g = partGrams(p, P); by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
   const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
   if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
   if (S.relief === 'single') sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);

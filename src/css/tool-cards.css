@@ -1,0 +1,10 @@
+/* ---- Cards and labels ---- */
+.cardsws{display:grid;grid-template-columns:292px minmax(0,1fr) auto;min-height:0}.cardsws .shside{width:318px}
+.cdlist{border-right:1px solid var(--line);background:var(--panel)}
+.cdkinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px}.cdkinds button{display:grid;justify-items:center;gap:4px;padding:8px 2px 7px;font-size:12.5px;line-height:1.1;min-height:62px}
+.plitem.cditem{grid-template-columns:54px minmax(0,1fr) 58px}.cditem.sel{background:var(--panel2);box-shadow:inset 3px 0 0 var(--acc)}.cditem .pm1{display:block;text-align:left;background:transparent;border:0;padding:2px 0;min-height:0}
+#cdItems>.ghost{margin:8px 12px}
+.cdmain{min-height:0;display:grid}.cdstage{padding:18px;display:grid;gap:18px;justify-items:center;align-content:start}
+.cdpage{margin:0;display:grid;gap:6px;justify-items:center}.cdpage canvas{display:block;box-shadow:var(--shadow);background:#fff;border-radius:3px}.cdpage figcaption{font-size:12px}
+.f-pad .cardsws{grid-template-columns:232px minmax(0,1fr) 262px}.f-pad .cardsws .shside{width:auto}.f-pad .cdkinds{grid-template-columns:repeat(2,minmax(0,1fr))}
+.f-phone .cardsws{display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .cdlist,.f-phone .cardsws .shside{border:0;border-bottom:1px solid var(--line);width:auto;overflow:visible;flex:none}.f-phone .cdmain{flex:none;order:3}.f-phone .cdstage{overflow:visible;padding:14px 10px 24px}.f-phone .cardsws .shside{order:2}

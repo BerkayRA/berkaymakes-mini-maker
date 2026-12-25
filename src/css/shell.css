@@ -54,11 +54,13 @@
 .f-pad .deskwide{display:none!important}
 html:not(.touch) .touchonly{display:none!important}
 .vbar.tight .end>button:not(.primary):not(.icon)>span,.vbar.tight .end>.btn>span{display:none}.vbar.tight .end>button:not(.primary),.vbar.tight .end>.btn{width:var(--ctl);padding:0;flex:none}
-.vbar.tighter h1,.vbar.tighter .sep,.vbar.tighter [data-act=help]{display:none}
+.vbar.tighter h1,.vbar.tighter .sep,.vbar.tighter [data-act=help]{display:none}.vbar.tiny .primary>span{display:none}.vbar.tiny .primary{width:var(--ctl);padding:0;flex:none}
+.f-phone .ws:not(.ws-draw):not(.ws-mini) .vbar .end{margin-left:auto}
 .f-pad .vbar{gap:6px;padding-left:12px;padding-right:12px}.f-pad .vbar .end>button:not(.primary)>span,.f-pad .vbar .end>.btn>span,.f-pad [data-act=help]{display:none}.f-pad .vbar .end>button:not(.primary),.f-pad .vbar .end>.btn{width:var(--ctl);padding:0}.f-pad .vbar .sep{display:none}.f-pad .docname{flex:1 1 60px;min-width:0}
 @media (max-width:899px){.f-pad .ws-draw .vbar h1{display:none}}
 
 /* iPad upright and narrow windows: the rail stays, the panels sit under the work in two columns */
+@media (max-height:760px){.f-desk .rail a:not(.mark),.f-desk .rail button{min-height:50px;gap:2px;font-size:12px}.f-desk .rail .ic{width:20px;height:20px}}
 .f-pad{--rail:66px}
 .f-pad .rail a,.f-pad .rail button{font-size:11.5px;min-height:56px}
 .f-pad .rail .mark svg{width:42px;height:42px}

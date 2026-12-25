@@ -70,7 +70,7 @@ async function docOpen(d, where) {
   E.docId = DOCS.list.some(x => x.id === d.id) ? d.id : null; edFit(); edChanged(true); LINKED = true; await syncMini(d.s || miniDefaults());
   go(where || (VIEW === 'mini' ? 'mini' : 'draw')); docState(); toast(T('Opened “{0}”.', d.name), {id:'open'});
 }
-const miniDefaults = () => ({col:null, mirror:false});
+const miniDefaults = () => ({col:null, mirror:false, hMed:REF_H});
 /* one side of a kept mini as a picture; back pictures follow the front's outline when none was painted */
 function docPic(d, side) {
   const W = d.W, F = d.f, B = d.b; const pal = d.pal;
@@ -132,7 +132,7 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }

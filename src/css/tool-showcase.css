@@ -1,0 +1,14 @@
+/* ---- Showcase ---- */
+.show{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}.show .shside{width:330px}
+.showmain{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.showstage{position:relative;display:grid;place-items:center;overflow:hidden;min-height:0;padding:12px}.showstage canvas{display:block;border-radius:10px;box-shadow:var(--shadow);touch-action:none;cursor:grab}
+.showrec{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:5px 13px;border-radius:20px;background:#0B0807;color:#F4ECD2;font:500 13px var(--mono)}.showrec i{width:10px;height:10px;border-radius:50%;background:#F0674F;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
+.showlist{display:flex;gap:8px;padding:9px 14px 11px;border-top:1px solid var(--line);background:var(--panel)}
+.scitem{position:relative;flex:none;width:62px;height:66px;border-radius:10px;background:var(--stage);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:end center;padding:6px 5px}.scitem img{width:auto;max-width:100%;max-height:54px;object-fit:contain;image-rendering:pixelated}
+.scitem .icon{position:absolute;right:-5px;top:-5px;width:22px;height:22px;min-height:22px;border-radius:50%;background:var(--panel2)}.scitem .icon .ic{width:13px;height:13px}.scitem .mv{right:auto;left:-5px;top:22px;font-size:17px;line-height:1}
+.scadd{flex:none;height:66px}
+@media (hover:hover){.scitem .icon{opacity:0;transition:opacity .12s}.scitem:hover .icon,.scitem .icon:focus-visible{opacity:1}}
+.fmts,.scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.fmts button,.scenes button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:end;gap:6px;padding:9px 3px 7px;font-size:12.5px;line-height:1.1}.fmts i{border:2px solid currentColor;border-radius:3px;display:block}.fmts button{min-height:66px}
+.scenes{grid-template-columns:repeat(3,minmax(0,1fr))}.scenes i{width:100%;height:44px;border-radius:6px;display:block}.scenes button{padding:5px 5px 7px}
+.f-pad .show{grid-template-columns:minmax(0,1fr) 290px}.f-pad .show .shside{width:auto}
+.f-phone .show{display:block;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .showstage{height:min(62vh,120vw)}.f-phone .show .shside{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}.f-phone .showmain{display:block;position:sticky;top:-120px;background:var(--bg);z-index:2}

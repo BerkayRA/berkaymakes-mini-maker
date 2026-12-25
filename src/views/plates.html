@@ -1,0 +1,28 @@
+<section class="ws ws-plates" id="viewPlates" data-view="plates" aria-label="Plate planner" hidden>
+  <header class="vbar">
+    <h1>Plates</h1>
+    <div class="seg" id="plMax" role="group" aria-label="Colours per plate"><button type="button" data-n="4" data-tip="plMax">4 colours</button><button type="button" data-n="5" data-tip="plMax">5 colours</button></div>
+    <div class="end">
+      <button type="button" id="plAdd" data-tip="plAdd">{{i:plus}}<span>Add minis</span></button>
+      <button type="button" class="primary" id="plSave" data-tip="plSave" disabled>{{i:down}}<span>Print files</span></button>
+    </div>
+  </header>
+  <div class="plates">
+    <aside class="plq scroll" aria-label="What to print">
+      <details class="pnl plopt" id="plOpt" open><summary><h2>Layout</h2></summary><div class="in">
+        <div><div class="lab">Matching spools</div><div class="seg wide" id="plFree" role="group" aria-label="Matching spools"><button type="button" data-f="0">Closest</button><button type="button" data-f="1">Flexible</button><button type="button" data-f="2">Fewest</button></div><p class="note" id="plFreeNote" style="margin-top:6px"></p></div>
+        <div><div class="lab">Bases</div><div class="seg wide" id="plBase" role="group" aria-label="Bases"><button type="button" data-b="with">With figures</button><button type="button" data-b="own">Own plates</button><button type="button" data-b="none">None</button></div></div>
+        <label class="fld"><span>Space between parts <b class="mono" id="plGapV"></b></span><input type="range" id="plGap" min="2" max="12" step="1"></label>
+        <div class="row"><button type="button" id="plClear">{{i:trash}}<span>Empty the list</span></button></div>
+      </div></details>
+      <div class="plsum" id="plSum"></div>
+      <div id="plItems" class="plitems"></div>
+    </aside>
+    <div class="plmain">
+      <div class="plstage" id="plStage"><canvas id="plCv" aria-label="The plate from above"></canvas></div>
+      <div class="plstrip scroll" id="plStrip" role="tablist" aria-label="Plates"></div>
+    </div>
+    <aside class="plinfo scroll" id="plInfo" aria-label="This plate"></aside>
+    <div class="empty plempty" id="plEmpty" hidden></div>
+  </div>
+</section>

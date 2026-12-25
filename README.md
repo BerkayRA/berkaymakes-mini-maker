@@ -8,6 +8,10 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | --- | --- |
 | Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview |
 | Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, base |
+| Plate Planner | Put many minis on one plate, grouped so the fewest spools are open |
+| Showcase | Pictures and turntable videos for posts, stories and listings |
+| Cards and Labels | Mini cards, box labels, price tags, paper minis and a catalogue as PDF |
+| Workshop | Filament spools, prices, orders and a print log |
 | Box Maker | Carry boxes with slots that fit minis and their bases |
 
 It has separate layouts for computers, iPad and iPhone, works in English and Turkish, and works offline. On iPhone and iPad: Share, then Add to Home Screen. In Chrome or Edge on a computer: the install button in the address bar.

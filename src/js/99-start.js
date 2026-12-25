@@ -17,5 +17,6 @@ $('langSw').onclick = e => { const b = e.target.closest('button'); if (b) setLan
 setTheme(lsGet('forge-theme') || 'dark'); applyStatic(); viewHint(); refGrid(); initThree(); edInit(); applyForm(true);
 if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');
 window.__forge = {go, get view() { return VIEW; }, S, E, get MODEL() { return MODEL; }, GAL, DOCS, TR, MISSING, STATIC, T, setLang, syncMini, docOpen, docKeep, docSnap, galDoc, galOpen, galPick, galLoad, galChunk, itSet, buildModel, reload, xp, linkFor, openHash, lockTry, get unlocked() { return [!!LOCK_KEY, !!XKEY]; }, sideSVG, estimate, V, drawNew, kvGet, kvSet, exp:{}};
+if (location.hostname === 'localhost') window.__forge.ev = src => eval(src);      // tests only
 { const h = location.hash.slice(1), start = VIEWS[h] ? h : h === 'editor' ? 'draw' : lsGet('forge-view') && VIEWS[lsGet('forge-view')] ? lsGet('forge-view') : 'home';
   loadWordmark().catch(e => console.error(e)).then(async () => { LINKED = false; await syncMini({col:null}).catch(e => console.error(e)); if (!S.grid) await reload(true); go(start, true); docState(); await docsLoad(); docState(); homeDraw(); if (!VIEWS[h] && h) openHash(h); swStart(); document.dispatchEvent(new Event('forge-ready')); if (document.fonts) document.fonts.ready.then(fitBars); }); }

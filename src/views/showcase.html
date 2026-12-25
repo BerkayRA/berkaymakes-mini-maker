@@ -1,0 +1,29 @@
+<section class="ws ws-show" id="viewShowcase" data-view="showcase" aria-label="Showcase" hidden>
+  <header class="vbar">
+    <h1>Showcase</h1>
+    <div class="seg" id="scMode" role="group" aria-label="Kind of picture"><button type="button" data-m="scene">3D scene</button><button type="button" data-m="poster">Pixel poster</button></div>
+    <div class="end">
+      <button type="button" id="scAdd" data-tip="scAdd">{{i:plus}}<span>Add minis</span></button>
+      <button type="button" id="scVideo" data-tip="scVideo">{{i:play}}<span>Turntable video</span></button>
+      <button type="button" class="primary" id="scSave" data-tip="scSave">{{i:share}}<span>Picture</span></button>
+    </div>
+  </header>
+  <div class="show">
+    <div class="showmain">
+      <div class="showstage" id="scStage"><canvas id="scCv" aria-label="Picture preview"></canvas><div class="showrec" id="scRec" hidden><i></i><span></span></div></div>
+      <div class="showlist scroll" id="scList" aria-label="Minis in the picture"></div>
+    </div>
+    <aside class="shside scroll" id="scSide">
+      <section class="panel setcard"><h2>Format</h2><div class="fmts" id="scFmt" role="group" aria-label="Format"></div></section>
+      <section class="panel setcard"><h2>Scene</h2><div class="scenes" id="scScene" role="group" aria-label="Scene"></div>
+        <label class="chk" id="scSpoolRow"><input type="checkbox" id="scSpools"><span>Show the colours of my spools</span></label>
+        <label class="chk" id="scBackRow"><input type="checkbox" id="scBack"><span>Show the back as well</span></label>
+        <label class="chk" id="scNameRow"><input type="checkbox" id="scNames"><span>Name under each mini</span></label></section>
+      <section class="panel setcard"><h2>Words</h2>
+        <label class="fld"><span>Title</span><input type="text" id="scTitle" maxlength="60" placeholder="For example: Goblin Gang"></label>
+        <label class="fld"><span>Line below</span><input type="text" id="scSub" maxlength="90" placeholder="For example: 28 mm minis, no paint needed"></label>
+        <div class="two"><label class="fld"><span>Price sticker</span><input type="text" id="scPrice" maxlength="14" placeholder="None"></label><label class="chk" style="align-self:end"><input type="checkbox" id="scSign"><span>Signature</span></label></div></section>
+      <section class="panel setcard"><h2>Caption</h2><textarea id="scCap" rows="5" aria-label="Caption"></textarea><div class="row"><button type="button" id="scCapNew">{{i:spark}}<span>Suggest</span></button><button type="button" id="scCapCopy">{{i:copy}}<span>Copy</span></button></div></section>
+    </aside>
+  </div>
+</section>

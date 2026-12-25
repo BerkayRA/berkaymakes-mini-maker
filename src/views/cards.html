@@ -1,0 +1,15 @@
+<section class="ws ws-cards" id="viewCards" data-view="cards" aria-label="Cards and labels" hidden>
+  <header class="vbar">
+    <h1>Cards</h1>
+    <span class="mono muted deskonly" id="cdInfo"></span>
+    <div class="end">
+      <button type="button" id="cdAdd" data-tip="cdAdd">{{i:plus}}<span>Add minis</span></button>
+      <button type="button" class="primary" id="cdPdf" data-tip="cdPdf">{{i:down}}<span>PDF</span></button>
+    </div>
+  </header>
+  <div class="cardsws">
+    <aside class="cdlist scroll" aria-label="Minis"><div class="cdkinds" id="cdKinds" role="group" aria-label="Kind of card"></div><div id="cdItems"></div></aside>
+    <div class="cdmain"><div class="cdstage scroll" id="cdStage"></div></div>
+    <aside class="shside scroll" id="cdSide"></aside>
+  </div>
+</section>

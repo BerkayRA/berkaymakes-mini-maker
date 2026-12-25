@@ -72,8 +72,8 @@ function favFlip(it) { if (it.kind === 'mine') { it.d.star = !it.d.star; docPut(
 /* ---- what a collection holds ---- */
 const itSet = m => ({key:'s:' + m.id, kind:'set', m, set:m.s, name:m.n});
 const itMine = d => ({key:'d:' + d.id, kind:'mine', d, set:d.auto ? 'drafts' : 'mine', name:d.name});
-function galItems() {
-  const k = GAL.set; if (k === 'mine' || k === 'drafts') return docsSorted().filter(d => !!d.auto === (k === 'drafts')).map(itMine); if (!GAL.data) return [];
+function galItems(k = GAL.set) {
+  if (k === 'mine' || k === 'drafts') return docsSorted().filter(d => !!d.auto === (k === 'drafts')).map(itMine); if (!GAL.data) return [];
   const out = [], push = m => out.push(itSet(m));
   if (k === 'all' || k === 'favs') { GAL.data.models.forEach(push); for (const c of galChunksOf('all')) (galChunkNow(c.id) || []).forEach(push); }
   else if (galChunksOf(k).length) { const c = galCurChunk(k); (galChunkNow(c.id) || []).forEach(push); }

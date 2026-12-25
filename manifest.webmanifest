@@ -18,6 +18,7 @@
   "shortcuts": [
     {"name": "Pixel Editor", "url": "./#draw"},
     {"name": "Mini Maker", "url": "./#mini"},
+    {"name": "Plate Planner", "url": "./#plates"},
     {"name": "Box Maker", "url": "./box/"}
   ]
 }

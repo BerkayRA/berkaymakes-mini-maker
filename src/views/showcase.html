@@ -1,7 +1,7 @@
 <section class="ws ws-show" id="viewShowcase" data-view="showcase" aria-label="Showcase" hidden>
   <header class="vbar">
     <h1>Showcase</h1>
-    <div class="seg" id="scMode" role="group" aria-label="Kind of picture"><button type="button" data-m="scene">3D scene</button><button type="button" data-m="poster">Pixel poster</button></div>
+    <div class="seg" id="scMode" role="group" aria-label="Kind of picture"><button type="button" data-m="scene">3D scene</button><button type="button" data-m="poster">Pixel poster</button><button type="button" data-m="film">Making-of</button></div>
     <div class="end">
       <button type="button" id="scAdd" data-tip="scAdd">{{i:plus}}<span>Add minis</span></button>
       <button type="button" id="scVideo" data-tip="scVideo">{{i:play}}<span>Turntable video</span></button>
@@ -11,6 +11,7 @@
   <div class="show">
     <div class="showmain">
       <div class="showstage" id="scStage"><canvas id="scCv" aria-label="Picture preview"></canvas><div class="showrec" id="scRec" hidden><i></i><span></span></div></div>
+      <div class="scrub" id="scScrub" hidden><button type="button" class="icon" id="scPlay" aria-label="Play">{{i:play}}</button><input type="range" id="scAt" min="0" max="1000" value="300" aria-label="Moment in the film"><span class="mono" id="scTime"></span></div>
       <div class="showlist scroll" id="scList" aria-label="Minis in the picture"></div>
     </div>
     <aside class="shside scroll" id="scSide">
@@ -19,6 +20,7 @@
         <label class="chk" id="scSpoolRow"><input type="checkbox" id="scSpools"><span>Show the colours of my spools</span></label>
         <label class="chk" id="scBackRow"><input type="checkbox" id="scBack"><span>Show the back as well</span></label>
         <label class="chk" id="scNameRow"><input type="checkbox" id="scNames"><span>Name under each mini</span></label></section>
+      <section class="panel setcard" id="scFilmCard" hidden><h2>Film</h2><div class="seg wide" id="scLen" role="group" aria-label="Length"><button type="button" data-l="short">Short</button><button type="button" data-l="normal">Normal</button><button type="button" data-l="long">Long</button></div><label class="chk" id="scRealRow"><input type="checkbox" id="scReal"><span>Use my real drawing steps</span></label><p class="note" id="scFilmNote"></p></section>
       <section class="panel setcard"><h2>Words</h2>
         <label class="fld"><span>Title</span><input type="text" id="scTitle" maxlength="60" placeholder="For example: Goblin Gang"></label>
         <label class="fld"><span>Line below</span><input type="text" id="scSub" maxlength="90" placeholder="For example: 28 mm minis, no paint needed"></label>

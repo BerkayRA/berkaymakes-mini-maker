@@ -3,7 +3,7 @@ let LINKED = false, syncSig = '', syncing = null;
 E.docId = null;
 const fnv = (a, h = 0x811c9dc5) => { if (!a) return h ^ 77; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 0x01000193); return h >>> 0; };
 const drawSig = () => `${E.W}x${E.H}|${E.pal.join()}|${E.cls}|${fnv(E.pages.front)}|${E.pages.back ? fnv(E.pages.back) : ''}`;
-const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d'];
+const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d', 'topK', 'topA', 'topB', 'topH'];
 const roles = () => S.grid ? {slab:S.colors[S.slab], base:S.colors[S.baseC], wm:S.colors[S.wmC], order:S.order.map(i => i === 'R' ? 'R' : S.colors[i])} : null;
 function miniSet() { const o = {adv:Object.assign({}, S.adv), col:roles(), mirror:S.backMode === 'mirror'}; for (const k of SETK) o[k] = S[k]; return o; }
 function miniApply(o, keepSize) { if (!o) return; for (const k of SETK) if (o[k] !== undefined && !(keepSize && ['size', 'baseD', 'factor'].includes(k))) S[k] = o[k]; if (o.adv) Object.assign(S.adv, o.adv); if (o.mirror && S.backMode !== 'svg') S.backMode = 'mirror'; }
@@ -23,11 +23,11 @@ async function syncMini(set) {
 }
 let syncT = 0;
 function drawMoved() {                              // called after every change to the drawing
-  docState(); clearTimeout(syncT); if (VIEW === 'draw' && $('view').parentElement === $('liveBox')) syncT = setTimeout(() => syncMini(), 260); sidesDraw();
+  tapeMoved(); docState(); clearTimeout(syncT); if (VIEW === 'draw' && $('view').parentElement === $('liveBox')) syncT = setTimeout(() => syncMini(), 260); sidesDraw();
 }
 /* a colour picked in the Mini Maker also changes the drawing */
 function miniColour(i, hex) {
-  const old = S.pal[i]; S.colors[i] = hex;
+  const old = S.pal[i], was = S.colors[i]; S.colors[i] = hex; for (const k of ['topA', 'topB']) if (S[k] && was && S[k].toLowerCase() === was.toLowerCase()) S[k] = hex;
   if (LINKED && old) { const j = E.pal.findIndex(c => c.toLowerCase() === old.toLowerCase());
     if (j >= 0 && E.pal[j].toLowerCase() !== hex.toLowerCase()) { pushUndo(); E.pal[j] = hex; S.pal[i] = hex; if (S.grid) S.grid.pal[i] = hex; S.front.svg = toSVG() || S.front.svg; if (S.backMode === 'svg') S.back.svg = toBackSVG() || S.back.svg; syncSig = drawSig(); edPanel(); edDraw(); docState(); } }
   for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]);
@@ -56,12 +56,12 @@ async function docKeep() {
   commitFloat(); if (!bbox(E.pages.front)) { toast(T('Draw something first.')); return; } if (E.pages.back) syncBack();
   const now = Date.now(), old = docHere(), d = docSnap(); if (LINKED && VIEW !== 'draw') d.name = (S.name || d.name).trim() || d.name;
   Object.assign(d, {id:old && !old.auto ? old.id : old ? old.id : newId(), t:old ? old.t : now, u:now, star:!!(old && old.star)}); E.docId = d.id; E.name = d.name;
-  await docPut(d); docState(); edTouch(); toast(T(old && !old.auto ? 'Updated “{0}” in My minis.' : 'Kept “{0}” in My minis.', d.name), {action:() => { GAL.set = 'mine'; go('gallery'); }, label:T('Show'), id:'keep'});
+  await docPut(d); tapeKeep(); docState(); edTouch(); toast(T(old && !old.auto ? 'Updated “{0}” in My minis.' : 'Kept “{0}” in My minis.', d.name), {action:() => { GAL.set = 'mine'; go('gallery'); }, label:T('Show'), id:'keep'});
 }
 /* before another mini takes its place, a drawing with changes is put away by itself (the last 20 are kept) */
 function docStash() {
   try { commitFloat(); if (!bbox(E.pages.front) || !E.undo.length || !docDirty()) return; const d = docSnap(); if (E.pages.back) syncBack();
-    Object.assign(d, {id:newId(), t:Date.now(), u:Date.now(), auto:true}); docPut(d);
+    Object.assign(d, {id:newId(), t:Date.now(), u:Date.now(), auto:true}); docPut(d); tapeKeep();
     const autos = docsSorted().filter(x => x.auto); for (const x of autos.slice(20)) docDel(x.id); } catch (e) { console.warn(e); }
 }
 async function docOpen(d, where) {

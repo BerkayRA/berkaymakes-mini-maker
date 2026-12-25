@@ -41,6 +41,7 @@ const TIPS = {
   edName:['Name', [], 'Names this drawing. Saved SVG and PNG files use it, and it carries over to the Mini Maker.'],
   edShare:['Share', [], 'Shares a picture of the drawing (front and back side by side, if the back has colour) to WhatsApp, Messages and other apps. Where sharing is not available it saves the picture instead.'],
   edClearMarks:['Clear marks', [], 'Removes the highlights from cells the Back fit check marked, keeping their base colour.'],
+  edMix:['Mix with another mini', [], 'Puts the head of one mini on the body of another, front and back, and opens the result as a new drawing.'],
   edOutline:['Auto-outline', [], 'Wraps the drawing in the base-layer colour so it prints as the bottom layer.'],
   edGround:['Add ground line', [], 'Adds a flat row under the feet, or trims an existing one, so the figure stands on its tab and the line fits on the base.'],
   edResize:['Resize canvas', [], 'Applies the width and height above, keeping the drawing where you chose.'],

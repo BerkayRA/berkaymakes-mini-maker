@@ -1,6 +1,7 @@
 /* ---- Showcase ---- */
 .show{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}.show .shside{width:330px}
-.showmain{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.showmain{display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-height:0}
+.scrub{grid-row:2;display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel)}.scrub input{flex:1 1 auto;min-width:0}.scrub .mono{flex:none;min-width:64px;text-align:right;font-size:13px}.showlist{grid-row:3}.scitem.sel{box-shadow:0 0 0 2px var(--acc)}
 .showstage{position:relative;display:grid;place-items:center;overflow:hidden;min-height:0;padding:12px}.showstage canvas{display:block;border-radius:10px;box-shadow:var(--shadow);touch-action:none;cursor:grab}
 .showrec{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:5px 13px;border-radius:20px;background:#0B0807;color:#F4ECD2;font:500 13px var(--mono)}.showrec i{width:10px;height:10px;border-radius:50%;background:#F0674F;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
 .showlist{display:flex;gap:8px;padding:9px 14px 11px;border-top:1px solid var(--line);background:var(--panel)}
@@ -12,3 +13,4 @@
 .scenes{grid-template-columns:repeat(3,minmax(0,1fr))}.scenes i{width:100%;height:44px;border-radius:6px;display:block}.scenes button{padding:5px 5px 7px}
 .f-pad .show{grid-template-columns:minmax(0,1fr) 290px}.f-pad .show .shside{width:auto}
 .f-phone .show{display:block;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .showstage{height:min(62vh,120vw)}.f-phone .show .shside{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}.f-phone .showmain{display:block;position:sticky;top:-120px;background:var(--bg);z-index:2}
+@media (max-width:600px){.f-phone .ws-show .vbar{flex-wrap:wrap}.f-phone .ws-show .vbar h1{display:block;flex:1 1 auto}.f-phone .ws-show .seg{order:2;width:100%;display:flex}.f-phone .ws-show .vbar .seg>button{flex:1 1 auto}.f-phone .ws-show .vbar .end{margin-left:auto}}

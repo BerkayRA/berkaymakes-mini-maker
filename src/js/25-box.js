@@ -3,7 +3,7 @@
 function boxItem(d, q) {
   const s = miniSize(d), g = gridOf(d); if (!s || !g) return null; const px = new Uint8Array(g.W * g.H); for (let i = 0; i < px.length; i++) px[i] = g.front[i] + 1;
   const near = Object.keys(SIZES).reduce((a, k) => { const e = z => Math.abs(SIZES[z].base - s.D) + Math.abs(SIZES[z].f * REF_H - s.h) * 0.6; return e(k) < e(a) ? k : a; }, 'medium'), r = v => +v.toFixed(2);
-  return {k:setSig(d), n:d.name, cls:SIZES[s.size] ? s.size : near, q, w:r(s.w), h:r(s.h), tab:r(s.tab), t:r(s.t), D:s.D, W:g.W, H:g.H, pal:g.pal, px:galB64(px)};
+  return {k:setSig(d), n:d.name, cls:SIZES[s.size] ? s.size : near, q, w:r(s.w), h:r(s.h), tab:r(s.tab), t:r(s.t), D:s.D, top:s.top, W:g.W, H:g.H, pal:g.pal, px:galB64(px)};
 }
 async function boxSend(list) {
   const by = new Map(); let n = 0, bad = 0; if (list.length > 12) toast(T('Measuring the minis…'), {id:'box'});

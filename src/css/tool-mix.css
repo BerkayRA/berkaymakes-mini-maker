@@ -1,0 +1,13 @@
+/* ---- mixing two minis ---- */
+.dlg.mix{width:min(860px,100%);max-height:min(760px,100%);grid-template-rows:auto minmax(0,1fr) auto}
+.mixbody{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;min-height:0;overflow:auto}
+.mixout{display:grid;gap:12px;align-content:start}.mixbig{width:100%;height:min(340px,42vh);background:var(--stage);border-radius:12px;display:block}
+.mixtools{display:flex;gap:14px;align-items:flex-start}.mixtools .stack{flex:1 1 auto;min-width:0}
+.nudge{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:4px;flex:none}.nudge button{padding:0;min-height:40px;display:grid;place-items:center}
+.nudge button:nth-child(1){grid-area:1/2}.nudge button:nth-child(2){grid-area:2/1}.nudge button:nth-child(3){grid-area:2/2}.nudge button:nth-child(4){grid-area:2/3}.nudge button:nth-child(5){grid-area:3/2}
+.nudge button:nth-child(1) svg,.nudge button:nth-child(2) svg{transform:rotate(180deg)}
+.mixsrc{display:grid;grid-template-rows:auto auto;gap:10px;align-content:start}.mixcard{display:grid;gap:6px;align-content:start;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.mixcard canvas{width:100%;height:clamp(120px,19vh,190px);background:var(--stage);border-radius:8px;touch-action:none;cursor:ns-resize;display:block}.mixcard .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-phone .dlg.mix{height:100%;padding:14px;border-radius:14px}.f-phone .dlg.mix .act [data-x]{display:none}.f-phone .mixbody{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start}.f-phone .mixout{display:contents}.f-phone .mixtools{order:3}.f-phone .mixsrc{order:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto}.f-phone .mixbig{height:min(230px,30vh)}
+.f-phone .mixcard{padding:8px}.f-phone .mixcard .row{gap:4px}.f-phone .mixcard button{padding-left:9px;padding-right:9px}
+@media (orientation:landscape){.f-phone .mixbody{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.f-phone .mixbig{height:auto;min-height:150px;align-self:stretch}.f-phone .mixtools{grid-column:1/-1}}

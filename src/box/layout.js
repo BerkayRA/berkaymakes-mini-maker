@@ -71,9 +71,9 @@ function miniDims(cls, P, row = {}) {
   const z = SIZE_CLASSES[cls] || SIZE_CLASSES.medium, f = z.f, tf = P.thickScale ? f : Math.min(f, 1);
   const T = Math.max(r02(2.4 * tf), 1.6, 1.2), n = clamp(Math.round(P.reliefN || 3), 1, 3);
   const thick0 = P.relief === 'single' ? T + r02(1.0 * tf) : T + r02(0.6 * tf) + (n - 1) * r02(0.4 * tf);
-  const D = +row.D > 8 ? +row.D : z.D, Hb = baseHb(D), tabD = Math.max(1, Math.min(3 * f, Hb - 1.3));
+  const D = +row.D > 8 ? +row.D : z.D, hb = baseHb(D), Hb = +(hb + clamp(+row.top || 0, 0, 2)).toFixed(2), tabD = Math.max(1, Math.min(3 * f, hb - 1.3));      // top: the height of a printed texture on the base
   const H = +(+row.H > 5 ? +row.H : 32 * f + tabD).toFixed(2);
-  return {cls, f, thick: +(+row.T > 0.8 ? +row.T : thick0).toFixed(2), D, Dtop: D - 0.5 * Hb, Hb, tabD, H,
+  return {cls, f, thick: +(+row.T > 0.8 ? +row.T : thick0).toFixed(2), D, Dtop: D - 0.5 * hb, Hb, top: +(Hb - hb).toFixed(2), tabD, H,
     figH: +(H - tabD).toFixed(2), W: +(+row.W > 5 ? +row.W : z.W), key: z.key, defW: z.W, defH: +(32 * f + tabD).toFixed(2)};
 }
 
@@ -111,13 +111,13 @@ function rowBlocks(row, ri, P, maxLen) {
       for (let i = 0; i < n0; i++) out.push({...base, kind: 'flat', n: 1, tray: true, w: Math.max(m.W, m.D) + 1.0, len: Math.max(m.H, m.D) + 1.0, H: m.Hb + m.thick + 1.0});
       break;
     case 'bases':
-      out.push(...baseBlocks(row.cls, n0, row.store || P.baseStore, +row.perWell || 0, P, maxLen, base, row.D));
+      out.push(...baseBlocks(row.cls, n0, row.store || P.baseStore, +row.perWell || 0, P, maxLen, base, row.D, row.top));
       break;
   }
   return out;
 }
-function baseBlocks(cls, n, store, perWell, P, maxLen, base = {}, D = 0) {
-  const m = miniDims(cls, P, {D}), out = [];
+function baseBlocks(cls, n, store, perWell, P, maxLen, base = {}, D = 0, top = 0) {
+  const m = miniDims(cls, P, {D, top}), out = [];
   const wc = P.wellClear ?? 0.6, tc = P.troughClear ?? 0.6;
   if (store === 'wells') out.push({...base, cls, m, kind: 'wells', nb: n, perWell, wc, d: dFor(cls, P), w: m.D + wc + 1.8 - 0.6, len: 0, H: 0});
   else {
@@ -320,9 +320,9 @@ function planBoxes(P0) {
     if (g.stack) continue;
     const byD = new Map();
     for (const b of g.blocks) if (b.kind === 'single' || b.kind === 'bulk') {
-      const k = b.m.D; if (!byD.has(k)) byD.set(k, {cls: b.cls, n: 0}); byD.get(k).n += b.n;
+      const k = b.m.D; if (!byD.has(k)) byD.set(k, {cls: b.cls, n: 0, top: 0}); const e = byD.get(k); e.n += b.n; e.top = Math.max(e.top, b.m.top || 0);
     }
-    for (const [D, v] of byD) g.blocks.push(...baseBlocks(v.cls, v.n, P.baseStore, 0, P, maxLen, {auto: true, name: ''}, D));
+    for (const [D, v] of byD) g.blocks.push(...baseBlocks(v.cls, v.n, P.baseStore, 0, P, maxLen, {auto: true, name: ''}, D, v.top));
   }
   const boxes = [];
   for (const g of groups.values()) {

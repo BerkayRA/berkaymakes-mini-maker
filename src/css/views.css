@@ -224,3 +224,6 @@
   .f-phone .grab{display:none}.f-phone #miniPhone{overflow:auto}
   .f-phone{--tabh:44px}.f-phone .tabbar button{grid-auto-flow:column;gap:7px;min-height:38px}.f-phone .tabbar .ic{width:19px;height:19px}
 }
+
+/* the ten base tops */
+.tops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tops button{display:grid;justify-items:center;gap:4px;padding:6px 2px 5px;min-height:0;font-size:12px;line-height:1.05;font-weight:500;align-content:start}.tops canvas{width:44px;height:44px;image-rendering:pixelated}

@@ -6,10 +6,10 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 
 | Tool | What it does |
 | --- | --- |
-| Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview |
-| Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, base |
+| Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview; or put the head of one mini on the body of another |
+| Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, and a base with a plain or textured top (cobbles, planks, grass, lava, water and more) |
 | Plate Planner | Put many minis on one plate, grouped so the fewest spools are open |
-| Showcase | Pictures and turntable videos for posts, stories and listings |
+| Showcase | Pictures, turntable videos and making-of films for posts, stories and listings |
 | Cards and Labels | Mini cards, box labels, price tags, paper minis and a catalogue as PDF |
 | Workshop | Filament spools, prices, orders and a print log |
 | Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |

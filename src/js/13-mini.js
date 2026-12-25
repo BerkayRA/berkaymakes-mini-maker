@@ -60,7 +60,7 @@ function renderUI() {
   $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
   swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
   swatches($('baseSw'), S.baseC, i => { S.baseC = i; rebuild(); });
-  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); });
+  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI();
   const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
   $('pal').innerHTML = S.pal.map((orig, i) => {
     const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
@@ -89,6 +89,7 @@ function renderStats() {
   if (P.nSunk) rows.push([T('Sunk small details'), T('{0} areas from {1} mm', P.nSunk, fx(P.T - P.sinkD))]);
   rows.push([T('Clean colour edges'), (S.blackKeep ? T('colour seams {0} mm · full size along black', fx(2 * S.colGap, 2)) : T('colour seams {0} mm · outline −{1} mm', fx(2 * S.colGap, 2), fx(S.edgeIn, 2))) + (P.nRecess ? ' · ' + T('{0} details one layer lower', P.nRecess) : '')]);
   rows.push([`${dot(S.baseC)}${T('Base')}`, T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
+  if (P.top) rows.push([`${dot(topCol(TOPS[S.topK].a === 'base' ? 'b' : 'a'))}${T('Top of the base')}`, T('{0}, {1} mm high', T(TOPS[S.topK].n), fx(P.top))]);
   if (S.wm) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
   rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
   $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
@@ -101,10 +102,10 @@ function fixOrder() {
   for (const i of present.sort((a, b) => G.frontCount[b] - G.frontCount[a])) if (!S.order.includes(i)) S.order.push(i);
   if (hasR && !S.order.includes('R')) S.order.unshift('R');      // lowest step by default: the base colour keeps printing, no extra swap
 }
-let tmr = 0;
+let tmr = 0, due = false;
 function rebuild(now) {
-  clearTimeout(tmr);
-  const go = () => { if (!S.grid) return;
+  clearTimeout(tmr); due = true;
+  const go = () => { due = false; if (!S.grid) return;
     try { MODEL = buildModel(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
     catch (e) { console.error(e); status(T('Could not build the model: ') + e.message); } };
   if (now) go(); else tmr = setTimeout(go, 120);
@@ -144,6 +145,14 @@ for (const [id, key] of [['aSlab', 'slab'], ['aFirst', 'first'], ['aNext', 'next
   $(id).onchange = e => { const v = +e.target.value; if (v > 0) { S.adv[key] = v; rebuild(); } };
 $('clear').onchange = e => { S.clear = Math.max(0, Math.min(0.5, +e.target.value || 0)); rebuild(); };
 $('thickScale').onchange = e => { S.thickScale = e.target.checked; rebuild(); };
+/* the ten tops, each drawn in this mini's colours */
+let topSig = '';
+function topUI() {
+  const box = $('topKinds'), k0 = S.topK || 'plain', sig = S.colors.join() + S.baseC + LANG + S.topA + S.topB; if (sig !== topSig) { topSig = sig; box.innerHTML = ''; for (const [k, t] of Object.entries(TOPS)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; S.topK = k; const c = topPic(k, 56, [S.colors[S.baseC], S.colors[topCol('a')], S.colors[topCol('b')]]); S.topK = k0; const n = document.createElement('span'); n.textContent = T(t.n); b.append(c, n); box.append(b); } }
+  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.k === k0)); const t = TOPS[k0], on = k0 !== 'plain'; $('topOpts').hidden = !on; if (!on) return; $('topBRow').hidden = !t.b;
+  swatches($('topASw'), topCol('a'), i => { S.topA = S.colors[i]; rebuild(); }); swatches($('topBSw'), topCol('b'), i => { S.topB = S.colors[i]; rebuild(); }); document.querySelectorAll('#topHSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === (S.topH || 0.4)));
+}
+$('topKinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.topK = b.dataset.k; S.topA = S.topB = null; rebuild(); }; $('topHSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.topH = +b.dataset.h; rebuild(); } };
 $('wmOn').onchange = e => { S.wm = e.target.checked; rebuild(); };
 $('wmSize').oninput = e => { S.wmSize = +e.target.value; $('wmSizeV').textContent = S.wmSize + '%'; rebuild(); };
 $('reliefSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.relief = b.dataset.r; rebuild(true); } };
@@ -241,7 +250,7 @@ function miniMark(fresh) {
   const st = miniState(); if (fresh || !MH.cur) { MH.u = []; MH.r = []; MH.cur = st; } else if (st !== MH.cur) { const now = Date.now(); if (now - MH.t > 700 || !MH.u.length) MH.u.push(MH.cur); MH.t = now; if (MH.u.length > 100) MH.u.shift(); MH.r = []; MH.cur = st; miniRemember(); }
   $('miniUndo').disabled = !MH.u.length; $('miniRedo').disabled = !MH.r.length;
 }
-function miniGo(from, to) { if (!from.length) return; to.push(MH.cur); const st = from.pop(), o = JSON.parse(st); MH.cur = st; MH.t = 0;
+function miniGo(from, to) { if (due) rebuild(true); if (!from.length) return; to.push(MH.cur); const st = from.pop(), o = JSON.parse(st); MH.cur = st; MH.t = 0;
   o.c.forEach((h, i) => { if (S.colors[i] && S.colors[i] !== h) miniColour(i, h); }); miniApply(o.s); if (S.backMode !== 'svg') S.backMode = o.s.mirror ? 'mirror' : 'none';
   S.slab = o.slab; S.baseC = o.b; S.wmC = o.w; S.order = o.o; if (LINKED && SIZES[S.size]) { E.cls = S.size; syncSig = drawSig(); edPanel(); } MODEL = buildModel(); MH.cur = miniState(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
 $('miniUndo').onclick = () => miniGo(MH.u, MH.r); $('miniRedo').onclick = () => miniGo(MH.r, MH.u);

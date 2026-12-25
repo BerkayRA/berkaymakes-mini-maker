@@ -25,6 +25,6 @@
 .f-pad .shside{width:300px}.f-pad .amsrow{grid-template-columns:repeat(3,minmax(0,1fr))}.f-pad .shmain.board{grid-template-columns:repeat(2,minmax(0,1fr))}
 .f-phone .shop{display:block;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .shmain{overflow:visible;padding:12px}.f-phone .shside{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}.f-phone .shmain.board{grid-template-columns:minmax(0,1fr)}.f-phone .bcol{min-height:0}
 .f-phone .amsrow{grid-template-columns:repeat(2,minmax(0,1fr))}.f-phone .pricehero{grid-template-columns:112px minmax(0,1fr);gap:12px;padding:12px}.f-phone .pricepic{height:140px}.f-phone .pricepic img{max-height:116px}.f-phone .bigprice{font-size:38px}.f-phone .spoolgrid{grid-template-columns:minmax(0,1fr)}
-.f-phone .ws-shop .vbar{flex-wrap:wrap}.f-phone .ws-shop .vbar h1{display:none}.f-phone .ws-shop .seg{order:2;width:100%;display:flex}.f-phone .ws-shop .vbar .end{margin-left:auto}
+.f-phone .ws-shop .vbar{flex-wrap:wrap}.f-phone .ws-shop .vbar h1{display:none}.f-phone .ws-shop .seg{order:2;width:100%;display:flex}.f-phone .ws-shop .vbar .seg>button{flex:1 1 auto}.f-phone .ws-shop .vbar .end{margin-left:auto}
 .f-phone .logrow{flex-wrap:wrap}
 @media (max-width:1240px){.pricetab td{font-size:12px;padding-left:6px}.pricetab th{font-size:11px;padding-left:6px}}

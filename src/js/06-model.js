@@ -175,6 +175,7 @@ function buildModel() {
   const band = [{outer:outerC, holes:wmGroups.map(g => g.outer)}];
   for (const g of wmGroups) for (const h of g.holes) band.push({outer:h, holes:wmGroups.filter(o => o !== g && pip(o.outer[0], h)).map(o => o.outer)});
   add('base', S.baseC, extrude(band, 0, BAND));
+  P.top = 0; for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
   // warnings
   if (S.pixel && P.cell < 0.8) warn.push(T('Pixels are {0} mm wide. Single-pixel details under about 0.8 mm may not print cleanly with a 0.4 mm nozzle.', fx(P.cell, 2)));
   { const comp = new Int32Array(G.W * G.H).fill(-1); let parts = 0;

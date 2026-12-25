@@ -57,9 +57,9 @@ function withMini(d, fn) {
 const setSig = d => fnv(new TextEncoder().encode(docSig(d) + JSON.stringify(d.s || null))).toString(36);
 /* size and colours, quickly: {w, h, tab, D, hexes, slab, base, wm} */
 function miniSize(d) {
-  return withMini(d, () => { const P = params(), G = S.grid, u = new Set([S.slab]), b = new Set([S.baseC]); if (S.wm) b.add(S.wmC); for (const c of P.reliefIdx) u.add(c);
+  return withMini(d, () => { const P = params(), G = S.grid, u = new Set([S.slab]), b = new Set([S.baseC]), top = S.topK && S.topK !== 'plain' ? topPlan(P) : null; if (S.wm) b.add(S.wmC); if (top) { if (top.v.some(x => x === 1 || x === 3)) b.add(topCol('a')); if (top.v.some(x => x === 2 || x === 4)) b.add(topCol('b')); } for (const c of P.reliefIdx) u.add(c);
     if (P.backD) for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) u.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
-    const hx = i => S.colors[i]; return {w:P.figW, h:P.figH, tab:P.tabD, D:P.D, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hx), bas:[...b].map(hx), slab:hx(S.slab), base:hx(S.baseC), wm:S.wm ? hx(S.wmC) : null}; });
+    const hx = i => S.colors[i]; return {w:P.figW, h:P.figH, tab:P.tabD, D:P.D, top:top ? S.topH || 0.4 : 0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hx), bas:[...b].map(hx), slab:hx(S.slab), base:hx(S.baseC), wm:S.wm ? hx(S.wmC) : null}; });
 }
 /* grams per colour and where each colour sits in height, from the real model: {fig, base: {g: Map hex -> grams, z: [[hex, from, to]]}} */
 function miniMass(d) {

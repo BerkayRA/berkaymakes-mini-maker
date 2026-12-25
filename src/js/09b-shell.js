@@ -1,0 +1,179 @@
+/* ================= the app frame: views, layouts, dialogs, search, settings ================= */
+const root = document.documentElement;
+const form = () => root.classList.contains('f-phone') ? 'phone' : root.classList.contains('f-pad') ? 'pad' : 'desk';
+const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches, HASTOUCH = matchMedia('(any-pointer: coarse)').matches;
+let lastPT = FINE ? 'mouse' : 'touch'; addEventListener('pointerdown', e => { lastPT = e.pointerType || lastPT; }, true);
+const vib = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+/* ---- toasts and questions ---- */
+function toast(t, o = {}) {
+  const el = document.createElement('div'); el.className = 'toast'; const s = document.createElement('span'); s.textContent = t; el.append(s);
+  const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); };
+  if (o.action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.label; b.onclick = () => { kill(); o.action(); }; el.append(b); }
+  if (o.sticky) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', T('Close')); x.onclick = kill; el.append(x); }
+  if (o.id) { const old = $('toasts').querySelector(`[data-id="${o.id}"]`); if (old) old.remove(); el.dataset.id = o.id; }
+  $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  if (!o.sticky) setTimeout(kill, o.action ? 6000 : 2200); return kill;
+}
+/* ask({title, text, ok, cancel, danger, field, value, body}) resolves to true/false, or the typed text when there is a field */
+function ask(o) {
+  return new Promise(res => { const box = $('askBox'); box.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = o.title; box.append(h);
+    if (o.text) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = o.text; box.append(p); }
+    let inp = null; if (o.field !== undefined) { inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = o.field; inp.value = o.value || ''; inp.setAttribute('aria-label', o.field); inp.maxLength = 60; box.append(inp); }
+    if (o.body) box.append(o.body);
+    const r = document.createElement('div'); r.className = 'row act';
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = o.cancel || T('Cancel'); const yes = document.createElement('button'); yes.type = 'button'; yes.className = o.danger ? 'primary danger-b' : 'primary'; yes.textContent = o.ok || T('OK');
+    if (!o.only) r.append(no); r.append(yes); box.append(r);
+    const done = v => { $('ask').hidden = true; removeEventListener('keydown', key, true); box.innerHTML = ''; res(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); done(inp ? null : false); } else if (e.key === 'Enter' && (inp ? document.activeElement === inp : e.target === yes)) { e.preventDefault(); e.stopImmediatePropagation(); done(inp ? inp.value.trim() : true); } };
+    no.onclick = () => done(inp ? null : false); yes.onclick = () => done(inp ? inp.value.trim() : true); $('ask').onclick = e => { if (e.target === $('ask')) done(inp ? null : false); };
+    addEventListener('keydown', key, true); $('ask').hidden = false; setTimeout(() => { (inp || yes).focus(); if (inp) inp.select(); }, 30); });
+}
+
+/* ---- moving a control to another place and back (one set of controls serves every layout) ---- */
+const HOMES = new Map();
+function moveTo(el, to, before) { if (!el) return; if (!HOMES.has(el)) { const m = document.createComment(''); el.before(m); HOMES.set(el, {m, only:el.classList.contains('deskonly')}); } el.classList.remove('deskonly'); if (before) to.insertBefore(el, before); else to.append(el); }
+function moveHome(el) { const h = el && HOMES.get(el); if (!h) return; h.m.after(el); el.classList.toggle('deskonly', h.only); }
+
+/* ---- views ---- */
+const VIEWS = {home:'viewHome', draw:'tabEditor', mini:'tabMini', gallery:'viewGallery', settings:'viewSettings'};
+const onShow = {}, onHide = {};
+let VIEW = null;
+function go(v, quiet) {
+  if (!VIEWS[v]) v = 'home'; hideTip(); closeSheet(true); const was = VIEW;
+  if (was === v) { if (onShow[v]) onShow[v](false); return; }
+  if (was && onHide[was]) onHide[was]();
+  VIEW = v; for (const [k, id] of Object.entries(VIEWS)) { const el = $(id); if (el) el.hidden = k !== v; }
+  document.querySelectorAll('#rail [data-go], #tabbar [data-go]').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const inBar = document.querySelector(`#tabbar [data-go="${v}"]`); if (inBar) $('tabMore').removeAttribute('aria-current'); else $('tabMore').setAttribute('aria-current', 'page');
+  lsSet('forge-view', v); if (!quiet) { try { history.replaceState(null, '', '#' + v); } catch (e) {} }
+  document.title = (v === 'home' ? '' : T({draw:'Draw', mini:'Mini Maker', gallery:'Gallery', settings:'Settings'}[v] || VIEW_NAMES[v] || v) + ' · ') + 'BerkayMakes Forge';
+  placeView(); if (onShow[v]) onShow[v](true); fitBars();
+}
+const VIEW_NAMES = {};
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || e.metaKey || e.ctrlKey) return; e.preventDefault(); go(b.dataset.go); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) go(h, true); else if (h === 'editor') go('draw', true); else openHash(h); });
+/* the 3D preview lives in the Mini Maker, and moves next to the drawing while you draw */
+function placeView() {
+  const v = $('view'), live = VIEW === 'draw' && (form() !== 'phone' || SHEET.kind === 'draw') && $('pLive').open, to = live ? $('liveBox') : $('stageHome');
+  if (v.parentElement !== to) to.append(v); v.classList.toggle('small', live);
+  if (live) syncMini(); requestAnimationFrame(() => { try { draw3(); } catch (e) {} });
+}
+$('pLive').addEventListener('toggle', () => placeView());
+
+/* ---- layouts: computer, iPad upright, phone ---- */
+const phoneMoves = [];                              // [element, target, before] pairs filled in by each view
+let FORM = null;
+function applyForm(first) {
+  const f = window.__form(), one = innerWidth < 1400;
+  root.classList.toggle('one-dock', one && f === 'f-desk');
+  if (f === FORM) { sizeStage(); fitBars(); return; }
+  root.classList.remove('f-desk', 'f-pad', 'f-phone'); root.classList.add(f); const phone = f === 'f-phone', was = FORM === 'f-phone'; FORM = f;
+  if (phone !== was || first) { if (phone) for (const [el, to] of phoneMoves) moveTo($(el), $(to)); else for (const [el] of phoneMoves) moveHome($(el)); }
+  if (!phone) closeSheet(true); if (VIEW) placeView(); sizeStage();
+  document.dispatchEvent(new Event('forge-form')); fitBars(); requestAnimationFrame(() => { try { edFit(); edDraw(); draw2(); draw3(); } catch (e) {} });
+}
+/* a top bar that runs out of room drops the words of its side buttons and keeps the icons */
+function fitBars() { for (const b of document.querySelectorAll('.ws:not([hidden]) > .vbar')) { b.classList.remove('tight', 'tighter'); const over = () => b.scrollWidth > b.clientWidth + 1; if (over()) b.classList.add('tight'); if (over()) b.classList.add('tighter'); } }
+let mvh = +(lsGet('lmm-m-vh') || 0.42);
+function sizeStage() { root.style.setProperty('--mvh', Math.round(Math.max(0.24, Math.min(0.7, mvh)) * Math.max(innerHeight, 480)) + 'px'); }
+addEventListener('resize', () => applyForm());
+
+/* ---- bottom sheet (phones) ---- */
+const SHEET = {kind:null, y:1, node:null};
+const fullH = () => Math.max(220, innerHeight - $('tabbar').offsetHeight - 14);
+function placeSheet(y) { const s = $('sheet'); SHEET.y = y; if (y >= 1) { s.style.transform = 'translateY(105%)'; return; } s.style.height = Math.round(fullH() * (1 - y)) + 'px'; s.style.transform = 'none'; }
+function openSheet(kind, title, node, full) {
+  const s = $('sheet'), veil = $('sheetVeil'), was = !!SHEET.kind; SHEET.kind = kind; $('sheetTitle').textContent = title; const body = $('sheetBody');
+  if (SHEET.node && SHEET.node !== node) SHEET.node.remove(); SHEET.node = node || null; if (node) body.append(node);
+  body.scrollTop = 0; s.classList.add('open'); s.setAttribute('aria-hidden', 'false'); veil.hidden = false;
+  if (!was) { s.style.height = Math.round(fullH() * (full ? 1 : 0.62)) + 'px'; }
+  requestAnimationFrame(() => { veil.classList.add('on'); placeSheet(full ? 0 : 0.38); }); hideTip(); placeView();
+}
+function closeSheet(now) {
+  if (!SHEET.kind) return; SHEET.kind = null; const s = $('sheet'), veil = $('sheetVeil'); placeSheet(1); veil.classList.remove('on'); s.setAttribute('aria-hidden', 'true');
+  const done = () => { if (!SHEET.kind) { s.classList.remove('open'); veil.hidden = true; } }; if (now) done(); else setTimeout(done, 260); if (VIEW) placeView();
+}
+$('sheetVeil').onclick = () => closeSheet(); $('sheetClose').onclick = () => closeSheet();
+{ const h = $('sheetHandle'), s = $('sheet'); let d = null;
+  h.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; try { h.setPointerCapture(e.pointerId); } catch (er) {} d = {y:e.clientY, y0:SHEET.y, h:fullH(), last:e.clientY, lt:performance.now(), v:0}; s.classList.add('drag'); });
+  h.addEventListener('pointermove', e => { if (!d) return; const now = performance.now(); d.v = (e.clientY - d.last) / Math.max(1, now - d.lt); d.last = e.clientY; d.lt = now; placeSheet(Math.max(0, Math.min(0.92, d.y0 + (e.clientY - d.y) / d.h))); });
+  const up = () => { if (!d) return; s.classList.remove('drag'); const v = d.v, y = SHEET.y; d = null; if (v > 0.6 || y > 0.72) closeSheet(); else placeSheet(v < -0.6 || y < 0.2 ? 0 : 0.38); };
+  h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  const b = $('sheetBody'); let t = null;           // swiping down on content that is scrolled to the top closes it too
+  b.addEventListener('touchstart', e => { t = b.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('canvas,input[type=range]') ? {y:e.touches[0].clientY, x:e.touches[0].clientX} : null; }, {passive:true});
+  b.addEventListener('touchend', e => { if (!t) return; const q = e.changedTouches[0]; if (q.clientY - t.y > 90 && Math.abs(q.clientX - t.x) < 60 && b.scrollTop <= 0) closeSheet(); t = null; }, {passive:true}); }
+$('tabMore').onclick = () => { const w = document.createElement('div'); w.className = 'moremenu';
+  for (const t of TOOLS.filter(t => !['home', 'draw', 'mini', 'gallery'].includes(t.go)).concat([{go:'settings', icon:'settings', n:'Settings', d:'Language, theme, offline copy, passwords and backup'}])) {
+    const a = document.createElement('a'); if (t.href) a.href = t.href; else { a.href = '#' + t.go; a.dataset.go = t.go; } a.innerHTML = ic(t.icon) + `<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`; w.append(a); }
+  openSheet('more', T('More'), w); };
+
+/* ---- the tools, shown on Home, in the phone menu and in search ---- */
+const TOOLS = [
+  {go:'draw', icon:'draw', n:'Pixel Editor', d:'Draw the front and the back, with the 3D mini beside you'},
+  {go:'mini', icon:'mini', n:'Mini Maker', d:'Size, layers, colours, base and print files'},
+  {go:'gallery', icon:'gallery', n:'Gallery', d:'Your minis and the BerkayMakes collections'},
+  {go:'box', href:'box/', icon:'box', n:'Box Maker', d:'Carry boxes with slots for minis and bases'}];
+
+/* ---- search everything (Ctrl or Cmd + K) ---- */
+const ACTIONS = [];                                  // {n, k, g, icon, run, when}
+const act$ = (g, n, icon, run, k, when) => ACTIONS.push({g, n, icon, run, k, when});
+let cmdSel = 0, cmdItems = [];
+function cmdOpen() { hideTip(); $('cmd').hidden = false; $('cmdQ').value = ''; $('cmdQ').focus(); cmdList(); }
+function cmdClose() { $('cmd').hidden = true; }
+function cmdList() {
+  const words = $('cmdQ').value.toLowerCase().split(/\s+/).filter(Boolean), hit = s => words.every(w => s.toLowerCase().includes(w));
+  const out = [];
+  for (const t of TOOLS) if (hit(T(t.n) + ' ' + t.n + ' ' + T(t.d))) out.push({g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? (location.href = t.href) : go(t.go)});
+  for (const a of ACTIONS) if ((!a.when || a.when()) && hit(T(a.n) + ' ' + a.n)) out.push({g:T(a.g), n:T(a.n), icon:a.icon, k:a.k, run:a.run});
+  if (words.length) { let n = 0; for (const d of docsSorted()) if (n < 8 && hit(d.name)) { n++; out.push({g:T('My minis'), n:d.name, pic:d, run:() => docOpen(d)}); }
+    if (GAL.data) { n = 0; for (const it of galSearch(words)) { if (n++ >= 14) break; out.push({g:T('Gallery'), n:it.name, d:[galSetLabel(it.set), it.m && it.m.g].filter(Boolean).join(' · '), gal:it, run:() => { go('gallery'); galPick(it); }}); } } }
+  cmdItems = out; cmdSel = 0; let g = null; const box = $('cmdList'); box.innerHTML = '';
+  out.forEach((o, i) => { if (o.g !== g) { g = o.g; const h = document.createElement('div'); h.className = 'cg'; h.textContent = g; box.append(h); }
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.dataset.i = i; b.className = i ? '' : 'sel';
+    b.innerHTML = (o.icon ? ic(o.icon) : '') + `<span>${esc(o.n)}${o.d ? `<small>${esc(o.d)}</small>` : ''}</span>` + (o.k ? `<span class="k">${o.k.map(k => `<kbd>${esc(kname(k))}</kbd>`).join('')}</span>` : '');
+    if (o.pic) b.prepend(docPic(o.pic, 'f')); if (o.gal && o.gal.kind === 'set') b.prepend(galFront(o.gal)); box.append(b); });
+  if (!out.length) box.innerHTML = `<p class="empty">${esc(T('Nothing found.'))}</p>`;
+}
+$('cmdQ').addEventListener('input', cmdList);
+$('cmdQ').addEventListener('keydown', e => { const d = {ArrowDown:1, ArrowUp:-1}[e.key];
+  if (d) { e.preventDefault(); cmdSel = (cmdSel + d + cmdItems.length) % Math.max(1, cmdItems.length); $('cmdList').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('sel', i === cmdSel); if (i === cmdSel) b.scrollIntoView({block:'nearest'}); }); }
+  else if (e.key === 'Enter' && cmdItems[cmdSel]) { e.preventDefault(); const o = cmdItems[cmdSel]; cmdClose(); o.run(); } });
+$('cmdList').onclick = e => { const b = e.target.closest('button'); if (b) { const o = cmdItems[+b.dataset.i]; cmdClose(); o.run(); } };
+$('cmd').onclick = e => { if (e.target === $('cmd')) cmdClose(); };
+$('railFind').onclick = cmdOpen;
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('cmd').hidden ? cmdOpen() : cmdClose(); return; }
+  if (e.key === 'Escape') for (const id of ['cmd', 'edHelp', 'sculpt']) if (!$(id).hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (id === 'sculpt') scClose(); else $(id).hidden = true; return; }
+  if (e.target.closest && e.target.closest('input,select,textarea') || !$('lock').hidden || !$('ask').hidden || !$('cmd').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); docKeep(); return; }
+  if (e.altKey && /^[1-9]$/.test(e.key)) { const t = TOOLS[+e.key - 1]; if (t) { e.preventDefault(); t.href ? (location.href = t.href) : go(t.go); } }
+}, true);
+
+/* ---- help: every shortcut, and the touch gestures ---- */
+const KEYS = [
+  ['Everywhere', [[['Ctrl', 'K'], 'Search tools, actions and minis'], [['Ctrl', 'S'], 'Keep this mini in My minis'], [['Alt', '1'], 'Switch tools (Alt + 1 to 9)'], [['?'], 'This list']]],
+  ['Drawing', [[['B'], ['E'], ['G'], ['C'], ['I'], 'Pencil · eraser · fill · swap a colour · pick colour'], [['L'], ['U'], ['O'], 'Line · rectangle · ellipse (hold Shift for square/circle)'], [['F'], 'Outline or filled shapes'], [['M'], ['V'], 'Select · move (arrow keys nudge)'],
+    [['1'], ['8'], 'Choose a colour slot (R for raised outline)'], [['['], [']'], 'Smaller · bigger brush'], [['S'], ['H'], ['Shift', 'H'], 'Symmetry · mirror left–right · top–bottom'], [['P'], 'Switch front · back'],
+    [['Ctrl', 'Z'], ['Ctrl', 'Shift', 'Z'], 'Undo · redo'], [['Ctrl', 'C'], ['X'], ['V'], ['A'], 'Copy · cut · paste · select all'], [['Del'], ['Esc'], ['Enter'], 'Delete selection · deselect · drop pasted pixels'], [['+'], ['−'], ['0'], ['#'], 'Zoom in · out · fit · grid lines'], [['Space'], 'Hold and drag to pan (also middle mouse or two fingers)']]]];
+const GESTURES = [['One finger', 'Draw with the current tool. A magnifier above your finger shows the pixels underneath.'], ['Two fingers', 'Drag to pan, pinch to zoom'], ['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Long-press the canvas', 'Pick the colour under your finger (pencil, eraser and shapes)'], ['Long-press a tool', 'Shows what it does']];
+const keysHTML = () => KEYS.map(([h, l]) => `<h3>${esc(T(h))}</h3><dl class="keys">` + l.map(r => `<dt>${r.slice(0, -1).map(c => c.map(k => `<kbd>${esc(kname(k))}</kbd>`).join('')).join(' ')}</dt><dd>${esc(T(r[r.length - 1]))}</dd>`).join('') + '</dl>').join('');
+const gestHTML = head => (head ? `<h3>${esc(T('Gestures'))}</h3>` : '') + '<dl class="keys gest">' + GESTURES.map(([a, b]) => `<dt><b>${esc(T(a))}</b></dt><dd>${esc(T(b))}</dd>`).join('') + '</dl>';
+function toggleHelp() { const h = $('edHelp'); if (!h.hidden) { h.hidden = true; return; }
+  $('helpBody').innerHTML = `<div class="row nowrap"><h2 class="grow">${esc(T(FINE ? 'Shortcuts' : 'Gestures'))}</h2><button type="button" class="ghost icon" data-close aria-label="${esc(T('Close'))}">${ic('x')}</button></div>` + (FINE ? keysHTML() + (HASTOUCH ? gestHTML(true) : '') : gestHTML()); h.hidden = false; }
+$('edHelp').addEventListener('click', e => { if (e.target === $('edHelp') || e.target.closest('[data-close]')) $('edHelp').hidden = true; });
+
+/* ---- drop files anywhere; paste a picture ---- */
+{ let depth = 0; const has = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  addEventListener('dragenter', e => { if (has(e)) { depth++; $('dropVeil').hidden = false; } }); addEventListener('dragleave', e => { if (has(e) && --depth <= 0) { depth = 0; $('dropVeil').hidden = true; } });
+  addEventListener('dragover', e => { if (has(e)) e.preventDefault(); });
+  addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); depth = 0; $('dropVeil').hidden = true; openFiles([...e.dataTransfer.files]); });
+  addEventListener('paste', e => { if (e.target.closest && e.target.closest('input,textarea')) return; const f = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type)); if (f.length) { e.preventDefault(); openFiles(f); } }); }
+const isPic = f => isSVG(f) || /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name);
+async function openFiles(list) {
+  const proj = list.find(f => /\.(forge|json)$/i.test(f.name)); if (proj) return fileImport(proj);
+  const pics = list.filter(isPic); if (!pics.length) { toast(T('Drop an SVG or PNG file.')); return; }
+  if (VIEW === 'draw') { docStash(); if (pics.length > 1) await openPairInEditor(pics); else await openInEditor(pics[0]); E.docId = null; docState(); }
+  else { docStash(); await loadPair(pics); go('mini'); }
+}

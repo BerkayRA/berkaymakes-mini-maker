@@ -1,0 +1,137 @@
+<section class="ws ws-mini" id="tabMini" data-view="mini" aria-label="Mini maker" hidden>
+  <header class="vbar">
+    <h1 class="deskonly">Mini Maker</h1>
+    <label class="docname"><span class="vh">Name</span><input type="text" id="projName" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Name your mini" title="Used for every file you download"></label>
+    <span class="sep deskonly"></span>
+    <button type="button" class="ghost icon" id="miniUndo" data-tip="miniUndo" aria-label="Undo">{{i:undo}}</button>
+    <button type="button" class="ghost icon" id="miniRedo" data-tip="miniRedo" aria-label="Redo">{{i:redo}}</button>
+    <div class="end">
+      <label class="btn deskonly" data-tip="upFront">{{i:folder}}<span>Open artwork</span><input type="file" id="upFront" multiple accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/jpeg,image/webp,image/gif"></label>
+      <label class="btn deskonly touchonly" id="upPhotoBtn" aria-label="From Photos">{{i:photo}}<span>Photos</span><input type="file" id="upFrontPh" multiple accept="image/*"></label>
+      <button type="button" class="deskonly" id="shareImg" data-tip="shareImg">{{i:share}}<span>Picture</span></button>
+      <button type="button" class="deskonly" id="toPlate" data-tip="toPlate" hidden>{{i:plates}}<span>Add to plate</span></button>
+      <button type="button" class="primary" id="dl" data-tip="dl">{{i:down}}<span class="dlt">Print files</span></button>
+    </div>
+  </header>
+  <div class="mini">
+    <div class="stagecol">
+      <div class="stagehome" id="stageHome">
+        <div class="view" id="view">
+          <canvas id="c3d" aria-label="3D preview of the miniature"></canvas>
+          <div class="tools seg" id="viewBtns">
+            <button type="button" data-v="stand" aria-pressed="true">Standing</button>
+            <button type="button" data-v="back" aria-pressed="false">Back</button>
+            <button type="button" data-v="print" aria-pressed="false">Print plate</button>
+          </div>
+          <div class="vtools">
+            <button type="button" class="icon" id="spin" aria-pressed="false" aria-label="Turntable" data-tip="spin">{{i:rot}}</button>
+            <button type="button" class="icon" id="viewReset" aria-label="Reset the view" data-tip="viewReset">{{i:fit}}</button>
+          </div>
+          <div class="hint" id="viewHint"></div>
+          <div class="msg" id="viewMsg" hidden></div>
+        </div>
+      </div>
+      <div class="grab phoneonly" id="mGrab" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the preview"><i></i></div>
+      <div class="factbar scroll" id="factBar"></div>
+      <div class="lineup deskonly" id="lineup"><span id="gridProbe" style="color:var(--stage-line)" hidden></span><canvas id="c2d" aria-label="To-scale comparison with the reference figure on a 1-inch grid"></canvas></div>
+      <div class="chips phoneonly" id="mChips" role="tablist" aria-label="Settings"></div>
+    </div>
+    <aside class="docks" id="miniDocks" aria-label="Settings">
+      <div class="dock" id="miniDockA">
+        <details class="pnl card" id="cFigure" data-short="Figure" open>
+          <summary><h2>Figure</h2></summary>
+          <div class="in">
+            <div class="artrow"><button type="button" class="artbtn" id="toEditor" data-tip="toEditor"><canvas id="artThumb" width="10" height="10" aria-hidden="true"></canvas><span class="stack tight"><b>Edit in the pixel editor</b><span class="fn mono" id="frontName"></span></span></button></div>
+            <div class="row phoneonly" id="upRow"></div>
+            <div class="two"><button type="button" id="useDefault">Default cultist</button><button type="button" id="fromGal">{{i:gallery}}<span>Gallery</span></button></div>
+            <p class="note deskonly">Drop an SVG or a pixel-art picture anywhere. Two files together load the front and the back.</p>
+            <div id="imgBox" class="boxed stack tight" hidden>
+              <div class="note" id="imgInfo"></div>
+              <div class="two">
+                <label class="fld">Pixel size in the picture (px)<input type="number" id="imgP" min="1" max="400" step="0.01"></label>
+                <label class="fld">Colours, including black<input type="number" id="imgK" min="2" max="8" step="1"></label>
+              </div>
+              <label class="chk"><input type="checkbox" id="imgBg"><span>Remove the plain background around the figure</span></label>
+              <label class="chk"><input type="checkbox" id="imgBlack"><span>Snap the darkest colour to pure black</span></label>
+              <label class="chk"><input type="checkbox" id="imgMain"><span>Keep only the main connected shape</span></label>
+              <div class="row"><button type="button" id="imgAuto">Detect grid again</button><button type="button" id="imgSave">Save as SVG</button></div>
+            </div>
+            <label class="chk" id="pixelRow"><input type="checkbox" id="pixelMode"><span>Pixel art: one SVG pixel = one block</span></label>
+            <div><div class="lab">Back side (lies on the print bed, stays flat)</div>
+              <div class="seg wide" id="backSeg"><button type="button" data-b="none">Plain</button><button type="button" data-b="mirror">Mirrored</button><button type="button" data-b="svg">Own back</button></div></div>
+            <div class="row" id="backFile">
+              <label class="btn">{{i:folder}}<span>Open back</span><input type="file" id="upBack" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/jpeg,image/webp,image/gif"></label>
+              <label class="btn touchonly" aria-label="Back from Photos">{{i:photo}}<input type="file" id="upBackPh" accept="image/*"></label>
+              <span class="fn mono grow" id="backName"></span>
+            </div>
+            <div class="boxed" id="backFit" hidden>
+              <div class="lab">Back fit <span class="small">as seen from behind</span></div>
+              <div class="fitrow">
+                <canvas id="fitCv" width="200" height="200" aria-label="Back artwork with mismatched cells highlighted"></canvas>
+                <div class="fitside">
+                  <p class="fitsum" id="fitSum"></p>
+                  <ul class="fitleg"><li><i class="lg-ok"></i><span>Matches the front outline</span></li><li><i class="lg-miss"></i><span>No back colour: prints in the base colour</span></li><li><i class="lg-extra"></i><span>Outside the front outline: left out</span></li></ul>
+                  <p class="note" id="fitNote"></p>
+                  <button type="button" id="fitEdit">Fix in the pixel editor</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="pnl card" id="cSize" data-short="Size" open>
+          <summary><h2>Size</h2></summary>
+          <div class="in">
+            <div class="sizes" id="sizes"></div>
+            <div id="lineupPhone" class="phoneonly"></div>
+            <div><div class="lab">Figure height at Medium, in mm (the reference cultist is 32 mm)</div>
+              <div class="row nowrap"><input type="range" id="hRange" min="10" max="64" step="0.5" aria-label="Figure height at Medium in mm"><input type="number" id="hNum" min="5" max="120" step="0.5" aria-label="Figure height at Medium in mm" style="width:78px;flex:none"><button type="button" id="matchRef" style="flex:none">32</button></div></div>
+            <label class="chk"><input type="checkbox" id="thickScale"><span>Scale thickness up with size (sturdier Large and bigger minis)</span></label>
+            <details class="sub"><summary>Custom base and scale</summary>
+              <div class="two" style="margin-top:6px"><label class="fld">Base diameter (mm)<input type="number" id="baseD" min="10" max="200" step="1"></label><label class="fld">Figure scale vs Medium (×)<input type="number" id="factor" min="0.2" max="8" step="0.05"></label></div>
+            </details>
+          </div>
+        </details>
+        <details class="pnl card" id="cBase" data-short="Base" open>
+          <summary><h2>Base</h2></summary>
+          <div class="in">
+            <div><div class="lab">Base colour</div><div class="sw" id="baseSw"></div></div>
+            <label class="chk"><input type="checkbox" id="wmOn"><span>BerkayMakes wordmark inlaid flat in the base bottom</span></label>
+            <div id="wmBox" class="stack tight"><div><div class="lab">Wordmark colour</div><div class="sw" id="wmSw"></div></div>
+              <div><div class="lab">Wordmark width, % of base diameter</div><div class="row nowrap"><input type="range" id="wmSize" min="40" max="80" step="1" aria-label="Wordmark width"><span class="mono" id="wmSizeV" style="flex:none;width:42px;text-align:right"></span></div></div></div>
+            <details class="sub"><summary>Fit</summary><label class="fld" style="margin-top:6px">Slot clearance per side (mm)<input type="number" id="clear" min="0" max="0.5" step="0.05"></label></details>
+          </div>
+        </details>
+      </div>
+      <div class="dock" id="miniDockB">
+        <details class="pnl card" id="cColours" data-short="Colours" open>
+          <summary><h2>Colours and layers</h2></summary>
+          <div class="in">
+            <div><div class="lab" id="palLab">Pick a new colour to recolour a region; arrows set the stacking order</div><div class="pal" id="pal"></div></div>
+            <div><div class="lab">Base layer colour (outline and back slab)</div><div class="sw" id="slabSw"></div></div>
+            <div><div class="lab">Relief</div><div class="seg wide" id="reliefSeg"><button type="button" data-r="single">Single height</button><button type="button" data-r="stepped">Stepped heights</button></div></div>
+            <div><div class="lab">Small coloured details, sunk into the base layer (mm)</div>
+              <div class="seg wide" id="sinkSeg"><button type="button" data-k="0">On top</button><button type="button" data-k="1">−0.2</button><button type="button" data-k="2">−0.4</button><button type="button" data-k="3">−0.6</button></div>
+              <label class="row nowrap" id="sinkMaxRow" style="margin-top:7px"><span class="note">Sink areas of up to</span><input type="number" id="sinkMax" min="1" max="99" step="1" style="width:66px"><span class="note">pixels</span></label></div>
+            <details class="sub"><summary>Clean colour edges</summary><div class="stack tight" style="margin-top:4px">
+              <label class="chk"><input type="checkbox" id="blackKeep"><span>Keep colours full size along black, pull back only where two colours touch</span></label>
+              <label class="chk"><input type="checkbox" id="recessOn"><span>Recess small details inside another colour by one layer</span></label>
+              <div class="two"><label class="fld">Back from the outline (mm)<input type="number" id="edgeIn" min="0" max="0.2" step="0.01"></label><label class="fld">Gap between colours, per side (mm)<input type="number" id="colGap" min="0" max="0.25" step="0.01"></label>
+                <label class="fld">Around sunk details (mm)<input type="number" id="sinkClear" min="0" max="0.25" step="0.01"></label><label class="fld">Nozzle (mm)<input type="number" id="nozzle" min="0.2" max="0.8" step="0.1"></label></div></div></details>
+            <details class="sub"><summary>Layer thicknesses (at Medium)</summary>
+              <div class="two" style="margin-top:6px"><label class="fld">Base slab (mm)<input type="number" id="aSlab" min="1" max="6" step="0.2"></label><label class="fld">Single relief (mm)<input type="number" id="aSingle" min="0.2" max="3" step="0.2"></label><label class="fld">First step (mm)<input type="number" id="aFirst" min="0.2" max="3" step="0.2"></label><label class="fld">Next steps (mm)<input type="number" id="aNext" min="0.2" max="3" step="0.2"></label><label class="fld">Back inlay depth (mm)<input type="number" id="aBack" min="0.2" max="1.2" step="0.2"></label></div></details>
+          </div>
+        </details>
+        <details class="pnl card" id="cCheck" data-short="Print" open>
+          <summary><h2>Print check</h2></summary>
+          <div class="in">
+            <ul class="warn" id="warns"></ul>
+            <table class="facts" id="stats"></table>
+            <label class="chk"><input type="checkbox" id="x2dOn"><span>Add a ready-to-print Bambu Studio project for the X2D</span></label>
+            <div class="row phoneonly" id="dlRow"></div>
+            <div class="note" id="status" role="status"></div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+</section>

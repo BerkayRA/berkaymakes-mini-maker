@@ -1,0 +1,136 @@
+/* ---- hover tooltips: name, shortcut, what it does (translated when shown) ---- */
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const TIPS = {
+  themeAuto:['Auto', [], 'Follows the light or dark setting of your device.'],
+  pencil:['Pencil', [['B']], 'Paints pixels in the current colour. Right-click erases.'],
+  eraser:['Eraser', [['E']], 'Clears pixels. On the back it paints the base colour instead.'],
+  fill:['Colour fill', [['G']], 'Fills a connected area of one colour with the current colour.'],
+  swap:['Swap a colour', [['C']], 'Click a colour in the drawing: every pixel of it on this side turns into the current colour.'],
+  centre:['Stand it in the middle', [], 'Moves the drawing to the bottom centre of the canvas.'],
+  picker:['Pick colour', [['I']], 'Click a pixel to draw with its colour.'],
+  line:['Line', [['L']], 'Drag to draw a straight line.'],
+  rect:['Rectangle', [['U']], 'Drag to draw a box, outlined or filled. Hold Shift for a square.'],
+  ellipse:['Ellipse', [['O']], 'Drag to draw an oval, outlined or filled. Hold Shift for a circle.'],
+  select:['Select', [['M']], 'Drag a box around pixels to copy, cut, mirror or move them. Drag inside the box to move it.'],
+  move:['Move', [['V']], 'Drag the selection, or the whole drawing if nothing is selected. Arrow keys nudge it by one pixel.'],
+  copy:['Copy', [['Ctrl', 'C']], 'Copies the selected pixels.'],
+  cut:['Cut', [['Ctrl', 'X']], 'Copies the selected pixels and clears them.'],
+  paste:['Paste', [['Ctrl', 'V']], 'Drops the copied pixels in as a floating piece. Drag it into place, then press Enter.'],
+  delete:['Delete selection', [['Del']], 'Clears the selected pixels.'],
+  flipH:['Mirror left–right', [['H']], 'Flips the selection horizontally.'],
+  flipV:['Mirror top–bottom', [['Shift', 'H']], 'Flips the selection vertically.'],
+  sym:['Symmetry drawing', [['S']], 'Everything you draw is copied to the other side of the centre line.'],
+  undo:['Undo', [['Ctrl', 'Z']], 'Steps back one change.'],
+  redo:['Redo', [['Ctrl', 'Shift', 'Z'], ['Ctrl', 'Y']], 'Brings back the change you undid.'],
+  zoomOut:['Zoom out', [['−']], 'You can also pinch on a touchpad or use the mouse wheel over the canvas.'],
+  zoomIn:['Zoom in', [['+']], 'You can also pinch on a touchpad or use the mouse wheel over the canvas.'],
+  zoom:['Zoom level', [], 'Screen pixels per drawing pixel.'],
+  fit:['Fit to view', [['0']], 'Zooms and centres so the whole canvas is visible.'],
+  grid:['Grid lines', [['#']], 'Shows or hides the lines between pixels.'],
+  help:['Keyboard shortcuts', [['?']], 'Lists every shortcut.'],
+  outlineShape:['Outlined shapes', [['F']], 'Rectangles and ellipses are drawn as an outline.'],
+  filledShape:['Filled shapes', [['F']], 'Rectangles and ellipses are drawn solid.'],
+  front:['Front', [['P']], 'Paint the front of the mini.'],
+  back:['Back', [['P']], 'Paint the back, seen from behind. Its outline follows the front.'],
+  edAddCol:['Add colour', [], 'Adds a colour slot, up to 8. The mini style uses at most 4, or 5 with Fifth colour on.'],
+  edOpen:['Open a file', [], 'Opens an SVG or picture into the side that is showing. Pick two files to open the front and back together: the one with "back" in its name becomes the back, or else the second one. A back is lined up with the front\'s outline, and any cells it does not cover are marked to paint.'],
+  edName:['Name', [], 'Names this drawing. Saved SVG and PNG files use it, and it carries over to the Mini Maker.'],
+  edShare:['Share', [], 'Shares a picture of the drawing (front and back side by side, if the back has colour) to WhatsApp, Messages and other apps. Where sharing is not available it saves the picture instead.'],
+  edClearMarks:['Clear marks', [], 'Removes the highlights from cells the Back fit check marked, keeping their base colour.'],
+  edOutline:['Auto-outline', [], 'Wraps the drawing in the base-layer colour so it prints as the bottom layer.'],
+  edGround:['Add ground line', [], 'Adds a flat row under the feet, or trims an existing one, so the figure stands on its tab and the line fits on the base.'],
+  edResize:['Resize canvas', [], 'Applies the width and height above, keeping the drawing where you chose.'],
+  edRecommend:['Use recommended size', [], 'Sizes the canvas for the chosen mini size.'],
+  edNew:['New drawing', [], 'Starts with an empty canvas. If the current drawing has changes, it is put away in My minis first.'],
+  edBackFront:['Start from the mirrored front', [], 'Copies the front\'s colours onto the back as a starting point.'],
+  edBackReset:['Reset to base colour', [], 'Paints the whole back in the base colour.'],
+  edSavePal:['Save current colours', [], 'Saves these colours as a palette in this browser.'],
+  edToMini:['Make the mini', [['Alt', '2']], 'Opens this drawing in the Mini Maker, where you choose the size, layers and base.'],
+  edGalAdd:['Keep in My minis', [['Ctrl', 'S']], 'Keeps this mini with its print settings on this device. Press it again after changes to update it.'],
+  edQR:['Link and QR code', [], 'Puts the whole drawing into a link and a QR code, so another phone, iPad or computer can open it.'],
+  find:['Find anything', [['Ctrl', 'K']], 'Searches tools, actions, your minis and the Gallery.'],
+  spin:['Turntable', [], 'Turns the mini slowly. Drag it to stop.'],
+  viewReset:['Reset the view', [], 'Back to the first angle and zoom. Double-clicking the mini does the same.'],
+  miniUndo:['Undo', [['Ctrl', 'Z']], 'Steps back one change to the print settings or colours.'],
+  miniRedo:['Redo', [['Ctrl', 'Shift', 'Z']], 'Brings back the change you undid.'],
+  upFront:['Open artwork', [], 'Opens an SVG or a pixel-art picture. Pick two files to load the front and the back together.'],
+  shareImg:['Share a picture', [], 'A square picture of the 3D mini for Instagram, WhatsApp or your photos.'],
+  toPlate:['Add to plate', [], 'Puts this mini on the plate planner, next to the others you want to print.'],
+  dl:['Print files', [], 'One STL per colour, a colour 3MF, the artwork and a ready Bambu Studio project for the X2D, in one zip.'],
+  toEditor:['Edit the drawing', [['Alt', '1']], 'The drawing and the mini are the same thing: change one and the other follows.'],
+  galStar:['Favourites only', [], 'Shows only the minis you marked with a star.'],
+  edSvg:['Save SVG', [], 'Pixel SVG that the Mini Maker reads directly.'],
+  edPng:['Save PNG', [], 'PNG at the chosen scale. The Mini Maker\'s picture import reads it back.'],
+  edSvg2:['Save front + back SVG', [], 'Saves both faces at once: name.svg and name_back.svg, the back seen from behind on the same canvas.'],
+  edPng2:['Save front + back PNG', [], 'Saves both faces at once as PNG at the chosen scale: name.png and name_back.png.'],
+};
+function tipInfo(el) {
+  const id = el.dataset.tip;
+  if (el.dataset.q && +el.dataset.q === RAISED) return {name:T('Raised outline'), keys:[['R']], desc:T('Paints base-colour pixels that print raised on the front, like ear holes or belt edges. In the Mini Maker they get their own step, or sit with the colours.')};
+  if (el.dataset.q) { const i = +el.dataset.q; return {name:i === 1 ? T('Base layer / outline') : T('Colour {0}', i), keys:[[String(i)]], desc:T(i === 1 ? 'Draws in the base colour: the outline and the bottom layer of the print.' : 'Draws with this colour. Change it in the Colours panel.')}; }
+  if (id === 'brush') { const b = +el.dataset.b; return {name:T('Brush {0} × {0}', b), keys:[['['], [']']], desc:b === 1 ? T('Pencil, eraser and shape lines are 1 pixel wide.') : T('Pencil, eraser and shape lines are {0} pixels wide.', b)}; }
+  const t = TIPS[id]; if (!t) return null;
+  const sel = !!(E.sel || E.float), o = {name:T(t[0]), keys:t[1], desc:T(t[2]), note:''};
+  if (id === 'sym' || id === 'grid') o.note = T(id === 'sym' ? (E.sym ? 'On' : 'Off') : (E.grid ? 'On' : 'Off'));
+  else if (id === 'undo' && !E.undo.length) o.note = T('Nothing to undo yet.');
+  else if (id === 'redo' && !E.redo.length) o.note = T('Nothing to redo.');
+  else if (id === 'paste' && !newestClip()) o.note = T('Copy or cut something first.');
+  else if (['copy', 'cut', 'delete', 'flipH', 'flipV'].includes(id) && !sel) o.note = T('Nothing selected: applies to the whole drawing.');
+  else if (id === 'edAddCol' && E.pal.length >= 8) o.note = T('All 8 slots are in use.');
+  return o;
+}
+const tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.id = 'edTip'; tipEl.setAttribute('role', 'tooltip'); tipEl.hidden = true; document.body.appendChild(tipEl);
+let tipT = 0, tipOn = null, tipWarm = 0;
+const kname = k => MAC ? ({Ctrl:'⌘', Shift:'⇧', Del:'⌫'}[k] || k) : T(k);
+function showTip(el) {
+  const o = tipInfo(el); if (!o || !el.isConnected || el.closest('[hidden]')) return;
+  const keys = o.keys.map(c => c.map(k => `<kbd>${esc(kname(k))}</kbd>`).join(MAC ? '' : '<span>+</span>')).join('<span class="or">/</span>');
+  tipEl.innerHTML = `<div class="th"><b>${esc(o.name)}</b>${keys ? `<span class="tk">${keys}</span>` : ''}</div><p>${esc(o.desc)}</p>${o.note ? `<p class="tn">${esc(o.note)}</p>` : ''}`;
+  tipEl.hidden = false; tipEl.style.left = '0px'; tipEl.style.top = '0px';
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
+  const below = r.bottom + 8 + h <= vh - 6 || r.top - 8 - h < 6, x = Math.min(Math.max(6, r.left + r.width / 2 - w / 2), vw - w - 6);
+  tipEl.style.left = x + 'px'; tipEl.style.top = (below ? r.bottom + 8 : r.top - 8 - h) + 'px';
+  tipEl.dataset.side = below ? 'below' : 'above'; tipEl.style.setProperty('--ax', Math.min(Math.max(12, r.left + r.width / 2 - x), w - 12) + 'px');
+  if (tipOn && tipOn !== el) tipOn.removeAttribute('aria-describedby');
+  tipOn = el; el.setAttribute('aria-describedby', 'edTip');
+}
+function hideTip() { clearTimeout(tipT); if (!tipEl.hidden) { tipEl.hidden = true; tipWarm = performance.now() + 600; } if (tipOn) tipOn.removeAttribute('aria-describedby'); tipOn = null; }
+function queueTip(el, delay) { clearTimeout(tipT); if (performance.now() < tipWarm || !tipEl.hidden) { hideTip(); showTip(el); } else tipT = setTimeout(() => showTip(el), delay); }
+const tipRoot = document.body;
+tipRoot.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-tip]'); if (el && el !== tipOn) queueTip(el, 450); });
+tipRoot.addEventListener('pointerout', e => { const el = e.target.closest('[data-tip]'); if (el && !el.contains(e.relatedTarget)) { clearTimeout(tipT); if (tipOn === el) hideTip(); } });
+tipRoot.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') hideTip(); }, true);
+tipRoot.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) queueTip(el, 0); });
+tipRoot.addEventListener('focusout', () => hideTip());
+/* touch: press and hold a tool to read its tooltip without using it */
+let tipHold = null;
+tipRoot.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const el = e.target.closest('#edBar [data-tip], #edOpts [data-tip], .zoombar [data-tip]'); if (!el) return;
+  hideTip(); tipHold = {el, x:e.clientX, y:e.clientY, shown:false, t:setTimeout(() => { tipHold.shown = true; showTip(el); }, 500)}; });
+tipRoot.addEventListener('pointermove', e => { if (tipHold && !tipHold.shown && Math.hypot(e.clientX - tipHold.x, e.clientY - tipHold.y) > 10) { clearTimeout(tipHold.t); tipHold = null; } });
+tipRoot.addEventListener('pointercancel', () => { if (tipHold) clearTimeout(tipHold.t); });
+tipRoot.addEventListener('pointerup', () => { if (tipHold) { clearTimeout(tipHold.t); if (tipHold.shown) setTimeout(hideTip, 1600); } });
+tipRoot.addEventListener('click', e => { if (tipHold) { const held = tipHold.shown && tipHold.el.contains(e.target); tipHold = null; if (held) { e.preventDefault(); e.stopPropagation(); } } }, true);
+tipRoot.addEventListener('contextmenu', e => { if (e.target.closest('#edBar [data-tip], #edOpts [data-tip], .zoombar [data-tip]') && tipHold) e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tipOn) hideTip(); }, true);
+addEventListener('scroll', hideTip, true); addEventListener('resize', hideTip); addEventListener('blur', hideTip);
+
+/* ---------- rows that scroll sideways, with a mouse or touchpad ---------- */
+// On a phone these rows are swiped. With a mouse the wheel scrolls them sideways (at either end it scrolls the page as
+// usual), and dragging with the mouse scrolls them too; a click that did not move still clicks.
+function sideScroll(el) {
+  if (!el || el.__side) return; el.__side = true;
+  const over = () => el.scrollWidth > el.clientWidth + 1;
+  el.addEventListener('wheel', e => { if (e.ctrlKey || !over()) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, px = d * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? el.clientWidth : 1);
+    const max = el.scrollWidth - el.clientWidth; if (!px || (px < 0 && el.scrollLeft <= 0) || (px > 0 && el.scrollLeft >= max - 1)) return;
+    e.preventDefault(); el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + px)); }, {passive:false});
+  let d = null;
+  el.addEventListener('pointerdown', e => { d = null; if (e.pointerType !== 'mouse' || e.button !== 0 || !over()) return; d = {x:e.clientX, s:el.scrollLeft, id:e.pointerId, moved:false}; });
+  el.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 6) { d.moved = true; try { el.setPointerCapture(d.id); } catch (er) {} el.classList.add('sidedrag'); }
+    if (d.moved) { el.scrollLeft = d.s - dx; e.preventDefault(); } });
+  const end = e => { if (!d || (e && e.pointerId !== undefined && e.pointerId !== d.id)) return; if (d.moved) { el.__dragged = Date.now(); el.classList.remove('sidedrag'); } d = null; };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
+  el.addEventListener('click', e => { if (el.__dragged && Date.now() - el.__dragged < 300) { e.preventDefault(); e.stopPropagation(); el.__dragged = 0; } }, true);
+}
+

@@ -1,0 +1,253 @@
+/* ---------- UI ---------- */
+function swatches(el, cur, pick) {
+  el.innerHTML = S.pal.map((_, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}" aria-label="${T('Colour {0}', i + 1)}, ${S.colors[i]}" title="${S.colors[i]}" style="background:${S.colors[i]}"></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
+}
+/* ---------- back fit panel: the back as seen from behind, with mismatches highlighted ---------- */
+function drawFit() {
+  const box = $('backFit'), G = S.grid;
+  const on = S.backMode === 'svg' && S.pixel && G && G.view;
+  box.hidden = !on; if (!on) return;
+  const V = G.view, pad = 1, x0 = Math.max(0, V.x0 - pad), x1 = Math.min(V.W - 1, V.x1 + pad);
+  let ya = V.y0, yb = V.y1, xa = x0, xb = x1;                       // include any back cells outside the front's box
+  for (let y = 0; y < V.H; y++) for (let x = 0; x < V.W; x++) if (V.B[y * V.W + x] >= 0) { if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y; }
+  ya = Math.max(0, ya - pad); yb = Math.min(V.H - 1, yb + pad);
+  const w = xb - xa + 1, h = yb - ya + 1, c = Math.max(3, Math.min(10, Math.floor(Math.min(260 / w, 260 / h))));
+  const cv = $('fitCv'); cv.width = w * c; cv.height = h * c; const g = cv.getContext('2d');
+  g.fillStyle = '#e9e3d2'; g.fillRect(0, 0, cv.width, cv.height);
+  const base = S.colors[S.slab] || '#000000';
+  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+    const i = y * V.W + x, f = V.F[i] >= 0, bl = V.B[i], X = (xb - x) * c, Y = (y - ya) * c;   // flipped: seen from behind
+    if (f && bl >= 0) { g.fillStyle = S.colors[bl] || base; g.fillRect(X, Y, c, c); }
+    else if (f) { g.fillStyle = '#f5a623'; g.fillRect(X, Y, c, c); g.strokeStyle = '#3a2a10'; g.lineWidth = Math.max(1, c / 5); g.beginPath(); g.moveTo(X, Y + c); g.lineTo(X + c, Y); g.stroke(); }
+    else if (bl >= 0) { g.fillStyle = '#d7263d'; g.fillRect(X, Y, c, c); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1, c / 6); g.beginPath(); g.moveTo(X + c * .25, Y + c * .25); g.lineTo(X + c * .75, Y + c * .75); g.moveTo(X + c * .75, Y + c * .25); g.lineTo(X + c * .25, Y + c * .75); g.stroke(); }
+  }
+  const sum = $('fitSum');
+  sum.innerHTML = G.mismatch ? T('<b>{0} cells don\'t match.</b> {1} have no back colour, {2} fall outside the front outline.', G.mismatch, G.missing, G.extra) + (G.fit && G.fit.off ? ' ' + T('{0} of them were off the canvas.', G.fit.off) : '')
+    : T('<b>The back fits the front exactly.</b>');
+  const n = [], F = G.fit;
+  if (F) {
+    if (!F.flip) n.push(T('It was drawn facing the same way as the front, so it is used without mirroring.'));
+    if (F.scaled) n.push(T('It was scaled from {0} × {1} to {2} × {3} cells to match the front.', ...F.scaled));
+    if (F.moved && (F.moved[0] || F.moved[1])) n.push(T('It was off by {0} sideways and {1} up or down (in cells), so it was moved to line up.', Math.abs(F.moved[0]), Math.abs(F.moved[1])));
+    else if (F.canvasDiff) n.push(T('Its canvas is a different size from the front\'s, so it was lined up by its outline.'));
+  }
+  $('fitNote').textContent = n.join(' ');
+  $('fitEdit').hidden = !G.mismatch; box.querySelector('.fitleg').hidden = !G.mismatch; cv.style.maxHeight = G.mismatch ? '' : '96px';
+}
+function renderUI() {
+  const G = S.grid; if (!G) return;
+  $('frontName').textContent = S.front.name;
+  if (document.activeElement !== $('projName')) $('projName').value = S.name || '';
+  $('backName').textContent = S.back.svg ? S.back.name : T('No back SVG loaded');
+  $('pixelMode').checked = S.pixel;
+  $('imgBox').hidden = !S.pic; $('pixelRow').hidden = !!S.pic;
+  if (S.pic && S.pic.info) { const I = S.pic.info;
+    $('imgInfo').textContent = (I.note ? T('Resampled at {0} px per pixel', fx(I.p, 2)) : T(I.forced ? 'Using {0} px per pixel' : 'Detected {0} px per pixel', fx(I.p, 2))) + ' → ' + T('{0} × {1} pixel figure, {2} colours', I.W, I.H, I.k) + (I.mode === 'background colour' ? T(', background removed') : I.mode === 'transparency' ? T(', transparent background') : '') + (I.removed ? T(', {0} stray pixels dropped', I.removed) : '') + '.' + (I.note ? ' ' + T(I.note) : '');
+    $('imgP').value = fx(I.p, 2); $('imgK').value = S.pic.opts.k; $('imgBg').checked = S.pic.opts.bg; $('imgBlack').checked = S.pic.opts.black; $('imgMain').checked = S.pic.opts.main; }
+  $('backFile').hidden = S.backMode !== 'svg'; thumbDraw();
+  drawFit();
+  document.querySelectorAll('#backSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === S.backMode));
+  document.querySelectorAll('#reliefSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.relief));
+  document.querySelectorAll('#sinkSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === S.sink));
+  if (document.activeElement !== $('sinkMax')) $('sinkMax').value = S.sinkMax;
+  $('blackKeep').checked = !!S.blackKeep; $('x2dOn').checked = !!S.x2d; $('recessOn').checked = !!S.recess; $('edgeIn').disabled = $('sinkClear').disabled = !!S.blackKeep;
+  for (const k of ['edgeIn', 'colGap', 'sinkClear', 'nozzle']) if (document.activeElement !== $(k)) $(k).value = S[k]; $('sinkMaxRow').style.display = S.sink ? '' : 'none';
+  document.querySelectorAll('#viewBtns button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  $('sizes').innerHTML = Object.entries(SIZES).map(([k, z]) => `<button type="button" data-s="${k}" aria-pressed="${k === S.size}" title="${z.eg}"><span>${z.label}</span><small>${T('{0} mm base', z.base)}</small><small>${T(z.sq)}</small></button>`).join('');
+  $('hRange').value = S.hMed; $('hNum').value = S.hMed; $('baseD').value = S.baseD; $('factor').value = S.factor;
+  $('aSlab').value = S.adv.slab; $('aFirst').value = S.adv.first; $('aNext').value = S.adv.next; $('aSingle').value = S.adv.single; $('aBack').value = S.adv.back;
+  $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
+  swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
+  swatches($('baseSw'), S.baseC, i => { S.baseC = i; rebuild(); });
+  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); });
+  const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
+  $('pal').innerHTML = S.pal.map((orig, i) => {
+    const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
+    const role = i === S.slab ? T('Base layer') + (P ? ` · ${loc(fx(P.backD))}–${loc(fx(P.T))} mm` : '') : rel ? (S.relief === 'stepped' ? T('Level {0}', P.levels.indexOf(i) + 1) + ' · ' : T('Relief') + ' · ') + T('top at {0} mm', fx(P.tops[i])) : G.backCount[i] ? T('Back only') : T('Unused');
+    const mv = S.relief === 'stepped' && rel ? `<div class="mv"><button type="button" data-up="${i}" aria-label="${T('Move {0} down a level', orig)}" title="${T('Lower')}">↓</button><button type="button" data-dn="${i}" aria-label="${T('Move {0} up a level', orig)}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
+    return `<div class="p"><input type="color" data-c="${i}" value="${S.colors[i]}" aria-label="${T('Recolour {0}', orig)}"><div class="nm">${S.colors[i] === orig ? orig : `${S.colors[i]} <small style="display:inline">(${T('was {0}', orig)})</small>`}<small>${role} · ${LANG === 'tr' ? '%' + loc(fx(100 * G.frontCount[i] / tot, 1)) : fx(100 * G.frontCount[i] / tot, 1) + '%'} ${T('of front')}</small></div>${mv}</div>`;
+  }).join('') + (P && P.rN ? (() => {        // the raised outline: base-colour pixels marked in the pixel editor
+    const ownLvl = S.relief === 'stepped' && S.raiseLevel === 'own', k = P.levels.indexOf('R');
+    const role = (S.relief === 'single' ? T('Raised') : ownLvl ? T('Level {0}', k + 1) : T('With level {0}', 1)) + ' · ' + T('top at {0} mm', fx(P.raiseTop));
+    const opt = S.relief === 'stepped' ? `<label class="chk rlopt"><input type="checkbox" data-rl="1"${ownLvl ? '' : ' checked'}> ${T('Same step as the lowest colour')}</label>`
+      : `<label class="chk rlopt"><input type="checkbox" data-rlow="1"${S.raiseLower ? ' checked' : ''}> ${T('0.4 mm lower than the colours')}</label>`;
+    const mv = ownLvl ? `<div class="mv"><button type="button" data-up="R" aria-label="${T('Move the raised outline down a level')}" title="${T('Lower')}">↓</button><button type="button" data-dn="R" aria-label="${T('Move the raised outline up a level')}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
+    return `<div class="p praised"><span class="rsw" style="background:${S.colors[S.slab]}"><i></i></span><div class="nm">${T('Raised outline')}<small>${role} · ${T('{0} px', P.rN)}</small>${opt}</div>${mv}</div>`; })() : '');
+  renderStats();
+}
+function renderStats() {
+  if (!MODEL) return;
+  const P = MODEL.P, dot = c => `<span class="dot" style="background:${S.colors[c]}"></span>`;
+  const rows = [
+    [T('Figure'), T('{0} × {1} mm · {2} mm thick', fx(P.figW), fx(P.figH), fx(P.ft))],
+    [T('Pixel / cell size'), `${fx(P.cell, S.pixel ? 2 : 3)} mm`]];
+  if (P.backD) rows.push([`${dot(S.slab)}${T('Back inlay (bed side)')}`, `0–${fx(P.backD)} mm`]);
+  rows.push([`${dot(S.slab)}${T('Base layer + tab')}`, `${fx(P.backD)}–${fx(P.T)} mm`]);
+  for (const ci of P.reliefIdx) rows.push([`${dot(ci)}${T('Relief {0}', S.colors[ci])}`, `${fx(P.T)}–${fx(P.tops[ci])} mm`]);
+  if (P.rN) rows.push([`${dot(S.slab)}${T('Raised outline')}`, `${fx(P.T)}–${fx(P.raiseTop)} mm`]);
+  if (P.nSunk) rows.push([T('Sunk small details'), T('{0} areas from {1} mm', P.nSunk, fx(P.T - P.sinkD))]);
+  rows.push([T('Clean colour edges'), (S.blackKeep ? T('colour seams {0} mm · full size along black', fx(2 * S.colGap, 2)) : T('colour seams {0} mm · outline −{1} mm', fx(2 * S.colGap, 2), fx(S.edgeIn, 2))) + (P.nRecess ? ' · ' + T('{0} details one layer lower', P.nRecess) : '')]);
+  rows.push([`${dot(S.baseC)}${T('Base')}`, T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
+  if (S.wm) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
+  rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
+  $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
+  $('warns').innerHTML = MODEL.warn.length ? MODEL.warn.map(w => `<li>${esc(w)}</li>`).join('') : `<li class="good">${esc(T('Everything checks out for a 0.4 mm nozzle.'))}</li>`; factsDraw();
+}
+function fixOrder() {
+  const G = S.grid; const present = S.pal.map((_, i) => i).filter(i => G.frontCount[i] > 0 && i !== S.slab);
+  let hasR = false; if (G.raise) for (let i = 0; i < G.W * G.H && !hasR; i++) hasR = !!G.raise[i] && G.front[i] === S.slab;
+  S.order = S.order.filter(i => i === 'R' ? hasR : present.includes(i));
+  for (const i of present.sort((a, b) => G.frontCount[b] - G.frontCount[a])) if (!S.order.includes(i)) S.order.push(i);
+  if (hasR && !S.order.includes('R')) S.order.unshift('R');      // lowest step by default: the base colour keeps printing, no extra swap
+}
+let tmr = 0;
+function rebuild(now) {
+  clearTimeout(tmr);
+  const go = () => { if (!S.grid) return;
+    try { MODEL = buildModel(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
+    catch (e) { console.error(e); status(T('Could not build the model: ') + e.message); } };
+  if (now) go(); else tmr = setTimeout(go, 120);
+}
+async function reload(resetColours, keep) {
+  const my = ++busy; status('Reading artwork…');
+  try {
+    const g = await loadArtwork(); if (my !== busy) return;
+    g.frontCount = g.pal.map(() => 0); g.backCount = g.pal.map(() => 0);
+    for (let i = 0; i < g.front.length; i++) { if (g.front[i] >= 0) g.frontCount[g.front[i]]++; if (g.back && g.back[i] >= 0) g.backCount[g.back[i]]++; }
+    const same = S.grid && S.grid.pal.join() === g.pal.join();
+    S.grid = g;
+    if (resetColours || !same) {
+      S.pal = g.pal; S.colors = g.pal.slice();
+      // base layer = most common colour on the outline
+      const edge = g.pal.map(() => 0), W = g.W, H = g.H, F = g.front;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = F[y * W + x]; if (l < 0) continue;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || F[y * W + x - 1] < 0 || F[y * W + x + 1] < 0 || F[(y - 1) * W + x] < 0 || F[(y + 1) * W + x] < 0) edge[l]++; }
+      S.slab = edge.indexOf(Math.max(...edge)); S.baseC = S.slab;
+      S.order = S.front.isDefault ? DEFAULT_ORDER.map(h => g.pal.indexOf(h)).filter(i => i >= 0) : [];
+      fixOrder();
+      const others = g.pal.map((_, i) => i).filter(i => i !== S.slab);
+      S.wmC = others.length ? others.sort((a, b) => contrast(g.pal[b], g.pal[S.slab]) - contrast(g.pal[a], g.pal[S.slab]))[0] : S.slab;
+    } else fixOrder();
+    if (keep) rolesApply(keep);
+    status(''); const hold = !!MODEL && !!keep; MODEL = buildModel(); renderUI(); show3(MODEL, hold); draw2(); miniMark(resetColours && !keep);
+  } catch (e) { console.error(e); if (my === busy) status(e.message || 'Could not read that SVG.'); }
+}
+function setSize(k) { S.size = k; S.baseD = SIZES[k].base; S.factor = SIZES[k].f; if (LINKED) { E.cls = k; edPanel(); edTouch(); syncSig = drawSig(); } rebuild(true); }
+async function readFile(input) { const f = input.files && input.files[0]; input.value = ''; if (!f) return null; return {name:f.name, text:await f.text()}; }
+
+$('sizes').onclick = e => { const b = e.target.closest('button'); if (b) setSize(b.dataset.s); };
+const setH = v => { v = Math.max(5, Math.min(120, +v || REF_H)); S.hMed = v; rebuild(); };
+$('hRange').oninput = e => { $('hNum').value = e.target.value; setH(e.target.value); };
+$('hNum').onchange = e => setH(e.target.value);
+$('matchRef').onclick = () => setH(REF_H);
+$('baseD').onchange = e => { S.baseD = Math.max(10, Math.min(200, +e.target.value || 25)); S.size = 'custom'; rebuild(); };
+$('factor').onchange = e => { S.factor = Math.max(0.2, Math.min(8, +e.target.value || 1)); S.size = 'custom'; rebuild(); };
+for (const [id, key] of [['aSlab', 'slab'], ['aFirst', 'first'], ['aNext', 'next'], ['aSingle', 'single'], ['aBack', 'back']])
+  $(id).onchange = e => { const v = +e.target.value; if (v > 0) { S.adv[key] = v; rebuild(); } };
+$('clear').onchange = e => { S.clear = Math.max(0, Math.min(0.5, +e.target.value || 0)); rebuild(); };
+$('thickScale').onchange = e => { S.thickScale = e.target.checked; rebuild(); };
+$('wmOn').onchange = e => { S.wm = e.target.checked; rebuild(); };
+$('wmSize').oninput = e => { S.wmSize = +e.target.value; $('wmSizeV').textContent = S.wmSize + '%'; rebuild(); };
+$('reliefSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.relief = b.dataset.r; rebuild(true); } };
+$('fitEdit').onclick = () => fromMini(true);
+$('backSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.backMode = b.dataset.b; if (S.backMode === 'svg' && !S.back.svg) { renderUI(); $('upBack').click(); return; } reload(false); };
+$('viewBtns').onclick = e => { const b = e.target.closest('button'); if (!b || !MODEL) return; S.view = b.dataset.v; renderUI(); show3(MODEL, false); };
+$('pixelMode').onchange = e => { S.pixel = e.target.checked; reload(true); };
+$('pal').addEventListener('input', e => { const i = e.target.dataset.c; if (i === undefined) return; S.colors[+i] = e.target.value; for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]); draw3(); draw2(); thumbDraw(); });
+$('pal').addEventListener('change', e => { if (e.target.dataset.c !== undefined) { miniColour(+e.target.dataset.c, e.target.value); renderUI(); miniMark(); }
+  if (e.target.dataset.rl) { S.raiseLevel = e.target.checked ? 'lowest' : 'own'; rebuild(true); }
+  if (e.target.dataset.rlow) { S.raiseLower = e.target.checked; rebuild(true); } });
+$('sinkSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.sink = +b.dataset.k; rebuild(true); } };
+$('sinkMax').addEventListener('change', e => { S.sinkMax = Math.max(1, Math.min(99, Math.round(+e.target.value) || 4)); e.target.value = S.sinkMax; rebuild(true); });
+$('blackKeep').onchange = e => { S.blackKeep = e.target.checked; rebuild(true); };
+$('x2dOn').onchange = e => { S.x2d = e.target.checked; };
+$('recessOn').onchange = e => { S.recess = e.target.checked; rebuild(true); };
+for (const [k, lo, hi] of [['edgeIn', 0, 0.2], ['colGap', 0, 0.25], ['sinkClear', 0, 0.25], ['nozzle', 0.2, 0.8]])
+  $(k).addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v)) S[k] = Math.max(lo, Math.min(hi, v)); e.target.value = S[k]; rebuild(true); });
+$('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  const key = b.dataset.up ?? b.dataset.dn; if (key === undefined) return;
+  const i = key === 'R' ? 'R' : +key, k = S.order.indexOf(i), j = b.dataset.up !== undefined ? k - 1 : k + 1;
+  if (k < 0 || j < 0 || j >= S.order.length) return; [S.order[k], S.order[j]] = [S.order[j], S.order[k]]; rebuild(true); });
+/* two files picked or dropped together: the one with "back" in its name is the back; if neither (or both) say so, the second one is */
+function pairFiles(list) {
+  const fs = [...list].slice(0, 2); if (fs.length < 2) return {front:fs[0], back:null};
+  const stem = f => f.name.replace(/\.[^.]+$/, ''), word = f => /(^|[^a-z])back([^a-z]|$)/i.test(stem(f)), any = f => /back/i.test(stem(f));
+  for (const t of [word, any]) { const a = t(fs[0]), b = t(fs[1]); if (a !== b) return a ? {front:fs[1], back:fs[0]} : {front:fs[0], back:fs[1]}; }
+  return {front:fs[0], back:fs[1]};
+}
+async function loadFrontFile(f) {
+  if (!isSVG(f)) return importPicture(f, 'front');
+  const text = await f.text(); S.pic = null; S.front = {name:f.name, svg:text, isDefault:false}; S.name = nameOf(f.name);
+  S.pixel = /crispEdges|pixelated|optimizeSpeed/i.test(text); if (S.backMode === 'svg') S.backMode = 'none'; S.back = {name:'', svg:''}; LINKED = false; await reload(true); drawFromMini();
+}
+async function loadBackFile(f) {
+  if (!isSVG(f)) return importPicture(f, 'back');
+  S.back = {name:f.name, svg:await f.text()}; S.backMode = 'svg'; await reload(false); drawFromMini();
+}
+async function loadPair(list) {
+  const {front, back} = pairFiles(list); if (!front) return;
+  await loadFrontFile(front); if (back) { await loadBackFile(back); status(T('{0} is the front and {1} the back.', front.name, back.name)); }
+}
+$('upFront').onchange = e => { const fs = [...(e.target.files || [])]; e.target.value = ''; loadPair(fs); };
+$('upBack').onchange = async e => { const f = e.target.files && e.target.files[0]; if (f && !isSVG(f)) { e.target.value = ''; importPicture(f, 'back'); return; } const r = await readFile(e.target); if (!r) { if (!S.back.svg) { S.backMode = 'none'; renderUI(); } return; } S.back = {name:r.name, svg:r.text}; S.backMode = 'svg'; await reload(false); drawFromMini(); };
+$('projName').addEventListener('input', e => { S.name = e.target.value; if (LINKED) { E.name = S.name; $('edName').value = S.name; edTouch(); docState(); } });
+$('projName').addEventListener('change', e => { S.name = e.target.value.trim() || nameOf(S.front.name) || 'mini'; e.target.value = S.name; });
+$('shareImg').onclick = () => shareMini();
+$('useDefault').onclick = async () => { docStash(); LINKED = false; S.pic = null; S.front = {name:'cultist (default)', svg:DEFAULT_FRONT, isDefault:true}; S.name = 'cultist'; S.back = {name:'cultist back (default)', svg:DEFAULT_BACK}; S.backMode = 'svg'; S.pixel = true; await reload(true); drawFromMini(); };
+$('imgP').onchange = e => { const v = +e.target.value; if (S.pic && v >= 1) { S.pic.opts.p = v; convertFront(); } };
+$('imgK').onchange = e => { const v = Math.round(+e.target.value); if (S.pic && v >= 2 && v <= 8) { S.pic.opts.k = v; convertFront(); } };
+$('imgBg').onchange = e => { if (S.pic) { S.pic.opts.bg = e.target.checked; S.pic.opts.p = 0; convertFront(); } };
+$('imgBlack').onchange = e => { if (S.pic) { S.pic.opts.black = e.target.checked; convertFront(); } };
+$('imgMain').onchange = e => { if (S.pic) { S.pic.opts.main = e.target.checked; convertFront(); } };
+$('imgAuto').onclick = () => { if (S.pic) { S.pic.opts.p = 0; convertFront(); } };
+$('imgSave').onclick = () => { if (S.front && S.front.svg) save(projName() + '.svg', new Blob([S.front.svg], {type:'image/svg+xml'})); };
+$('dl').onclick = async () => { if (!MODEL) return; const b = $('dl'); b.disabled = true; status('Building files…'); if (LINKED) await syncMini();
+  try { const x = await xp(m => { status(m); toast(m, {id:'dl'}); }); if (x) { toast(T('Making your print files…'), {id:'dl'}); const z = await x.makeZip(); if (S.x2d) await x.addX2D(z); await save(z.name, z.blob, m => { status(m); toast(m, {id:'dl'}); }); document.dispatchEvent(new CustomEvent('forge-made', {detail:{name:S.name}})); } }
+  catch (e) { console.error(e); status(T('Export failed: ') + e.message); toast(T('Export failed: ') + e.message, {id:'dl'}); } finally { b.disabled = false; } };
+$('toEditor').onclick = () => { if (LINKED) go('draw'); else if (S.pixel && S.grid && S.grid.W <= 256 && S.grid.H <= 256) { docStash(); drawFromMini(); go('draw'); } else toast(T('That artwork is smooth vector art, not pixel art, so it cannot be opened in the pixel editor.')); };
+$('fromGal').onclick = () => { GAL.dest = 'mini'; go('gallery'); };
+
+/* the artwork's small picture on the edit button */
+function thumbDraw() {
+  const G = S.grid, c = $('artThumb'); if (!G || !c) return; if (!S.pixel) { c.width = c.height = 1; return; }
+  c.width = G.W; c.height = G.H; const g = c.getContext('2d'), im = g.createImageData(G.W, G.H), col = S.colors.map(rgbOf);
+  for (let i = 0; i < G.W * G.H; i++) { const l = G.front[i]; if (l < 0) continue; const p = col[l]; im.data[i * 4] = p[0]; im.data[i * 4 + 1] = p[1]; im.data[i * 4 + 2] = p[2]; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+
+/* the numbers that matter, always in view under the 3D preview */
+function meshVol(b) { let v = 0; const p = b.pos, t = b.idx; for (let i = 0; i < t.length; i += 3) { const a = t[i] * 3, c = t[i + 1] * 3, d = t[i + 2] * 3;
+    v += p[a] * (p[c + 1] * p[d + 2] - p[c + 2] * p[d + 1]) - p[a + 1] * (p[c] * p[d + 2] - p[c + 2] * p[d]) + p[a + 2] * (p[c] * p[d + 1] - p[c + 1] * p[d]); } return Math.abs(v) / 6; }
+/* rough weights: about 2 mm of every part prints solid (top, bottom, walls), the rest is infill. Colour changes add purge that a slicer knows better. */
+function estimate(M = MODEL) {
+  const by = new Map(); let fig = 0, base = 0; const P = M.P;
+  for (const p of M.parts) { let v = 0; for (const b of p.bodies) v += meshVol(b); const th = p.role === 'base' ? P.Hb : p.ci === S.slab ? P.T : Math.max(0.2, P.ft - P.T), sh = p.role === 'base' ? 2 : 2.2, solid = Math.min(1, (Math.min(th, sh) + Math.max(0, th - sh) * 0.25) / th); const g = v * 1.24e-3 * solid; by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
+  const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
+  if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
+  if (S.relief === 'single') sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
+  if (S.wm && S.wmC !== S.baseC) sw += 3; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
+  return {by, fig, base, g:fig + base, swaps:sw, purge, min};
+}
+const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
+function factsDraw() {
+  if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length;
+  const f = [[T('Figure'), `${fx(P.figW)} × ${fx(P.figH)} mm`], [T('Thick'), `${fx(P.ft)} mm`], [T('Base'), `Ø ${fx(P.D, 0)} mm`], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
+  $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
+}
+
+/* undo for the print settings */
+const MH = {u:[], r:[], cur:null, t:0};
+const miniState = () => JSON.stringify({s:miniSet(), c:S.colors.slice(), slab:S.slab, b:S.baseC, w:S.wmC, o:S.order});
+function miniMark(fresh) {
+  const st = miniState(); if (fresh || !MH.cur) { MH.u = []; MH.r = []; MH.cur = st; } else if (st !== MH.cur) { const now = Date.now(); if (now - MH.t > 700 || !MH.u.length) MH.u.push(MH.cur); MH.t = now; if (MH.u.length > 100) MH.u.shift(); MH.r = []; MH.cur = st; miniRemember(); }
+  $('miniUndo').disabled = !MH.u.length; $('miniRedo').disabled = !MH.r.length;
+}
+function miniGo(from, to) { if (!from.length) return; to.push(MH.cur); const st = from.pop(), o = JSON.parse(st); MH.cur = st; MH.t = 0;
+  o.c.forEach((h, i) => { if (S.colors[i] && S.colors[i] !== h) miniColour(i, h); }); miniApply(o.s); if (S.backMode !== 'svg') S.backMode = o.s.mirror ? 'mirror' : 'none';
+  S.slab = o.slab; S.baseC = o.b; S.wmC = o.w; S.order = o.o; if (LINKED && SIZES[S.size]) { E.cls = S.size; syncSig = drawSig(); edPanel(); } MODEL = buildModel(); MH.cur = miniState(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
+$('miniUndo').onclick = () => miniGo(MH.u, MH.r); $('miniRedo').onclick = () => miniGo(MH.r, MH.u);
+/* print preferences (clearances, nozzle, relief…) stay as you left them */
+const PREF = ['relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d'];
+function miniRemember() { const o = {}; for (const k of PREF) o[k] = S[k]; lsSet('forge-mini-set', JSON.stringify(o)); }
+try { const o = JSON.parse(lsGet('forge-mini-set') || 'null'); if (o) for (const k of PREF) if (o[k] !== undefined && typeof o[k] === typeof S[k]) S[k] = o[k]; } catch (e) {}

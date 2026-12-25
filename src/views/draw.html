@@ -1,0 +1,134 @@
+<section class="ws ws-draw" id="tabEditor" data-view="draw" aria-label="Pixel editor" hidden>
+  <header class="vbar">
+    <h1 class="deskonly">Draw</h1>
+    <label class="docname"><span class="vh">Name</span><input type="text" id="edName" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Name your drawing" data-tip="edName"></label>
+    <span class="saved deskwide" id="edSaved"></span>
+    <span class="sep deskonly"></span>
+    <div class="seg" id="edPages" role="group" aria-label="Side"><button type="button" data-page="front" data-tip="front">Front</button><button type="button" data-page="back" data-tip="back">Back</button></div>
+    <button type="button" class="ghost icon" data-act="undo" data-tip="undo" aria-label="Undo">{{i:undo}}</button>
+    <button type="button" class="ghost icon" data-act="redo" data-tip="redo" aria-label="Redo">{{i:redo}}</button>
+    <div class="end">
+      <button type="button" class="ghost icon deskonly" data-act="help" data-tip="help" aria-label="Keyboard shortcuts">{{i:keyboard}}</button>
+      <button type="button" class="deskonly" id="edNew" data-tip="edNew">{{i:plus}}<span>New</span></button>
+      <label class="btn deskonly" data-tip="edOpen">{{i:folder}}<span id="edOpenTxt">Open</span><input type="file" id="edOpen" multiple accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/jpeg,image/webp,image/gif"></label>
+      <label class="btn deskonly touchonly" id="edPhotoBtn" aria-label="From Photos">{{i:photo}}<span>Photos</span><input type="file" id="edOpenPh" multiple accept="image/*"></label>
+      <button type="button" class="deskonly" id="edGalAdd" data-tip="edGalAdd">{{i:heart}}<span>Keep</span></button>
+      <button type="button" class="phoneonly icon" id="edPanelsBtn" aria-label="Colours, palettes and saving">{{i:palette}}</button>
+      <button type="button" class="primary" id="edToMini" data-tip="edToMini">{{i:mini}}<span id="edToMiniTxt">Make the mini</span></button>
+    </div>
+  </header>
+  <div class="draw">
+    <div class="toolbox scroll" id="edBar" role="toolbar" aria-label="Drawing tools">
+      <button type="button" data-tool="pencil" data-tip="pencil" aria-label="Pencil">{{i:pencil}}</button>
+      <button type="button" data-tool="eraser" data-tip="eraser" aria-label="Eraser">{{i:eraser}}</button>
+      <button type="button" data-tool="fill" data-tip="fill" aria-label="Colour fill">{{i:fill}}</button>
+      <button type="button" data-tool="swap" data-tip="swap" aria-label="Swap a colour">{{i:swap}}</button>
+      <button type="button" data-tool="picker" data-tip="picker" aria-label="Pick colour">{{i:picker}}</button>
+      <button type="button" data-tool="line" data-tip="line" aria-label="Line">{{i:line}}</button>
+      <button type="button" data-tool="rect" data-tip="rect" aria-label="Rectangle">{{i:rect}}</button>
+      <button type="button" data-tool="ellipse" data-tip="ellipse" aria-label="Ellipse">{{i:ellipse}}</button>
+      <i class="tsep"></i>
+      <button type="button" data-tool="select" data-tip="select" aria-label="Select">{{i:select}}</button>
+      <button type="button" data-tool="move" data-tip="move" aria-label="Move">{{i:move}}</button>
+      <button type="button" data-act="copy" data-tip="copy" aria-label="Copy">{{i:copy}}</button>
+      <button type="button" data-act="cut" data-tip="cut" aria-label="Cut">{{i:cut}}</button>
+      <button type="button" data-act="paste" data-tip="paste" aria-label="Paste">{{i:paste}}</button>
+      <button type="button" data-act="delete" data-tip="delete" aria-label="Delete selection">{{i:trash}}</button>
+      <i class="tsep"></i>
+      <button type="button" data-act="sym" data-tip="sym" aria-label="Symmetry drawing">{{i:sym}}</button>
+      <button type="button" data-act="centre" data-tip="centre" aria-label="Stand it in the middle">{{i:centre}}</button>
+      <button type="button" data-act="flipH" data-tip="flipH" aria-label="Mirror left to right">{{i:flipH}}</button>
+      <button type="button" data-act="flipV" data-tip="flipV" aria-label="Mirror top to bottom">{{i:flipV}}</button>
+    </div>
+    <div class="canvascol">
+      <div class="optbar" id="edOpts">
+        <div class="quick" id="edQuick" role="group" aria-label="Colour"></div>
+        <div class="optgrp" id="edBrushGrp"><span class="olab">Brush</span><div class="seg" id="edBrush"><button type="button" data-b="1" data-tip="brush">1</button><button type="button" data-b="2" data-tip="brush">2</button><button type="button" data-b="3" data-tip="brush">3</button></div></div>
+        <div class="optgrp" id="edShapeGrp"><div class="seg" id="edShape"><button type="button" data-f="0" data-tip="outlineShape">Outline</button><button type="button" data-f="1" data-tip="filledShape">Filled</button></div></div>
+      </div>
+      <div class="edstage" id="edStage">
+        <canvas id="edc" aria-label="Pixel drawing canvas"></canvas>
+        <div class="edstatus" id="edStatus"></div>
+        <div class="zoombar" role="group" aria-label="View">
+          <button type="button" class="icon" data-act="grid" data-tip="grid" aria-label="Grid lines">{{i:grid}}</button>
+          <button type="button" class="icon deskonly" data-act="zoomOut" data-tip="zoomOut" aria-label="Zoom out">{{i:zoomOut}}</button>
+          <span class="zoom" id="edZoom" aria-live="polite" data-tip="zoom"></span>
+          <button type="button" class="icon deskonly" data-act="zoomIn" data-tip="zoomIn" aria-label="Zoom in">{{i:zoomIn}}</button>
+          <button type="button" class="icon" data-act="fit" data-tip="fit" aria-label="Fit to view">{{i:fit}}</button>
+        </div>
+      </div>
+    </div>
+    <aside class="docks" id="edDocks" aria-label="Editor panels">
+      <div class="dock" id="edDockA">
+        <details class="pnl" id="pLive" open>
+          <summary><h2>Live mini</h2></summary>
+          <div class="in"><div class="livebox" id="liveBox"></div>
+            <div class="sides" id="edSides"></div></div>
+        </details>
+        <details class="pnl" id="pColours" open>
+          <summary><h2>Colours</h2></summary>
+          <div class="in">
+            <div class="slots" id="edSlots"></div>
+            <div class="row"><button type="button" id="edAddCol" data-tip="edAddCol">{{i:plus}}<span>Add colour</span></button><span class="note grow" id="edColNote"></span></div>
+            <label class="chk"><input type="checkbox" id="edFive"><span>Fifth colour (external spool)</span></label>
+          </div>
+        </details>
+        <details class="pnl" id="edPalCard" open>
+          <summary><h2>Palettes</h2></summary>
+          <div class="in">
+            <p class="note">Click one to recolour the drawing; black stays the base layer.</p>
+            <div class="pals" id="edPals"></div>
+            <div class="lab" style="margin:4px 0 0">My palettes</div>
+            <div class="pals" id="edMyPals"></div>
+            <div class="row nowrap"><input type="text" id="edPalName" placeholder="Name" aria-label="Palette name" maxlength="30"><button type="button" id="edSavePal" data-tip="edSavePal" style="flex:none">Save colours</button></div>
+          </div>
+        </details>
+      </div>
+      <div class="dock" id="edDockB">
+        <details class="pnl" id="pReady" open>
+          <summary><h2>Make it mini-ready</h2></summary>
+          <div class="in">
+            <ul class="checks" id="edChecks"></ul>
+            <div id="edBackBox" class="stack tight" hidden>
+              <p class="note">You're painting the back, seen from behind. Its outline always follows the front's, mirrored, so only the colours change; erasing returns a pixel to the base colour.</p>
+              <div class="row"><button type="button" id="edBackFront" data-tip="edBackFront">Start from the mirrored front</button><button type="button" id="edBackReset" data-tip="edBackReset">Reset to base colour</button><button type="button" id="edClearMarks" data-tip="edClearMarks" hidden>Clear marks</button></div>
+            </div>
+            <div id="edFrontOnly" class="stack tight">
+              <div class="two"><button type="button" id="edOutline" data-tip="edOutline">{{i:outline}}<span>Auto-outline</span></button><button type="button" id="edGround" data-tip="edGround">{{i:ground}}<span>Ground line</span></button></div>
+              <div class="two">
+                <label class="fld">Outline width<select id="edOT"><option value="1">1 px</option><option value="2">2 px</option></select></label>
+                <label class="fld">Outline corners<select id="edOS"><option value="soft">Soft</option><option value="sharp">Square</option></select></label>
+              </div>
+            </div>
+            <label class="chk"><input type="checkbox" id="edTiny" checked><span>Mark tiny details (1–2 px) that may snap off</span></label>
+          </div>
+        </details>
+        <details class="pnl" id="pCanvas" open>
+          <summary><h2>Canvas</h2></summary>
+          <div class="in">
+            <div class="lab" style="margin:0">Mini size, sets the recommended number of rows</div>
+            <div class="sizes" id="edSizes"></div>
+            <div class="three">
+              <label class="fld">Width (px)<input type="number" inputmode="numeric" id="edW" min="4" max="256" step="1"></label>
+              <label class="fld">Height (px)<input type="number" inputmode="numeric" id="edH" min="4" max="256" step="1"></label>
+              <label class="fld">Keep at<select id="edAnchor"><option value="bc">Bottom</option><option value="c">Centre</option><option value="tl">Top left</option></select></label>
+            </div>
+            <div class="two"><button type="button" id="edResize" data-tip="edResize">Resize</button><button type="button" id="edRecommend" data-tip="edRecommend">Recommended</button></div>
+            <label class="chk"><input type="checkbox" id="edRefOn"><span>Show the human-size reference behind the drawing</span></label>
+          </div>
+        </details>
+        <details class="pnl" id="pSave" open>
+          <summary><h2>Save and share</h2></summary>
+          <div class="in edexport">
+            <div class="row phoneonly" id="edPhoneRow"></div>
+            <div class="two"><button type="button" id="edSvg2" data-tip="edSvg2">{{i:down}}<span>SVG pair</span></button><button type="button" id="edPng2" data-tip="edPng2">{{i:down}}<span>PNG pair</span></button></div>
+            <div class="row nowrap"><button type="button" class="grow" id="edSvg" data-tip="edSvg">This side SVG</button><button type="button" class="grow" id="edPng" data-tip="edPng">This side PNG</button><select id="edPngScale" aria-label="PNG scale" style="width:78px;flex:none"><option value="1">1×</option><option value="8">8×</option><option value="16" selected>16×</option><option value="32">32×</option></select></div>
+            <div class="two"><button type="button" id="edShare" data-tip="edShare">{{i:share}}<span>Picture</span></button><button type="button" id="edQR" data-tip="edQR">{{i:qr}}<span>Link and QR</span></button></div>
+            <div class="note" id="edMsg" role="status"></div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+  <canvas class="loupe" id="mLoupe" width="132" height="132" hidden aria-hidden="true"></canvas>
+</section>

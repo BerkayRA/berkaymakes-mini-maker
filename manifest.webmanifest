@@ -1,20 +1,23 @@
 {
-  "name": "Layered Mini Maker — BerkayMakes",
-  "short_name": "Mini Maker",
-  "description": "Forge 2.5D layered pixel-art tabletop miniatures. Runs fully offline.",
+  "name": "BerkayMakes Forge",
+  "short_name": "Forge",
+  "description": "Pixel art to layered 3D minis: draw, preview in 3D, and make print files. Works offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D0D0D",
-  "theme_color": "#0D0D0D",
+  "background_color": "#0E0B0A",
+  "theme_color": "#0E0B0A",
+  "categories": ["graphics", "productivity", "utilities"],
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Pixel editor", "url": "./#editor"}
+    {"name": "Pixel Editor", "url": "./#draw"},
+    {"name": "Mini Maker", "url": "./#mini"},
+    {"name": "Box Maker", "url": "./box/"}
   ]
 }

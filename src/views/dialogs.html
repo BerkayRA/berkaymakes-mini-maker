@@ -1,0 +1,29 @@
+<div class="veil" id="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle" hidden>
+  <form class="dlg" id="lockForm" autocomplete="on">
+    <div class="row nowrap">{{i:lock}}<h2 id="lockTitle">Password needed</h2></div>
+    <p class="muted" id="lockWhy"></p>
+    <input type="text" name="username" value="BerkayMakes Forge" autocomplete="username" hidden>
+    <div class="pwrow"><input type="password" id="lockPw" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" class="ghost icon" id="lockEye" aria-label="Show the password" aria-pressed="false">{{i:eye}}</button></div>
+    <label class="chk"><input type="checkbox" id="lockKeep" checked><span>Remember on this device</span></label>
+    <p class="lockmsg" id="lockMsg" role="status"></p>
+    <div class="row act"><button type="button" id="lockCancel">Cancel</button><button type="submit" class="primary" id="lockGo">Unlock</button></div>
+  </form>
+</div>
+<div class="veil" id="edHelp" role="dialog" aria-modal="true" aria-label="Help" hidden><div class="dlg helpdlg scroll" id="helpBody"></div></div>
+<div class="veil" id="cmd" role="dialog" aria-modal="true" aria-label="Find" hidden>
+  <div class="dlg cmd"><div class="cq">{{i:search}}<input type="text" id="cmdQ" placeholder="Search tools, actions and minis" aria-label="Search tools, actions and minis" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="cmdlist" id="cmdList" role="listbox"></div></div>
+</div>
+<div class="veil" id="ask" role="dialog" aria-modal="true" hidden><div class="dlg" id="askBox"></div></div>
+<div class="veil sculptveil" id="sculpt" role="dialog" aria-modal="true" aria-labelledby="sculptTitle" hidden>
+  <div class="dlg sculptdlg">
+    <div class="row nowrap"><h2 id="sculptTitle" class="grow" data-no-t>3D model</h2><button type="button" class="ghost icon" id="sculptClose" aria-label="Close">{{i:x}}</button></div>
+    <div class="sculptview"><canvas id="sculptCv" aria-label="3D model"></canvas></div>
+    <div class="row"><div class="seg"><button type="button" id="sculptCol" aria-pressed="true">Colour parts</button><button type="button" id="sculptOne" aria-pressed="false">One piece</button></div><span class="note grow" id="sculptMsg" role="status"></span><button type="button" class="primary" id="sculptDl" disabled>{{i:down}}<span>Download STL files</span></button></div>
+  </div>
+</div>
+<div class="sheetveil" id="sheetVeil" hidden></div>
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="handle" id="sheetHandle"><i></i><span class="ht" id="sheetTitle"></span><button type="button" class="ghost icon" id="sheetClose" aria-label="Close">{{i:x}}</button></div>
+  <div class="sheetbody" id="sheetBody"></div>
+</section>
+<div class="dropveil" id="dropVeil" hidden><div><b>Drop it here</b><span id="dropTxt">SVG or picture, front and back together, or a .forge project</span></div></div>

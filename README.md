@@ -1,27 +1,24 @@
-# Layered Mini Maker — BerkayMakes
+# BerkayMakes Forge
 
-Forge 2.5D layered pixel-art tabletop miniatures in the browser: a base-colour slab, raised colour layers, an optional coloured back, a tab and a slotted round base. It comes with a pixel editor for drawing the front and back.
+Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it ready to print. Everything runs in the browser, on your own device.
 
 **Open it:** https://berkayra.github.io/berkaymakes-mini-maker/
 
-**Box maker:** https://berkayra.github.io/berkaymakes-mini-maker/box/ designs 3D-printable carry boxes for the minis and their bases (slots, bulk slots with a click follower, base troughs or wells, sliding or hinged lid with BerkayMakes lid art). It exports an STL per part and a colour 3MF, and also works offline once opened.
-
-## On the iPhone
-
-1. Open the link above in **Safari**.
-2. Tap **Share → Add to Home Screen**.
-3. Open it once from the new icon while online; after that it also works offline.
-
-**From Photos** (next to each Upload / Open button) opens the photo library.
-
-## Files
-
-| File | What it is |
+| Tool | What it does |
 | --- | --- |
-| `index.html` | the app |
-| `three.min.js` | three.js r128 (MIT), bundled so the app runs offline |
-| `sw.js` | offline copy; bump `VERSION` when you change files so installed phones offer a reload |
-| `manifest.webmanifest`, `*.png` | app name, colours and BerkayMakes icons |
-| `box/` | the box maker: `index.html`, its own offline copy (`sw.js`, `manifest.webmanifest`) and bundled libraries in `box/vendor/` (three.js r170, manifold-3d 3.3.2, fflate 0.8.2, all MIT or Apache-2.0) |
+| Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview |
+| Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, base |
+| Box Maker | Carry boxes with slots that fit minis and their bases |
 
-[berkaymakes.vercel.app](https://berkaymakes.vercel.app) · [@berkaymakes](https://instagram.com/berkaymakes)
+It has separate layouts for computers, iPad and iPhone, works in English and Turkish, and works offline. On iPhone and iPad: Share, then Add to Home Screen. In Chrome or Edge on a computer: the install button in the address bar.
+
+## Working on it
+
+The app is plain HTML, CSS and JavaScript. The sources are in `src/`; `index.html` and `sw.js` are built from them.
+
+```
+npm i esbuild
+node tools/build.mjs
+```
+
+[src/README.md](src/README.md) explains how the parts fit together. The Box Maker lives in `box/`.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark" class="f-desk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BerkayMakes Forge</title>
+<meta name="description" content="Draw pixel art, turn it into layered 3D-printable minis, plan plates, make boxes and cards. Runs in your browser, offline too.">
+<meta name="theme-color" content="#0E0B0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forge">
+<meta name="format-detection" content="telephone=no">
+<!--HEADLINKS-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+<script>
+/* theme and layout class before the first paint */
+(function () { var r = document.documentElement, t = 'dark'; try { t = localStorage.getItem('forge-theme') || 'dark'; } catch (e) {}
+  if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  r.setAttribute('data-theme', t); window.__form = function () { var w = window.innerWidth, h = window.innerHeight;
+    return w < 700 || (h < 500 && w < 960) ? 'f-phone' : w < 1000 ? 'f-pad' : 'f-desk'; };
+  r.className = window.__form() + (window.innerWidth < 1400 ? ' one-dock' : ''); })();
+</script>
+</head>
+<body>
+<!--SPRITE-->
+<div class="app" id="app">
+  <nav class="rail" id="rail" aria-label="Tools">
+    <a class="mark" href="#home" data-go="home" aria-label="BerkayMakes Forge"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path fill-rule="evenodd" d="/*FACE*/"/></svg></a>
+    <a href="#draw" data-go="draw">{{i:draw}}<span>Draw</span></a>
+    <a href="#mini" data-go="mini">{{i:mini}}<span>Mini</span></a>
+    <a href="#gallery" data-go="gallery">{{i:gallery}}<span>Gallery</span></a>
+    <!--RAIL-->
+    <a href="box/" id="boxLink">{{i:box}}<span>Boxes</span></a>
+    <span class="sp"></span>
+    <button type="button" id="railFind" data-tip="find">{{i:search}}<span>Find</span></button>
+    <button type="button" data-go="settings" id="railSet">{{i:settings}}<span>Settings</span></button>
+  </nav>
+  <main class="main" id="main">
+<!--VIEWS-->
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Tools">
+    <button type="button" data-go="home">{{i:home}}<span>Home</span></button>
+    <button type="button" data-go="draw">{{i:draw}}<span>Draw</span></button>
+    <button type="button" data-go="mini">{{i:mini}}<span>Mini</span></button>
+    <button type="button" data-go="gallery">{{i:gallery}}<span>Gallery</span></button>
+    <button type="button" id="tabMore">{{i:more}}<span>More</span></button>
+  </nav>
+</div>
+<!--DIALOGS-->
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<!--LIBS-->
+<script>
+/*APP*/
+</script>
+<!--DATA-->
+</body>
+</html>

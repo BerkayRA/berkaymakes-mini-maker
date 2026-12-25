@@ -1,0 +1,25 @@
+// Shared by the build tools: opens src/keyring.json with the passwords from the environment.
+//   LMM_PW   the first password (also opens the second key)      LMM_XPW   the second one
+// Passwords are only ever read from the environment; nothing here writes them anywhere.
+import { webcrypto as wc } from 'node:crypto';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+export const b64 = u => Buffer.from(u).toString('base64'), un = s => new Uint8Array(Buffer.from(s, 'base64'));
+export const RING = new URL('../src/keyring.json', import.meta.url);
+export const rand = n => wc.getRandomValues(new Uint8Array(n));
+export async function derive(pw, s, i) {
+  const base = await wc.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return wc.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(s), iterations: i }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+export const seal = async (key, data) => { const v = rand(12); return { v: b64(v), c: b64(new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv: v }, key, data))) }; };
+export const open = async (key, box) => new Uint8Array(await wc.subtle.decrypt({ name: 'AES-GCM', iv: un(box.v) }, key, un(box.c)));
+export const raw = u => wc.subtle.importKey('raw', u, 'AES-GCM', true, ['encrypt', 'decrypt']);
+export async function keys() {
+  const R = JSON.parse(fs.readFileSync(RING, 'utf8')), out = { R };
+  if (process.env.LMM_PW) { const g = await derive(process.env.LMM_PW, R.g.s, R.g.i); if (new TextDecoder().decode(await open(g, R.g)) !== 'berkaymakes-ok') throw new Error('wrong password'); out.g = g; if (R.gx) out.x = await raw(await open(g, R.gx)); }
+  if (!out.x && process.env.LMM_XPW && R.x) out.x = await raw(await open(await derive(process.env.LMM_XPW, R.x.s, R.x.i), R.x));
+  return out;
+}
+// file format: "LMM1", 12-byte iv, AES-GCM over gzip
+export async function encFile(key, data) { const iv = rand(12), ct = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, zlib.gzipSync(data, { level: 9 }))); return Buffer.concat([Buffer.from('LMM1'), Buffer.from(iv), Buffer.from(ct)]); }
+export async function decFile(key, buf) { if (buf.subarray(0, 4).toString() !== 'LMM1') throw new Error('bad file'); return zlib.gunzipSync(Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(4, 16) }, key, buf.subarray(16)))); }

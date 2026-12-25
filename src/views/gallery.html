@@ -1,0 +1,21 @@
+<section class="ws ws-gal" id="viewGallery" data-view="gallery" aria-label="Gallery" hidden>
+  <header class="vbar">
+    <h1 class="deskonly">Gallery</h1>
+    <label class="searchbox grow">{{i:search}}<input type="search" id="galQ" placeholder="Search name or set" aria-label="Search name or set" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+    <select id="galSize" aria-label="Size" class="deskonly" style="width:132px;flex:none"><option value="">Any size</option><option value="tiny">Tiny</option><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="huge">Huge</option><option value="gargantuan">Gargantuan</option></select>
+    <button type="button" class="ghost icon" id="galStar" aria-pressed="false" data-tip="galStar" aria-label="Favourites only">{{i:star}}</button>
+    <div class="end"><button type="button" class="ghost" id="galLock" hidden>{{i:lock}}<span class="deskonly">Lock</span></button></div>
+  </header>
+  <div class="galwrap">
+    <nav class="galside scroll" id="galSets" aria-label="Collections"></nav>
+    <div class="galmain">
+      <div class="galhead"><div class="galphone phoneonly"><select id="galPick" aria-label="Collection"></select></div><h2 id="galTitle" class="deskonly"></h2><span class="mono muted" id="galCount"></span>
+        <span class="galver" id="galVerRow" hidden><label class="vh" for="galVer" id="galVerLbl">Version</label><select id="galVer"></select></span>
+        <span class="row end" id="galTools" hidden><button type="button" id="galExport">{{i:down}}<span>Save all (SVG + PNG)</span></button></span></div>
+      <p class="note galmsg" id="galMsg" role="status"></p>
+      <div class="galgrid scroll" id="galGrid"></div>
+      <div class="empty" id="galEmpty" role="status" hidden></div>
+    </div>
+    <aside class="galinfo scroll" id="galInfo" aria-label="Details" hidden></aside>
+  </div>
+</section>

@@ -1,0 +1,147 @@
+/* ================= one mini, two views: the drawing and the print stay in step ================= */
+let LINKED = false, syncSig = '', syncing = null;
+E.docId = null;
+const fnv = (a, h = 0x811c9dc5) => { if (!a) return h ^ 77; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 0x01000193); return h >>> 0; };
+const drawSig = () => `${E.W}x${E.H}|${E.pal.join()}|${E.cls}|${fnv(E.pages.front)}|${E.pages.back ? fnv(E.pages.back) : ''}`;
+const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d'];
+const roles = () => S.grid ? {slab:S.colors[S.slab], base:S.colors[S.baseC], wm:S.colors[S.wmC], order:S.order.map(i => i === 'R' ? 'R' : S.colors[i])} : null;
+function miniSet() { const o = {adv:Object.assign({}, S.adv), col:roles(), mirror:S.backMode === 'mirror'}; for (const k of SETK) o[k] = S[k]; return o; }
+function miniApply(o, keepSize) { if (!o) return; for (const k of SETK) if (o[k] !== undefined && !(keepSize && ['size', 'baseD', 'factor'].includes(k))) S[k] = o[k]; if (o.adv) Object.assign(S.adv, o.adv); if (o.mirror && S.backMode !== 'svg') S.backMode = 'mirror'; }
+function rolesApply(c) {                            // by colour, so they survive a changed palette order
+  if (!c || !S.grid) return; const at = h => h ? S.colors.findIndex(x => x.toLowerCase() === h.toLowerCase()) : -1;
+  const a = at(c.slab), b = at(c.base), w = at(c.wm); if (a >= 0 && a !== S.slab) { S.slab = a; } if (b >= 0) S.baseC = b; if (w >= 0) S.wmC = w;
+  if (c.order) { S.order = c.order.map(h => h === 'R' ? 'R' : at(h)).filter(i => i === 'R' || i >= 0); } fixOrder();
+}
+/* the drawing becomes the mini's artwork; print settings and colour roles stay as they are */
+async function syncMini(set) {
+  if (syncing) await syncing.catch(() => {}); const sig = drawSig(); if (sig === syncSig && LINKED && !set) return;
+  const s = toSVG(); if (!s) return; const keep = set ? set.col : LINKED ? roles() : null;
+  LINKED = true; syncSig = sig; S.pic = null; S.front = {name:slug(E.name) + '.svg', svg:s, isDefault:false}; S.name = E.name; S.pixel = true;
+  if (backHasColour()) { S.back = {name:slug(E.name) + '_back.svg', svg:toBackSVG()}; S.backMode = 'svg'; } else { if (S.backMode === 'svg') S.backMode = 'none'; S.back = {name:'', svg:''}; }
+  if (set) miniApply(set); if (SIZES[E.cls] && (S.size !== 'custom' || !set)) { S.size = E.cls; S.baseD = SIZES[E.cls].base; S.factor = SIZES[E.cls].f; }
+  syncing = reload(true, keep); await syncing; syncing = null;
+}
+let syncT = 0;
+function drawMoved() {                              // called after every change to the drawing
+  docState(); clearTimeout(syncT); if (VIEW === 'draw' && $('view').parentElement === $('liveBox')) syncT = setTimeout(() => syncMini(), 260); sidesDraw();
+}
+/* a colour picked in the Mini Maker also changes the drawing */
+function miniColour(i, hex) {
+  const old = S.pal[i]; S.colors[i] = hex;
+  if (LINKED && old) { const j = E.pal.findIndex(c => c.toLowerCase() === old.toLowerCase());
+    if (j >= 0 && E.pal[j].toLowerCase() !== hex.toLowerCase()) { pushUndo(); E.pal[j] = hex; S.pal[i] = hex; if (S.grid) S.grid.pal[i] = hex; S.front.svg = toSVG() || S.front.svg; if (S.backMode === 'svg') S.back.svg = toBackSVG() || S.back.svg; syncSig = drawSig(); edPanel(); edDraw(); docState(); } }
+  for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]);
+}
+/* artwork opened in the Mini Maker goes to the drawing board as well, when it is pixel art */
+function drawFromMini() {
+  const G = S.grid; if (!G || !S.pixel || G.W > 256 || G.H > 256) { LINKED = false; return false; }
+  const o = orderPalette(G.front, S.colors.slice(), G.W, G.H), c = S.size; E.cls = SIZES[S.size] ? S.size : 'medium';
+  const back = S.backMode === 'svg' && G.back ? o.remapL(G.back) : null;
+  loadGrid(G.W, G.H, o.labels, o.pal, S.name || nameOf(S.front.name), back); if (SIZES[c]) E.cls = c;
+  if (G.raise) for (let i = 0; i < G.W * G.H; i++) if (G.raise[i] && o.labels[i] === 0) E.pages.front[i] = RAISED;
+  resizeCanvas(G.W + 4, G.H + 2, 'bc', true); E.undo = []; E.redo = []; E.docId = null; LINKED = true; syncSig = drawSig(); docState(); return true;
+}
+
+/* ---- My minis: keep, update, open; nothing you replace is lost ---- */
+const docSnap = () => ({name:(E.name || '').trim() || 'mini', W:E.W, H:E.H, pal:E.pal.slice(), cls:E.cls, f:E.pages.front.slice(), b:E.pages.back ? E.pages.back.slice() : null, s:miniSet()});
+const docSig = d => `${d.W}x${d.H}|${d.pal.join()}|${d.cls}|${fnv(d.f)}|${d.b ? fnv(d.b) : ''}|${d.name}`;
+const docHere = () => E.docId && DOCS.list.find(d => d.id === E.docId);
+const docDirty = () => { const d = docHere(); return !d || docSig(d) !== docSig(docSnap()); };
+function docState() {
+  const d = docHere(), dirty = docDirty(), b = $('edGalAdd'); if (!b) return;
+  b.querySelector('span').textContent = T(!d ? 'Keep' : dirty ? 'Update' : 'Kept'); b.classList.toggle('kept', !!d && !dirty);
+  $('edSaved').textContent = d ? T(dirty ? 'Changed since you kept it' : 'In My minis') : '';
+}
+async function docKeep() {
+  commitFloat(); if (!bbox(E.pages.front)) { toast(T('Draw something first.')); return; } if (E.pages.back) syncBack();
+  const now = Date.now(), old = docHere(), d = docSnap(); if (LINKED && VIEW !== 'draw') d.name = (S.name || d.name).trim() || d.name;
+  Object.assign(d, {id:old && !old.auto ? old.id : old ? old.id : newId(), t:old ? old.t : now, u:now, star:!!(old && old.star)}); E.docId = d.id; E.name = d.name;
+  await docPut(d); docState(); edTouch(); toast(T(old && !old.auto ? 'Updated “{0}” in My minis.' : 'Kept “{0}” in My minis.', d.name), {action:() => { GAL.set = 'mine'; go('gallery'); }, label:T('Show'), id:'keep'});
+}
+/* before another mini takes its place, a drawing with changes is put away by itself (the last 20 are kept) */
+function docStash() {
+  try { commitFloat(); if (!bbox(E.pages.front) || !E.undo.length || !docDirty()) return; const d = docSnap(); if (E.pages.back) syncBack();
+    Object.assign(d, {id:newId(), t:Date.now(), u:Date.now(), auto:true}); docPut(d);
+    const autos = docsSorted().filter(x => x.auto); for (const x of autos.slice(20)) docDel(x.id); } catch (e) { console.warn(e); }
+}
+async function docOpen(d, where) {
+  docStash(); E.W = d.W; E.H = d.H; E.pages.front = Uint8Array.from(d.f); E.pages.back = d.b ? Uint8Array.from(d.b) : null; E.page = 'front'; E.px = E.pages.front;
+  E.pal = d.pal.slice(); E.cls = SIZES[d.cls] ? d.cls : 'medium'; E.name = d.name; E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; E.undo = []; E.redo = [];
+  E.docId = DOCS.list.some(x => x.id === d.id) ? d.id : null; edFit(); edChanged(true); LINKED = true; await syncMini(d.s || miniDefaults());
+  go(where || (VIEW === 'mini' ? 'mini' : 'draw')); docState(); toast(T('Opened “{0}”.', d.name), {id:'open'});
+}
+const miniDefaults = () => ({col:null, mirror:false});
+/* one side of a kept mini as a picture; back pictures follow the front's outline when none was painted */
+function docPic(d, side) {
+  const W = d.W, F = d.f, B = d.b; const pal = d.pal;
+  return side === 'f' ? galPic(W, d.H, i => F[i], pal) : galPic(W, d.H, i => { const y = Math.floor(i / W), x = i % W; return F[y * W + (W - 1 - x)] ? (B && B[i] && B[i] !== RAISED ? B[i] : 1) : 0; }, pal);
+}
+
+/* ---- front and back side by side under the live preview ---- */
+let sidesT = 0;
+function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIEW !== 'draw' || !$('edSides').offsetParent) return; const box = $('edSides'), d = {W:E.W, H:E.H, pal:E.pal, f:E.pages.front, b:E.pages.back}; box.innerHTML = '';
+    for (const [k, n] of [['front', 'Front'], ['back', 'Back']]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', E.page === k); const im = docPic(d, k[0]); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; im.onload = () => c.getContext('2d').drawImage(im, 0, 0);
+      const s = document.createElement('span'); s.textContent = T(n); b.append(c, s); b.onclick = () => setPage(k); box.append(b); } }, 180); }
+
+/* ---- files: a .forge project holds one mini with its print settings ---- */
+const b64in = v => typeof v === 'string' ? galUnB64(v) : v ? Uint8Array.from(v) : null;
+const docPack = d => ({name:d.name, W:d.W, H:d.H, cls:d.cls, pal:d.pal, f:galB64(d.f), b:d.b ? galB64(d.b) : null, s:d.s || null, star:d.star || undefined, t:d.t, u:d.u});
+const docUnpack = o => { if (!o || !(o.W > 0 && o.H > 0 && o.W <= 512 && o.H <= 512) || !Array.isArray(o.pal)) return null; const f = b64in(o.f); if (!f || f.length !== o.W * o.H) return null;
+  return {id:newId(), name:String(o.name || 'mini').slice(0, 60), W:o.W, H:o.H, cls:SIZES[o.cls] ? o.cls : 'medium', pal:o.pal.filter(c => /^#[0-9a-f]{6}$/i.test(c)), f, b:b64in(o.b), s:o.s || null, star:!!o.star, t:o.t || Date.now(), u:o.u || Date.now()}; };
+async function fileImport(file) {
+  let j; try { j = JSON.parse(await file.text()); } catch (e) { toast(T('That file could not be read.')); return; }
+  if (j && j.kind === 'backup') return backupLoad(j);
+  if (j && j.kind === 'mini') { const d = docUnpack(j.mini); if (d) return docOpen(d); }
+  if (window.__fileKinds) for (const f of window.__fileKinds) if (await f(j)) return;
+  toast(T('That file is not a Forge project.'));
+}
+function docFile(d) { save(slug(d.name) + '.forge', new Blob([JSON.stringify({forge:1, kind:'mini', mini:docPack(d)})], {type:'application/json'}), m => toast(m)); }
+
+/* ---- share a mini as a link or a QR code: the whole drawing travels inside the link ---- */
+const LINK_BASE = 'https://berkayra.github.io/berkaymakes-mini-maker/';
+const CLS = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
+const b64u = u => galB64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), unb64u = s => galUnB64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+function linkBytes(d) {                              // trimmed to the figure; runs of (value, length)
+  const bb = bbox(d.f, d.W, d.H); if (!bb) return null; const o = [1, bb.w, bb.h, Math.max(0, CLS.indexOf(d.cls)), d.pal.length]; for (const c of d.pal) o.push(...rgbOf(c));
+  const nm = new TextEncoder().encode(d.name.slice(0, 40)); o.push(nm.length, ...nm); const hasB = d.b && d.b.some(v => v > 1); o.push(hasB ? 1 : 0);
+  const side = get => { let v = -1, n = 0; const put = () => { if (n) o.push((v << 4) | Math.min(n, 15) , ...(n >= 15 ? [n - 15] : [])); };
+    for (let y = 0; y < bb.h; y++) for (let x = 0; x < bb.w; x++) { const q = get(x, y); if (q === v && n < 270) n++; else { put(); v = q; n = 1; } } put(); };
+  side((x, y) => { const v = d.f[(bb.y + y) * d.W + bb.x + x]; return v === RAISED ? 9 : v; });
+  if (hasB) side((x, y) => { const fx = bb.x + bb.w - 1 - x, on = d.f[(bb.y + y) * d.W + fx]; if (!on) return 0; const v = d.b[(bb.y + y) * d.W + (d.W - 1 - fx)]; return v && v !== RAISED ? v : 1; });
+  return Uint8Array.from(o);
+}
+function linkRead(u) {
+  let p = 0; if (u[p++] !== 1) return null; const w = u[p++], h = u[p++], cls = CLS[u[p++]] || 'medium', n = u[p++], pal = []; for (let i = 0; i < n; i++) { pal.push(toHex([u[p], u[p + 1], u[p + 2]])); p += 3; }
+  const nl = u[p++], name = new TextDecoder().decode(u.subarray(p, p + nl)); p += nl; const hasB = u[p++];
+  const side = () => { const a = new Uint8Array(w * h); let i = 0; while (i < a.length && p < u.length) { const b = u[p++], v = b >> 4; let c = b & 15; if (c === 15) c += u[p++]; while (c-- && i < a.length) a[i++] = v; } return a; };
+  const F = side(), B = hasB ? side() : null, W = w + 4, H = h + 2, f = new Uint8Array(W * H), b = B ? new Uint8Array(W * H) : null;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = F[y * w + x]; f[(y + 2) * W + x + 2] = v === 9 ? RAISED : v; if (b) b[(y + 2) * W + x + 2] = B[y * w + x]; }
+  return {id:'link', name, W, H, cls, pal, f, b, s:null, t:Date.now(), u:Date.now()};
+}
+async function linkFor(d) { const raw = linkBytes(d); if (!raw) return null; const z = deflateSmall(raw), use = z.length < raw.length; return LINK_BASE + '#m=' + (use ? 'd' : 'r') + b64u(use ? z : raw); }
+function openHash(h) { const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
+  try { const u = unb64u(m[2]), d = linkRead(m[1] === 'd' ? inflateRaw(u) : u); if (!d) throw 0; try { history.replaceState(null, '', '#mini'); } catch (e) {} docOpen(d, 'mini'); return true; } catch (e) { toast(T('That link does not hold a mini.')); return false; } }
+async function shareLink(d) {
+  const url = await linkFor(d); if (!url) { toast(T('Draw something first.')); return; }
+  const box = document.createElement('div'); box.className = 'stack'; const q = qrMake(url);
+  if (q) { const c = document.createElement('canvas'), k = Math.max(3, Math.floor(280 / (q.n + 8))); c.width = c.height = (q.n + 8) * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0B0807'; for (let y = 0; y < q.n; y++) for (let x = 0; x < q.n; x++) if (q.m[y * q.n + x]) g.fillRect((x + 4) * k, (y + 4) * k, k, k); c.className = 'qrc'; c.setAttribute('aria-label', 'QR'); box.append(c); }
+  const p = document.createElement('p'); p.className = 'note'; p.textContent = T(q ? 'Scan it with another phone, iPad or computer camera: the mini opens there, ready to edit. It works without an account, and the whole drawing is inside the code.' : 'This mini is too big for a QR code, but the link holds the whole drawing.'); box.append(p);
+  const r = document.createElement('div'); r.className = 'row'; const cp = document.createElement('button'); cp.type = 'button'; cp.innerHTML = ic('copy') + `<span>${esc(T('Copy the link'))}</span>`; cp.onclick = async () => { try { await navigator.clipboard.writeText(url); toast(T('Link copied.')); } catch (e) { prompt(T('Copy the link'), url); } }; r.append(cp);
+  if (navigator.share) { const sh = document.createElement('button'); sh.type = 'button'; sh.innerHTML = ic('share') + `<span>${esc(T('Share'))}</span>`; sh.onclick = () => navigator.share({title:d.name, url}).catch(() => {}); r.append(sh); } box.append(r);
+  ask({title:d.name, body:box, ok:T('Done'), only:true});
+}
+
+/* ---- backup of everything on this device ---- */
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed'];
+async function backupSave() {
+  const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
+  for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }
+  const d = new Date(), z = n => String(n).padStart(2, '0'); await save(`berkaymakes-forge-backup_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`, new Blob([JSON.stringify(o)], {type:'application/json'}), m => { $('bkMsg').textContent = m; });
+}
+async function backupLoad(j) {
+  const n = (j.docs || []).length; if (!(await ask({title:T('Restore this backup?'), text:T('It adds {0} minis to the ones you have, and brings back palettes, filaments and settings. Nothing you have is deleted.', n), ok:T('Restore')}))) return;
+  let k = 0; const have = new Set(DOCS.list.map(docSig)); for (const o of j.docs || []) { const d = docUnpack(o); if (!d) continue; if (o.auto) d.auto = true; if (have.has(docSig(d))) continue; DOCS.list.push(d); await dbPut('docs', d); k++; }
+  for (const key of BK_LS) if (j.ls && typeof j.ls[key] === 'string') { if (key === 'lmm-palettes') { let a = [], b = []; try { a = JSON.parse(lsGet(key) || '[]'); b = JSON.parse(j.ls[key]); } catch (e) {} const s = new Set(a.map(x => JSON.stringify(x))); lsSet(key, JSON.stringify(a.concat(b.filter(x => !s.has(JSON.stringify(x)))))); } else lsSet(key, j.ls[key]); }
+  for (const key of BK_KV) if (j.kv && j.kv[key] !== undefined) await kvSet(key, j.kv[key]);
+  document.dispatchEvent(new Event('forge-docs')); toast(T('Restored {0} minis. Reloading…', k)); setTimeout(() => location.reload(), 900);
+}

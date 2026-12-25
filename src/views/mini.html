@@ -86,6 +86,7 @@
             <div><div class="lab">Figure height at Medium, in mm (the reference cultist is 32 mm)</div>
               <div class="row nowrap"><input type="range" id="hRange" min="10" max="64" step="0.5" aria-label="Figure height at Medium in mm"><input type="number" id="hNum" min="5" max="120" step="0.5" aria-label="Figure height at Medium in mm" style="width:78px;flex:none"><button type="button" id="matchRef" style="flex:none">32</button></div></div>
             <label class="chk"><input type="checkbox" id="thickScale"><span>Scale thickness up with size (sturdier Large and bigger minis)</span></label>
+            <div class="stack tight"><label class="fld">Capsule of a vending machine<select id="capSel"></select></label><p class="note" id="capMsg" hidden></p><button type="button" id="capFit" hidden>Make it fit</button></div>
             <details class="sub"><summary>Custom base and scale</summary>
               <div class="two" style="margin-top:6px"><label class="fld">Base diameter (mm)<input type="number" id="baseD" min="10" max="200" step="1"></label><label class="fld">Figure scale vs Medium (×)<input type="number" id="factor" min="0.2" max="8" step="0.05"></label></div>
             </details>

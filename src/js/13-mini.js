@@ -60,7 +60,7 @@ function renderUI() {
   $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
   swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
   swatches($('baseSw'), S.baseC, i => { S.baseC = i; rebuild(); });
-  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); kindUI(MODEL ? MODEL.P : params());
+  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); { const P = MODEL ? MODEL.P : params(); kindUI(P); capUI(P); }
   const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
   $('pal').innerHTML = S.pal.map((orig, i) => {
     const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
@@ -154,6 +154,7 @@ function topUI() {
   swatches($('topASw'), topCol('a'), i => { S.topA = S.colors[i]; rebuild(); }); swatches($('topBSw'), topCol('b'), i => { S.topB = S.colors[i]; rebuild(); }); document.querySelectorAll('#topHSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === (S.topH || 0.4)));
 }
 $('topKinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.topK = b.dataset.k; S.topA = S.topB = null; rebuild(); }; $('topHSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.topH = +b.dataset.h; rebuild(); } };
+$('capSel').onchange = async e => { let v = e.target.value; if (v === 'own') { v = await ask({title:T('Room inside the capsule'), text:T('The diameter of the largest ball that fits inside, in millimetres. Keep about 1 mm free all round.'), field:T('Diameter (mm)'), value:String(S.capD || 40), ok:T('Use it')}); v = v === null || v === undefined || v === false ? S.capD : parseFloat(String(v).replace(',', '.')); } S.capD = Math.max(0, Math.min(300, +v || 0)); miniRemember(); renderUI(); }; $('capFit').onclick = capFit;
 $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.kind = b.dataset.k; rebuild(true); } }; $('keyD').onchange = e => { S.keyD = Math.max(2, Math.min(10, +e.target.value || 4)); rebuild(); }; $('keyX').oninput = e => { S.keyX = +e.target.value; $('keyXV').textContent = loc(fx(S.keyX)) + ' mm'; rebuild(); };
 $('magSel').onchange = e => { [S.magD, S.magH] = e.target.value.split('x').map(Number); rebuild(true); }; $('tokArt').onclick = e => { const b = e.target.closest('button'); if (b) { S.tokArt = b.dataset.a; rebuild(true); } }; $('tokNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); };
 $('wmOn').onchange = e => { S.wm = e.target.checked; rebuild(); };
@@ -242,7 +243,7 @@ function estimate(M = MODEL) {
 const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
 function factsDraw() {
   if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length;
-  const f = [[T('Figure'), P.tok ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
+  const f = [[T('Figure'), P.tok ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], ...(S.capD ? [[T('Capsule'), pieceBall(P) <= S.capD ? T('fits') : T('too big'), pieceBall(P) > S.capD]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
   $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
 }
 
@@ -258,6 +259,6 @@ function miniGo(from, to) { if (due) rebuild(true); if (!from.length) return; to
   S.slab = o.slab; S.baseC = o.b; S.wmC = o.w; S.order = o.o; if (LINKED && SIZES[S.size]) { E.cls = S.size; syncSig = drawSig(); edPanel(); } MODEL = buildModel(); MH.cur = miniState(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
 $('miniUndo').onclick = () => miniGo(MH.u, MH.r); $('miniRedo').onclick = () => miniGo(MH.r, MH.u);
 /* print preferences (clearances, nozzle, relief…) stay as you left them */
-const PREF = ['relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d'];
+const PREF = ['relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d', 'capD'];
 function miniRemember() { const o = {}; for (const k of PREF) o[k] = S[k]; lsSet('forge-mini-set', JSON.stringify(o)); }
 try { const o = JSON.parse(lsGet('forge-mini-set') || 'null'); if (o) for (const k of PREF) if (o[k] !== undefined && typeof o[k] === typeof S[k]) S[k] = o[k]; } catch (e) {}

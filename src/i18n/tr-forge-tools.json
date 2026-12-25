@@ -402,5 +402,22 @@
 "Files: one STL per colour (already aligned: load them together as one object with multiple parts) and a 3MF with the colours embedded.": "Dosyalar: her renk için bir STL (hizalı: hepsini çok parçalı tek nesne olarak birlikte yükle) ve renkleri içinde olan bir 3MF.",
 "A numbered set, from 1 to": "Numaralı takım, 1’den",
 "Last number of the set": "Takımın son numarası",
-"{0} tokens are on the plate planner.": "{0} jeton tabla planlayıcıda."
+"{0} tokens are on the plate planner.": "{0} jeton tabla planlayıcıda.",
+"Capsule of a vending machine": "Otomat kapsülü",
+"No capsule": "Kapsül yok",
+"2 inch, thick walls (43 mm)": "2 inç, kalın duvar (43 mm)",
+"2 inch, 2 mm walls (45 mm)": "2 inç, 2 mm duvar (45 mm)",
+"2 inch, 1 mm walls (46 mm)": "2 inç, 1 mm duvar (46 mm)",
+"My own: {0} mm": "Kendi ölçüm: {0} mm",
+"Another size…": "Başka ölçü…",
+"Fits at any angle. It needs room for a ball of {0} mm.": "Her açıda sığar. {0} mm’lik bir top kadar yer ister.",
+"Too big by {0} mm to fit at any angle. It needs room for a ball of {1} mm.": "Her açıda sığmak için {0} mm fazla büyük. {1} mm’lik bir top kadar yer ister.",
+"Make it fit": "Sığacak kadar küçült",
+"Room inside the capsule": "Kapsülün içindeki yer",
+"The diameter of the largest ball that fits inside, in millimetres. Keep about 1 mm free all round.": "İçine sığan en büyük topun çapı, milimetre olarak. Çevresinde yaklaşık 1 mm boşluk bırak.",
+"Diameter (mm)": "Çap (mm)",
+"Use it": "Kullan",
+"Capsule": "Kapsül",
+"fits": "sığar",
+"too big": "çok büyük"
 }

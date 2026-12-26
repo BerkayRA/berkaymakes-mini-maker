@@ -1652,7 +1652,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var ok = p.of && p.of[2] ? all.filter(function (o) { return shFace(o).cls === p.of[2]; }) : all, l = pick(ok.length ? ok : all, p.of ? Math.min(4, p.of[0]) : 1).map(function (o) { return ({ F: shFace(o) }); });
         if (!l.length)
             return { l: l };
-        var sum = l.reduce(function (s, q) { return s + q.F.bb.w + 3; }, -3), tall = Math.max.apply(Math, l.map(function (q) { return q.F.bb.h; })), k = Math.min(top * (p.of ? 0.72 : 0.8) / tall, w * 0.86 / sum);
+        var sum = l.reduce(function (s, q) { return s + q.F.bb.w + 3; }, -3), tall = Math.max.apply(Math, l.map(function (q) { return q.F.bb.h; })), k = Math.min(top * (p.of ? 0.72 : 0.8) / tall, SW.R * 1.76 / sum);
         var x = -sum / 2;
         for (var _i = 0, l_4 = l; _i < l_4.length; _i++) {
             var q = l_4[_i];

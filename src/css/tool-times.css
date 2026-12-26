@@ -1,0 +1,12 @@
+/* real print times */
+.timeb{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:2px 8px;margin:-2px 0;border-radius:8px;border:1px dashed var(--line2);background:none;color:inherit;font:inherit;white-space:nowrap}
+.timeb .ic,.timeb svg{width:14px;height:14px;opacity:.65}.timeb:hover{border-color:var(--acc);color:var(--ink)}.timeb.real{border-style:solid}.timeb.real svg{color:var(--ok);opacity:1}
+.fact[data-f]{cursor:pointer;font-family:inherit;min-height:0}.fact[data-f] svg{width:13px;height:13px;align-self:center;opacity:.6}.fact[data-f]:hover{border-color:var(--acc)}.fact[data-f]:hover svg{opacity:1}
+.timed .timen{font-weight:600;margin:0}.timed .dbody{display:flex;flex-direction:column;gap:12px}.timed .dbody .note{margin:0}
+.timed .dbody{padding:3px}.rtrow{display:flex;gap:12px 34px;flex-wrap:wrap}.rtf>div:last-child{display:flex;gap:14px;align-items:center}.rtf .lab{margin:0 0 4px}.rtrow label{display:inline-flex;align-items:center;gap:7px}.rtrow input{width:74px;font-size:1.35em;text-align:center;padding:8px 6px;-moz-appearance:textfield;appearance:textfield}.rtrow input::-webkit-inner-spin-button,.rtrow input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.rtsay{margin:0;min-height:1.4em;color:var(--mute)}.rtfile{align-self:flex-start}
+.nttime{display:flex;align-items:center;gap:12px;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.rtr{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}.rtr b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtr small{display:block;color:var(--mute)}.rtr .grow{min-width:0}.rtr .mono{white-space:nowrap}
+.rtbar{position:relative;display:block;height:8px;margin-top:6px;border-radius:4px;background:var(--panel2)}.rtbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc)}.rtbar u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);text-decoration:none}
+.rtkey{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.rtkey i{width:18px;height:8px;border-radius:4px;background:var(--acc)}.rtkey u{width:2px;height:14px;background:var(--ink);margin-left:10px}
+.rtf+.rtf input{width:104px}.f-phone .dlg.full.timed{height:auto}.fact[data-f]{align-items:center}.f-phone .timeb{min-height:34px;padding:4px 10px}.f-phone .fact[data-f]{min-height:30px}

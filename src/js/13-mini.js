@@ -234,26 +234,25 @@ function thumbDraw() {
 }
 
 /* the numbers that matter, always in view under the 3D preview */
-function meshVol(b) { let v = 0; const p = b.pos, t = b.idx; for (let i = 0; i < t.length; i += 3) { const a = t[i] * 3, c = t[i + 1] * 3, d = t[i + 2] * 3;
-    v += p[a] * (p[c + 1] * p[d + 2] - p[c + 2] * p[d + 1]) - p[a + 1] * (p[c] * p[d + 2] - p[c + 2] * p[d]) + p[a + 2] * (p[c] * p[d + 1] - p[c + 1] * p[d]); } return Math.abs(v) / 6; }
-/* rough weights: about 2 mm of every part prints solid (top, bottom, walls), the rest is infill. Colour changes add purge that a slicer knows better. */
-function partGrams(p, P) { if (P.gr) return P.gr.get(p.ci) || 0; let v = 0; for (const b of p.bodies) v += meshVol(b); const th = p.role === 'base' ? P.Hb : p.ci === S.slab ? P.T : Math.max(0.2, P.ft - P.T), sh = p.role === 'base' ? 2 : 2.2, solid = Math.min(1, (Math.min(th, sh) + Math.max(0, th - sh) * 0.25) / th); return v * 1.24e-3 * solid; }
+/* weight, layer times and heights of the parts, worked out once for each model: {figure, base}: {s: seconds per layer, g: Map colour -> grams, z: [[colour, from, to]]} */
+const PWORK = new WeakMap();
+function partWork(M) {
+  let w = PWORK.get(M); if (w) return w; w = {}; for (const role of ['figure', 'base']) { const o = w[role] = {s:new Float64Array(0), g:new Map(), z:[]}, l = M.parts.filter(p => p.role === role), all = l.flatMap(p => p.bodies); if (!all.length) continue; const r = ptWork(all); o.s = r.s; let i = 0;
+    for (const p of l) { const seen = new Set(); for (const b of p.bodies) { o.g.set(p.ci, (o.g.get(p.ci) || 0) + r.g[i++]); let [a, c] = b.z || [1e9, -1e9]; if (!b.z) for (let q = 2; q < b.pos.length; q += 3) { if (b.pos[q] < a) a = b.pos[q]; if (b.pos[q] > c) c = b.pos[q]; } const k = Math.round(a * 5) + '|' + Math.round(c * 5); if (!seen.has(k)) { seen.add(k); o.z.push([p.ci, a, c]); } } } }
+  PWORK.set(M, w); return w;
+}
+/* one copy on a plate of its own: grams by colour, colour changes, purge, minutes; f: what the times learn from */
 function estimate(M = MODEL) {
-  const by = new Map(); let fig = 0, base = 0; const P = M.P;      // flat pieces: their colour changes are counted from the bodies themselves
-  for (const p of M.parts) { const g = partGrams(p, P); by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
-  const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
-  if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
-  if (!isSteps()) sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
-  if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; if (S.mono) sw = 0; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
-  return {by, fig, base, g:fig + base, swaps:sw, purge, min};
+  const w = partWork(M), by = new Map(), q = PTL.k.g, sum = m => [...m.values()].reduce((a, b) => a + b, 0) * q; for (const o of [w.figure, w.base]) for (const [c, g] of o.g) by.set(c, (by.get(c) || 0) + g * q);
+  const fig = sum(w.figure.g), base = sum(w.base.g), swaps = plateSwaps(w.figure.z.concat(w.base.z)).n, f = {m:ptPlate([[w.figure.s, 1], [w.base.s, 1]]), c:swaps, w:(fig + base) / q, p:1}; return {by, fig, base, g:fig + base, swaps, purge:ptPurge(swaps), min:ptMin(f), f};
 }
 /* the print check: what the model says, and what an earlier test print says */
 function warnsDraw() { const n = ntNow(MODEL.P), l = (n ? [ntSay(n)] : []).concat(MODEL.warn); $('warns').innerHTML = l.length ? l.map((w, i) => `<li${n && !i ? ' class="seen"' : ''}>${esc(w)}</li>`).join('') : `<li class="good">${esc(T('Everything checks out for a 0.4 mm nozzle.'))}</li>`; factsDraw(); }
 const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
 function factsDraw() {
   if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length + (ntNow(P) ? 1 : 0);
-  const f = [[T(P.vx ? 'Size' : 'Figure'), P.flat ? flatSize(P) : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T(P.kind === 'solid' ? 'Tall' : 'Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), P.bd ? `${fx(P.D, 0)} × ${fx(P.bd, 0)} mm` : `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], ...(S.capD ? [[T('Capsule'), capOpen(P).ok ? T('fits') : T('too big'), !capOpen(P).ok]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
-  $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
+  const f = [[T(P.vx ? 'Size' : 'Figure'), P.flat ? flatSize(P) : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T(P.kind === 'solid' ? 'Tall' : 'Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), P.bd ? `${fx(P.D, 0)} × ${fx(P.bd, 0)} mm` : `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`, false, 'time'], ...(S.capD ? [[T('Capsule'), capOpen(P).ok ? T('fits') : T('too big'), !capOpen(P).ok]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
+  $('factBar').innerHTML = f.map(x => x[3] ? `<button type="button" class="fact" data-f="${x[3]}" title="${esc(T('Type in the real time'))}">${x[0]} <b>${loc(x[1])}</b>${ic('pencil')}</button>` : `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
 }
 
 /* undo for the print settings */

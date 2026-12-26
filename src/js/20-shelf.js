@@ -67,10 +67,5 @@ function plSizeIn(d) {
 }
 /* grams per colour and where each colour sits in height, from the real model: {fig, base: {g: Map hex -> grams, z: [[hex, from, to]]}} */
 function miniMass(d) {
-  return withMini(d, () => { const M = buildModel(), e = estimate(M), out = {figure:{g:new Map(), z:[]}, base:{g:new Map(), z:[]}}; for (const p of M.parts) { const o = out[p.role], hx = S.colors[p.ci]; o.g.set(hx, (o.g.get(hx) || 0) + partGrams(p, M.P)); const seen = new Set();
-      for (const b of p.bodies) { let a = 1e9, c = -1e9; for (let i = 2; i < b.pos.length; i += 3) { if (b.pos[i] < a) a = b.pos[i]; if (b.pos[i] > c) c = b.pos[i]; } const k = Math.round(a * 5) + '|' + Math.round(c * 5); if (!seen.has(k)) { seen.add(k); o.z.push([hx, a, c]); } } }
-    return {figure:out.figure, base:out.base, g:e.g, min:e.min, swaps:e.swaps, warn:M.warn.length}; });
+  return withMini(d, () => { const M = buildModel(), w = partWork(M), out = {warn:M.warn.length, g:0}; for (const k of ['figure', 'base']) { const g = new Map(); for (const [c, v] of w[k].g) { const h = S.colors[c]; g.set(h, (g.get(h) || 0) + v); out.g += v; } out[k] = {g, s:w[k].s, z:w[k].z.map(([c, a, b]) => [S.colors[c], a, b])}; } out.swaps = plateSwaps(out.figure.z.concat(out.base.z)).n; return out; });
 }
-/* colour changes on one plate: every layer needs each of its colours once, whatever the number of minis */
-function plateSwaps(zs) { let last = null, n = 0, top = 0, k = 0; const tall = Math.max(0, ...zs.map(z => z[2])); for (let z = 0.1; z < tall; z += 0.2, k++) { const s = new Set(); for (const [c, a, b] of zs) if (a < z && b > z) s.add(c); if (!s.size) continue; const keep = s.has(last) ? 1 : 0; const add = s.size - keep; if (k) n += add; else n += Math.max(0, s.size - 1); if (s.size > 1) top = z; const l = [...s].filter(c => c !== last); last = l.length ? l[l.length - 1] : last; } return {n, top}; }
-const SWAP_G = 0.32, SWAP_MIN = 0.9, G_MIN = 3.6, START_MIN = 7;      // purge per change, minutes per change, minutes per gram, warm-up: rough averages for a 0.4 mm nozzle

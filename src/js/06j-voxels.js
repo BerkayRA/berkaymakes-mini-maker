@@ -68,12 +68,6 @@ function vxProp(m) {
 }
 /* the lattice of a one-piece print, standing, with what holds it up while it prints */
 function vxSolid(k, code) { const pose = VOX[k].pose || 'up'; return vxUnturn(vxProp(vxTurn(vxCells(k, code), pose)), pose); }
-/* what it weighs: walls about 1 mm thick around every colour, a fifth of the rest. Number of the colour in S.colors -> grams */
-function vxGrams(m) {
-  const {W, D, H, L} = m, N = W * D, deep = new Uint8Array(L.length), out = new Map(), cell = (VX / 2) ** 2 * 0.5 * 1.24e-3, step = [1, -1, W, -W, N, -N]; let on = L;
-  for (let r = 1; r < 3; r++) { const b = new Uint8Array(L.length); for (let z = 1; z < H - 1; z++) for (let y = 1; y < D - 1; y++) for (let x = 1; x < W - 1; x++) { const i = z * N + y * W + x; if (on[i] && step.every(s => on[i + s] && L[i + s] === L[i])) b[i] = 1; } on = b; } deep.set(on);
-  for (let i = 0; i < L.length; i++) if (L[i]) out.set(L[i] - 1, (out.get(L[i] - 1) || 0) + (deep[i] ? 0.2 : 1) * cell); return out;
-}
 const vxZ = n => +((n >> 1) + (n & 1 ? 0.4 : 0)).toFixed(1);                // the height of a border between half pixels: 1 mm a pixel, on whole layers of 0.2 mm
 /* bodies from a lattice: every colour, layer for layer; layers that are the same become one body. put(number of the colour, body) */
 function vxBodies(m, put) {
@@ -159,7 +153,7 @@ function vxParams(P) {
 }
 const vxCore = p => p.c === 'k' ? +(r02(p.t * VX) - 0.2).toFixed(1) : +(r02(p.t * VX) - 0.4).toFixed(1), vxDeep = t => t < 3 ? 1.4 : 2, vxHigh = q => +(vxCore(q.p) + 0.4 + (q.pegs.length ? Math.max(...q.pegs.map(g => vxPeg(q, g))) : 0)).toFixed(1), vxPeg = (q, g) => q.p.c === 'k' ? vxDeep(g[3]) - 0.6 : vxDeep(g[3]) - 0.2;      // how high a peg stands above the drawing; on black it may have to bridge the 0.4 mm of a drawing that is not there
 function buildSolid(G, P) {
-  const o = vxCodes(), code = {}, one = S.mono ? S.slab + 1 : 0, parts = new Map(); for (const l in o) code[l] = one || o[l] + 1; const m = vxSolid(P.vx, code); P.gr = vxGrams(m); vxBodies(vxTurn(m, P.pose), (c, b) => { const ci = c - 1; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }); return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
+  const o = vxCodes(), code = {}, one = S.mono ? S.slab + 1 : 0, parts = new Map(); for (const l in o) code[l] = one || o[l] + 1; const m = vxSolid(P.vx, code); vxBodies(vxTurn(m, P.pose), (c, b) => { const ci = c - 1; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }); return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
 }
 function buildKit(G, P) {
   const c = P.card, k = P.vx, W = c.W, H = c.H, o = vxCodes(), parts = new Map(), own = G.W === W && G.H === H, add = (ci, b) => { if (!b.pos.length) return; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }, sh = (gs, x, y) => mapGroups(gs, p => [p[0] + x, p[1] + y]);

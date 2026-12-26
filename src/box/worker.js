@@ -39,7 +39,7 @@ async function engine(m) {
   if (m.do === 'stl') { const r = built(m.B, m.P), p = r.parts[m.i], data = new Uint8Array(stlBinary(p.printMesh)); return [{name: stlName(m.B, p), data}, [data.buffer]]; }
   if (m.do === 'zip') {
     const files = {}, est = [];
-    m.boxes.forEach((B, i) => { const r = built(B, m.P), t = slug(B.title || 'box'), dir = `${String(i + 1).padStart(2, '0')}-${t}/`; est.push({grams: r.est.grams, parts: r.parts.map(p => ({name: p.name, count: p.count}))});
+    m.boxes.forEach((B, i) => { const r = built(B, m.P), t = slug(B.title || 'box'), dir = `${String(i + 1).padStart(2, '0')}-${t}/`; est.push({grams: r.est.reduce((s, e, k) => s + e.g * (r.parts[k].count || 1), 0), parts: r.parts.map(p => ({name: p.name, count: p.count}))});
       for (const p of r.parts) files[dir + stlName(B, p)] = new Uint8Array(stlBinary(p.printMesh));
       for (const pl of make3MF(r.parts, m.P, B.title || 'box')) files[dir + t + '-colour' + (pl.name ? '-' + pl.name : '') + '.3mf'] = zip3(pl); });
     files['settings.json'] = enc.encode(m.settings); files['README.txt'] = enc.encode(readme(m.boxes, est, m.P, m.P.locale === 'tr'));

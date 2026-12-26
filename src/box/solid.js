@@ -1157,14 +1157,8 @@ function makeGeometry(wasm) {
   return {buildAll, buildTestKit, buildLidPlate, follower2Dims};
 }
 
-function estimate(parts, P) {
-  let g = 0, mins = 0; const per = [];
-  for (const p of parts) {
-    const v = p.printMesh.volume / 1000 * (p.count || 1), grams = v * P.pla * 0.9, t = v * 1000 / 11 / 60 + (p.small ? 1 : 4);
-    per.push({name: p.name, grams, minutes: t, count: p.count || 1}); g += grams; mins += t;
-  }
-  return {grams: g, minutes: mins, per};
-}
+/* weight and layer times of every part; what a plate takes follows from the parts that stand on it */
+function estimate(parts, P) { return parts.map(p => { const m = p.printMesh, w = ptWork([{pos: m.pos, idx: m.tri}], PT.box, m.numProp); return {s: w.s, g: w.g[0] * P.pla / 1.24, z: [m.bbox.min[2], m.bbox.max[2]]}; }); }
 
 function stlBinary(mesh, label = 'Layered Mini Box Maker - BerkayMakes') {
   const nt = mesh.tri.length / 3, buf = new ArrayBuffer(84 + nt * 50), dv = new DataView(buf), np = mesh.numProp, p = mesh.pos;

@@ -142,7 +142,7 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'diary'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }

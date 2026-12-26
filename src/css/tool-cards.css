@@ -8,3 +8,4 @@
 .cdpage{margin:0;display:grid;gap:6px;justify-items:center}.cdpage canvas{display:block;box-shadow:var(--shadow);background:#fff;border-radius:3px}.cdpage figcaption{font-size:12px}
 .f-pad .cardsws{grid-template-columns:232px minmax(0,1fr) 262px}.f-pad .cardsws .shside{width:auto}.f-pad .cdkinds{grid-template-columns:repeat(2,minmax(0,1fr))}
 .f-phone .cardsws{display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .cdlist,.f-phone .cardsws .shside{border:0;border-bottom:1px solid var(--line);width:auto;overflow:visible;flex:none}.f-phone .cdmain{flex:none;order:3}.f-phone .cdstage{overflow:visible;padding:14px 10px 24px}.f-phone .cardsws .shside{order:2}
+.pklook{margin:0;display:grid;gap:8px;justify-items:center}.pklook canvas{border-radius:14px;background:#fff;box-shadow:var(--shadow);display:block}.pkfold{display:grid;grid-template-columns:auto minmax(120px,260px) auto;gap:12px;align-items:center;font-size:14px}

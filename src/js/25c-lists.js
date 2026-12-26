@@ -42,7 +42,7 @@ async function listOrder(r) {
 async function listShare(kind, l, name) {
   if (!l.length) { toast(T('There are no minis on the list yet.')); return; } const url = await listLink(kind, l, name ? {name} : {}), D = dlg$({title:T('Send this list'), cls:'lists'}), big = url.length > 30000;
   D.body.append(el$('p', 'muted', esc(T('Open the link on your phone, iPad or computer, and the same minis are there. The link holds everything, so nothing is uploaded.'))), listPics(l, 12)); if (big) D.body.append(el$('p', 'note warnt', esc(T('This list is long. Some chat apps cut long links, so the file is safer.'))));
-  D.btn('Save as a file', 'file', () => save((slug(name) || 'minis') + '.forge', new Blob([JSON.stringify(listJSON(kind, l, name ? {name} : {}))], {type:'application/json'}), m => toast(m))); if (navigator.share) D.btn('Share', 'share', () => navigator.share({title:name || T('Minis'), url}).catch(() => {}));
+  D.btn('Save as a file', 'file', () => save((slug(name) || 'minis') + '.forge', new Blob([JSON.stringify(listJSON(kind, l, name ? {name} : {}))], {type:'application/json'}), m => toast(m))); if (TBL.ok) D.btn('Use on the BerkayMakes table', 'play', async () => tableOpen(listLink('minis', l, name ? {name} : {}))); if (navigator.share) D.btn('Share', 'share', () => navigator.share({title:name || T('Minis'), url}).catch(() => {}));
   D.btn('Copy the link', 'copy', async () => { try { await navigator.clipboard.writeText(url); toast(T('Link copied.')); D.close(); } catch (e) { prompt(T('Copy the link'), url); } }, 'primary');
 }
 $('plLink').onclick = () => listShare('plates', PL.items.map(i => ({d:i.d, q:i.q})), '');

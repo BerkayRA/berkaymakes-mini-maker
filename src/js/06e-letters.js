@@ -31,7 +31,7 @@ const inCircle = (gl, R, u) => { const w = Math.max(0, ...gl.map(g => g.w)) * u 
 /* ---- the name on the base: letters on its top, along the front edge (and the back edge), clear of the figure ---- */
 const nameTxt = () => (S.bnTxt || S.name || '').trim();
 function namePlan(P) {
-  if (!S.bnOn || P.kind !== 'mini') return null; const gl = pxGlyphs(nameTxt()); if (!gl.length) return null; const dn = Math.max(...gl.map(g => g.dn)), clear = P.ft / 2 + 0.7, top = Math.max(0.8, Math.min(2.4, P.rt * 0.075)); let u = top, q = null;
+  if (!S.bnOn || P.kind !== 'mini' || P.bd) return null; const gl = pxGlyphs(nameTxt()); if (!gl.length) return null; const dn = Math.max(...gl.map(g => g.dn)), clear = P.ft / 2 + 0.7, top = Math.max(0.8, Math.min(2.4, P.rt * 0.075)); let u = top, q = null;
   for (; u >= 0.36; u -= 0.02) { const Rb = inCircle(gl, P.rt - 0.6, u) - dn * u, a = arcSpan(gl, Rb, u); if (a.Ri > clear && a.span / 2 <= Math.acos(clear / a.Ri)) { q = Object.assign(a, {u, Rb}); break; } } if (!q) return {bad:true};
   q.at = S.bnBack ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI / 2]; q.gl = gl; return q;
 }

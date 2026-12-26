@@ -6,27 +6,28 @@
     <div class="end"><button type="button" class="primary" id="tmPlates" data-tip="tmPlates">{{i:plates}}<span>Put on plates</span></button></div>
   </header>
   <div class="terr">
-    <aside class="tml scroll" aria-label="Grounds"><div class="lab">Ground</div><div class="tmgr" id="tmGround"></div><div id="tmCols" class="stack tight"></div></aside>
+    <aside class="tml scroll" aria-label="Grounds"><div class="seg wide" id="tmWhat" role="group" aria-label="What to paint"><button type="button" data-w="g">Ground</button><button type="button" data-w="w">Walls</button></div><div class="tmgr" id="tmGround"></div><div class="tmgr" id="tmWallK"></div><div id="tmCols" class="stack tight"></div></aside>
     <div class="tmstage" id="tmStage"><canvas id="tmCv" aria-label="The map"></canvas><div class="tmzoom"><button type="button" class="icon" id="tmIn" aria-label="Zoom in">{{i:zoomIn}}</button><button type="button" class="icon" id="tmOut" aria-label="Zoom out">{{i:zoomOut}}</button><button type="button" class="icon" id="tmFit" aria-label="Whole map">{{i:fit}}</button></div><p class="tmhint" id="tmHint"></p></div>
     <aside class="tmr scroll" aria-label="Map">
       <section class="panel setcard"><h2>Map</h2>
         <label class="fld"><span>Name</span><input type="text" id="tmName" maxlength="40"></label>
         <div class="two"><label class="fld"><span>Squares wide</span><input type="number" id="tmW" min="1" max="40"></label><label class="fld"><span>Squares tall</span><input type="number" id="tmH" min="1" max="40"></label></div>
         <div><div class="lab">Show the squares</div><div class="seg wide" id="tmGrid" role="group" aria-label="Show the squares"><button type="button" data-g="mark">Corners</button><button type="button" data-g="line">Lines</button><button type="button" data-g="off">No</button></div></div>
-        <div class="row"><button type="button" id="tmGen" data-tip="tmGen">{{i:dice}}<span>Random dungeon</span></button><button type="button" id="tmCave" data-tip="tmCave">{{i:dice}}<span>Random cave</span></button><button type="button" id="tmWalls" data-tip="tmWalls">{{i:outline}}<span>Rock around it</span></button><button type="button" id="tmSeed" data-tip="tmSeed">{{i:swap}}<span>Other stones</span></button><button type="button" id="tmClear">{{i:trash}}<span>Clear</span></button></div>
+        <div class="row"><button type="button" id="tmGen" data-tip="tmGen">{{i:dice}}<span>Random dungeon</span></button><button type="button" id="tmCave" data-tip="tmCave">{{i:dice}}<span>Random cave</span></button><button type="button" id="tmWalls" data-tip="tmWalls">{{i:outline}}<span>Rock around it</span></button><button type="button" id="tmEdgeW" data-tip="tmEdgeW">{{i:rect}}<span>Walls around it</span></button><button type="button" id="tmSeed" data-tip="tmSeed">{{i:swap}}<span>Other stones</span></button><button type="button" id="tmClear">{{i:trash}}<span>Clear</span></button></div>
       </section>
       <section class="panel setcard"><h2>Tiles to print</h2>
         <div><div class="lab">Largest tile, in squares</div><div class="seg wide" id="tmSize" role="group" aria-label="Largest tile, in squares"><button type="button" data-n="2">2 × 2</button><button type="button" data-n="3">3 × 3</button><button type="button" data-n="4">4 × 4</button><button type="button" data-n="6">6 × 6</button></div></div>
+        <div><div class="lab">Walls and doors</div><div class="seg wide" id="tmHow" role="group" aria-label="Walls and doors"><button type="button" data-h="long" data-tip="tmLong">Long</button><button type="button" data-h="one" data-tip="tmOne">Single</button><button type="button" data-h="no">None</button></div></div>
         <div class="plfacts" id="tmFacts"></div>
         <label class="chk"><input type="checkbox" id="tmShow"><span>Show the tiles on the map</span></label>
         <button type="button" id="tmPlanBtn" data-tip="tmPlanBtn">{{i:photo}}<span>Building plan (PNG)</span></button>
-        <p class="note">A square is 25.4 mm. Tiles are 4 mm thick. Small clips from below hold them together: lay a clip half under one tile and press the next one onto it. Each tile has its number underneath, as on the building plan.</p>
+        <p class="note">A square is 25.4 mm. Tiles are 4 mm thick. Small clips from below hold them together: lay a clip half under one tile and press the next one onto it. Each tile has its number underneath, as on the building plan. Walls and doors stand on slim feet: on the tiles, on the rock or right beside them.</p>
         <label class="fld"><span>Play of the clips, per side (mm)</span><input type="number" id="tmPlay" min="0" max="0.5" step="0.05"></label>
         <button type="button" id="tmTest" data-tip="tmTest">{{i:check}}<span>Test the fit first</span></button>
       </section>
       <section class="panel setcard"><h2>For online tables</h2>
         <label class="fld"><span>Pixels per square</span><select id="tmPx"><option>72</option><option selected>96</option><option>144</option></select></label>
-        <div class="row"><button type="button" id="tmPng">{{i:photo}}<span>Picture (PNG)</span></button><button type="button" id="tmVtt" data-tip="tmVtt">{{i:grid}}<span>With walls (dd2vtt)</span></button></div>
+        <div class="row"><button type="button" id="tmPng">{{i:photo}}<span>Picture (PNG)</span></button><button type="button" id="tmVtt" data-tip="tmVtt">{{i:grid}}<span>With walls (dd2vtt)</span></button><button type="button" id="tmTable" data-table hidden>{{i:play}}<span>Use on the BerkayMakes table</span></button></div>
       </section>
       <section class="panel setcard"><h2>My maps</h2><div id="tmMaps" class="stack tight"></div>
         <div class="row"><button type="button" id="tmNew">{{i:plus}}<span>New map</span></button><button type="button" id="tmLink">{{i:share}}<span>Send this map</span></button></div></section>

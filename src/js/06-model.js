@@ -26,18 +26,18 @@ function params() {
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
   const sinkD = 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
-  const D = S.baseD, Hb = baseHb(D);
+  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, D = strip ? Math.max(Lw - 2 * (S.bsIn || 0), S.bsIn ? 12 : 20) : S.baseD, Hb = strip ? 4 : baseHb(D), bd = strip ? Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;
   const rb = D / 2, rt = rb - 0.25 * Hb;
   const floorMin = S.wm ? BAND + 0.4 : 0.7;
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
   const extent = (bx1 - bx0 + 1) * cell, tabCx = (bx0 + bx1 + 1) / 2 * cell;
-  const tabW = Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
+  const tabW = strip ? Math.min(D - 5, Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
   const tabD = Math.max(1, Math.min(3 * f, Hb - floorMin - 0.3));
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2};
-  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, room:groundRoom(D, ft),
+  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -168,8 +168,8 @@ function buildModel() {
   const x0 = P.tabCx - P.tabW / 2, x1 = P.tabCx + P.tabW / 2, ch = P.tabCh;
   add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
-  add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot));
-  wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0);
+  add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd));
+  if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0);
   for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
   } else if (P.kind === 'key') { if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
   else if (!P.mag) warn.push(T('There is no room for a {0} mm magnet with a full wall around it. Choose a smaller magnet or a bigger size.', fx(S.magD, 0)));

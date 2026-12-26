@@ -82,15 +82,17 @@ function extrude(groups, z0, z1) {
   return {pos, idx, g:groups, z:[z0, z1]};         // g and z: the flat shape, for pictures from above
 }
 const circle = (r, N = 128) => Array.from({length:N}, (_, i) => [r * Math.cos(2 * Math.PI * i / N), r * Math.sin(2 * Math.PI * i / N)]);
-function baseUpper(rb, rt, z0, Hb, sl, N = 128) {
-  const pos = [], idx = [], P = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
-  const bot = circle(rb, N).map(p => P(p[0], p[1], z0)), top = circle(rt, N).map(p => P(p[0], p[1], Hb));
+/* the outline of a strip base, half as long as a and half as deep as b, with round corners */
+function stripOutline(a, b, n = 8) { const r = Math.min(2, b * 0.6), o = []; for (const [x, y, q] of [[a - r, -b + r, 3], [a - r, b - r, 0], [-a + r, b - r, 1], [-a + r, -b + r, 2]]) for (let i = 0; i <= n; i++) { const t = (q + i / n) * Math.PI / 2; o.push([x + r * Math.cos(t), y + r * Math.sin(t)]); } return o; }
+function baseUpper(rb, rt, z0, Hb, sl, N = 128, bd = 0) {      // bd: a strip that deep instead of a round base
+  const pos = [], idx = [], P = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; }, edge = r => bd ? stripOutline(r, bd / 2 - (rb - r)) : circle(r, N); if (bd) N = edge(rb).length;
+  const bot = edge(rb).map(p => P(p[0], p[1], z0)), top = edge(rt).map(p => P(p[0], p[1], Hb));
   for (let i = 0; i < N; i++) { const a = bot[i], c = bot[(i + 1) % N], a1 = top[i], c1 = top[(i + 1) % N]; idx.push(a, c, c1, a, c1, a1); }
   const ctr = P(0, 0, z0); for (let i = 0; i < N; i++) idx.push(ctr, bot[(i + 1) % N], bot[i]);
   const rect = (hw, ht, z) => [[-hw, sl.cy - ht], [hw, sl.cy - ht], [hw, sl.cy + ht], [-hw, sl.cy + ht]].map(p => P(p[0], p[1], z));
   const hw = sl.w / 2, ht = sl.t / 2;
   const mouth = rect(hw + LEAD, ht + LEAD, Hb), neck = rect(hw, ht, Hb - LEAD), floor = rect(hw, ht, Hb - sl.depth);
-  const {flat, t} = capTriangulate([circle(rt, N), mouth.map(v => [pos[v * 3], pos[v * 3 + 1]])], N + 4);
+  const {flat, t} = capTriangulate([edge(rt), mouth.map(v => [pos[v * 3], pos[v * 3 + 1]])], N + 4);
   const ids = [...top, ...mouth];
   for (let k = 0; k < t.length; k += 3) { let a = t[k], c = t[k + 1], d = t[k + 2];
     const s = (flat[2 * c] - flat[2 * a]) * (flat[2 * d + 1] - flat[2 * a + 1]) - (flat[2 * d] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]);

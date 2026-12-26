@@ -79,7 +79,7 @@ function extrude(groups, z0, z1) {
       for (let i = 0; i < m; i++) { const a = b + off + i, c = b + off + (i + 1) % m; idx.push(a, c, c + n, a, c + n, a + n); }
       off += m; }
   }
-  return {pos, idx};
+  return {pos, idx, g:groups, z:[z0, z1]};         // g and z: the flat shape, for pictures from above
 }
 const circle = (r, N = 128) => Array.from({length:N}, (_, i) => [r * Math.cos(2 * Math.PI * i / N), r * Math.sin(2 * Math.PI * i / N)]);
 function baseUpper(rb, rt, z0, Hb, sl, N = 128) {

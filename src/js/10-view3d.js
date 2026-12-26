@@ -53,16 +53,17 @@ function show3(M, keepView) {
     fig.position.set(sx, -(P.figH - P.tabD) / 2, 0); base.position.set(sx + P.figW + 12 + P.D / 2, 0, 0);
     const bed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(BED, BED)), new THREE.LineBasicMaterial({color:0xd7263d}));
     V.root.add(bed); V.target.set(0, 0, 0); V.size = Math.max(total, P.figH) * 0.62; V.halfW = total / 2;
-  } else if (P.kind === 'token') {                 // a token lies on the table; "Back" turns it over
+  } else if (P.flat) {                             // a token or ring lies on the table; "Back" turns it over
     fig.matrixAutoUpdate = false; if (S.view === 'back') fig.matrix.set(-1, 0, 0, P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, -1, P.ft, 0, 0, 0, 1); else fig.matrix.set(1, 0, 0, -P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, 1, 0, 0, 0, 0, 1);
-    V.target.set(0, 0, P.ft / 2); V.size = P.figW * 0.58; V.halfW = P.figW / 2;
+    V.target.set(0, 0, P.ft / 2); V.size = Math.max(P.figW, P.figH) * 0.58; V.halfW = P.figW / 2;
+    if (P.rng && S.view !== 'back') { const Hb = baseHb(P.rng.D), g = new THREE.CylinderGeometry(P.rng.D / 2 - 0.25 * Hb, P.rng.D / 2, Hb, 64), m = new THREE.Mesh(g, V.ghost || (V.ghost = new THREE.MeshStandardMaterial({color:0x8d8576, roughness:0.8, transparent:true, opacity:0.32, depthWrite:false}))); g.rotateX(Math.PI / 2); m.position.set(0, P.figH / 2 - P.rng.ro, Hb / 2); V.root.add(m); }      // the base that stands in it, only to look at
   } else {
     const up = P.figH + P.Hb + (P.ring ? P.ring.ext : 0); fig.matrixAutoUpdate = false;
     fig.matrix.set(1, 0, 0, -P.tabCx, 0, 0, -1, P.ft / 2, 0, 1, 0, P.Hb, 0, 0, 0, 1);
     V.target.set(0, 0, up * 0.45); V.size = Math.max(up, P.D) * 0.55; V.halfW = Math.max(P.figW, P.D) / 2;
   }
   V.root.add(grid, fig, base);
-  const lies = P.kind === 'token' && S.view !== 'print'; if (V.kind !== P.kind) { V.kind = P.kind; keepView = false; }
+  const lies = P.flat && S.view !== 'print'; if (V.kind !== P.kind) { V.kind = P.kind; keepView = false; }
   if (!keepView) { V.dist = 1; V.theta = lies ? -Math.PI / 2 - 0.25 : S.view === 'back' ? Math.PI / 2 - 0.5 : -Math.PI / 2 - 0.5; V.phi = S.view === 'print' ? 0.95 : lies ? 0.98 : 0.3; }
   draw3();
 }

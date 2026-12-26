@@ -9,7 +9,7 @@ function thicknessFor(f, nRelief, back = true) {      // same rules as params(),
   return S.relief === 'single' ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + (nRelief - 1) * r02(S.adv.next * tf);
 }
 function params() {
-  const G = S.grid, f = S.factor, kind = kindOf(), back = S.backMode !== 'none' && kind !== 'magnet' && kind !== 'token';
+  const G = S.grid, f = S.factor, kind = kindOf(), back = S.backMode !== 'none' && kind !== 'magnet' && !FLAT[kind];
   const tf = S.thickScale ? f : Math.min(f, 1); // thickness factor: small minis always thin down; scaling up is optional
   const cell = S.hMed * f / G.H;
   const backD = back ? r02(S.adv.back) : 0;
@@ -114,7 +114,7 @@ function detailCheck(G, P) {
   return {thin: thinComp.size, gaps};
 }
 function buildModel() {
-  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P);
+  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);
   const toMM = p => [p[0] * P.cell, p[1] * P.cell];
@@ -189,6 +189,7 @@ function buildModel() {
   if (G.mismatch) warn.push(T('The back does not match the front outline in {0} cells: {1} fall outside it and are left out, {2} inside it have no back colour and use the base colour. They are highlighted under Back fit.', G.mismatch, G.extra, G.missing));
   if (P.kind === 'mini' && P.extent > P.room + 0.05) warn.push(T('The ground line (the bottom row) is {0} px, {1} mm wide, but the base top only has room for {2} mm under the figure, so it overhangs the edge. Shorten it to {3} px or less, centred under the figure (the Pixel editor\'s "Add ground line" does this).', Math.round(P.extent / P.cell), fx(P.extent), fx(P.room), Math.floor(P.room / P.cell)));
   if (P.kind === 'mini' && P.extent < 6 * P.f) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
+  if (S.bnOn && P.kind === 'mini') { const n = namePlan(P); if (n && n.bad) warn.push(T('The name does not fit on this base. Choose a shorter one or a bigger size.')); else if (n && n.u < 0.6) warn.push(T('The letters on the base are only {0} mm per pixel, too fine for a 0.4 mm nozzle. Choose a shorter name or a bigger size.', fx(n.u, 2))); if (n && !n.bad && contrast(S.colors[bestInk(S.bnC)], S.colors[S.baseC]) < 1.6) warn.push(T('The name has nearly the same colour as the base. Choose another one.')); }
   if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
   if (P.figW + P.D + 12 > BED - 6 || Math.max(P.figH + P.tabD, P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
   if (P.ft < 0.08 * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));

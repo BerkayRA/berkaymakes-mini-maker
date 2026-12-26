@@ -98,7 +98,7 @@ function plCost(p) {
 
 /* ---- drawing ---- */
 function plPic(it, fil) {                                // the front as it will print, in the colours of the chosen spools
-  const k = it.sig + '|' + [...fil].map(([h, f]) => h + f.hex).join(); let c = PL.pics.get(k); if (c) return c; const z = plSize(it); if (z && z.kind === 'token') { c = withMini(it.d, () => tokenPic(240, h => (fil.get(h.toLowerCase()) || {hex:h}).hex)); PL.pics.set(k, c); return c; } const g = gridOf(it.d); c = document.createElement('canvas'); c.width = g.W; c.height = g.H; const x = c.getContext('2d'), im = x.createImageData(g.W, g.H), rgb = g.pal.map(h => rgbOf((fil.get(h.toLowerCase()) || {hex:h}).hex));
+  const k = it.sig + '|' + [...fil].map(([h, f]) => h + f.hex).join(); let c = PL.pics.get(k); if (c) return c; const z = plSize(it); if (z && z.kind === 'token') { c = withMini(it.d, () => tokenPic(240, h => (fil.get(h.toLowerCase()) || {hex:h}).hex)); PL.pics.set(k, c); return c; } if (z && FLAT[z.kind]) { c = withMini(it.d, () => flatPic(buildModel(), 300, h => (fil.get(h.toLowerCase()) || {hex:h}).hex)); PL.pics.set(k, c); return c; } const g = gridOf(it.d); c = document.createElement('canvas'); c.width = g.W; c.height = g.H; const x = c.getContext('2d'), im = x.createImageData(g.W, g.H), rgb = g.pal.map(h => rgbOf((fil.get(h.toLowerCase()) || {hex:h}).hex));
   for (let i = 0; i < g.W * g.H; i++) if (g.front[i] >= 0) { const [r, q, b] = rgb[g.front[i]]; im.data[i * 4] = r; im.data[i * 4 + 1] = q; im.data[i * 4 + 2] = b; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); if (PL.pics.size > 300) PL.pics.clear(); PL.pics.set(k, c); return c;
 }
 function plPaint(cv, p, px, plain) {

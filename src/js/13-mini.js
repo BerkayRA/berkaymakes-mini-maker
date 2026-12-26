@@ -1,7 +1,8 @@
 /* ---------- UI ---------- */
-function swatches(el, cur, pick) {
-  el.innerHTML = S.pal.map((_, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}" aria-label="${T('Colour {0}', i + 1)}, ${S.colors[i]}" title="${S.colors[i]}" style="background:${S.colors[i]}"></button>`).join('');
-  el.onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
+/* add: a + at the end takes a colour that is not in the drawing */
+function swatches(el, cur, pick, add) {
+  el.innerHTML = S.pal.map((_, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}" aria-label="${T('Colour {0}', i + 1)}, ${S.colors[i]}" title="${S.colors[i]}" style="background:${S.colors[i]}"></button>`).join('') + (add ? `<button type="button" class="swadd" data-add aria-label="${esc(T('Another colour'))}" title="${esc(T('Another colour'))}">${ic('plus')}</button>` : '');
+  el.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add === undefined) { pick(+b.dataset.i); return; } const h = await pickColour(); if (h) pick(xcUse(h)); };
 }
 /* ---------- back fit panel: the back as seen from behind, with mismatches highlighted ---------- */
 function drawFit() {
@@ -59,12 +60,12 @@ function renderUI() {
   $('aSlab').value = S.adv.slab; $('aFirst').value = S.adv.first; $('aNext').value = S.adv.next; $('aSingle').value = S.adv.single; $('aBack').value = S.adv.back;
   $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
   swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
-  swatches($('baseSw'), S.baseC, i => { S.baseC = i; rebuild(); });
-  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); { const P = MODEL ? MODEL.P : params(); kindUI(P); capUI(P); }
+  swatches($('baseSw'), S.baseC, i => { S.baseC = i; if (S.wm && contrast(S.colors[S.wmC], S.colors[i]) < 1.6) S.wmC = bestInk(null); rebuild(); }, true);
+  swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); nameUI(); { const P = MODEL ? MODEL.P : params(); kindUI(P); capUI(P); }
   const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
   $('pal').innerHTML = S.pal.map((orig, i) => {
     const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
-    const role = i === S.slab ? T('Base layer') + (P ? ` · ${loc(fx(P.backD))}–${loc(fx(P.T))} mm` : '') : rel ? (S.relief === 'stepped' ? T('Level {0}', P.levels.indexOf(i) + 1) + ' · ' : T('Relief') + ' · ') + T('top at {0} mm', fx(P.tops[i])) : G.backCount[i] ? T('Back only') : T('Unused');
+    const role = i === S.slab ? T('Base layer') + (P ? ` · ${loc(fx(P.backD))}–${loc(fx(P.T))} mm` : '') : rel ? (S.relief === 'stepped' ? T('Level {0}', P.levels.indexOf(i) + 1) + ' · ' : T('Relief') + ' · ') + T('top at {0} mm', fx(P.tops[i])) : G.backCount[i] ? T('Back only') : i >= (G.nArt || 99) ? T('Not in the drawing') : T('Unused');
     const mv = S.relief === 'stepped' && rel ? `<div class="mv"><button type="button" data-up="${i}" aria-label="${T('Move {0} down a level', orig)}" title="${T('Lower')}">↓</button><button type="button" data-dn="${i}" aria-label="${T('Move {0} up a level', orig)}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
     return `<div class="p"><input type="color" data-c="${i}" value="${S.colors[i]}" aria-label="${T('Recolour {0}', orig)}"><div class="nm">${S.colors[i] === orig ? orig : `${S.colors[i]} <small style="display:inline">(${T('was {0}', orig)})</small>`}<small>${role} · ${LANG === 'tr' ? '%' + loc(fx(100 * G.frontCount[i] / tot, 1)) : fx(100 * G.frontCount[i] / tot, 1) + '%'} ${T('of front')}</small></div>${mv}</div>`;
   }).join('') + (P && P.rN ? (() => {        // the raised outline: base-colour pixels marked in the pixel editor
@@ -88,9 +89,9 @@ function renderStats() {
   if (P.rN) rows.push([`${dot(S.slab)}${T('Raised outline')}`, `${fx(P.T)}–${fx(P.raiseTop)} mm`]);
   if (P.nSunk) rows.push([T('Sunk small details'), T('{0} areas from {1} mm', P.nSunk, fx(P.T - P.sinkD))]);
   rows.push([T('Clean colour edges'), (S.blackKeep ? T('colour seams {0} mm · full size along black', fx(2 * S.colGap, 2)) : T('colour seams {0} mm · outline −{1} mm', fx(2 * S.colGap, 2), fx(S.edgeIn, 2))) + (P.nRecess ? ' · ' + T('{0} details one layer lower', P.nRecess) : '')]);
-  if (P.ring) rows.push([T('Ring'), T('Ø {0} mm hole', fx(2 * P.ring.r))]); if (P.mag) rows.push([T('Magnet pocket'), `Ø ${fx(2 * P.mag.r)} × ${fx(P.mag.h)} mm`]); if (P.tok) rows.push([`${dot(tokRim())}${T('Rim')}`, `${fx(P.tok.w)} mm`]);
+  if (P.ring) rows.push([T('Ring'), T('Ø {0} mm hole', fx(2 * P.ring.r))]); if (P.mag) rows.push([T('Magnet pocket'), `Ø ${fx(2 * P.mag.r)} × ${fx(P.mag.h)} mm`]); if (P.tok) rows.push([`${dot(tokRim())}${T('Rim')}`, `${fx(P.tok.w)} mm`]); if (P.rng) rows.splice(0, rows.length, [`${dot(S.baseC)}${T('Ring')}`, T('Ø {0} mm inside, Ø {1} mm outside', fx(2 * P.rng.ri), fx(2 * P.rng.ro))], [T('Goes around a base of'), `Ø ${fx(P.rng.D, 0)} mm`], [T('Height'), `${fx(P.rng.T)} + ${fx(P.rng.z - P.rng.T)} mm`], [`${dot(bestInk(S.rgC))}${T(P.rng.letters ? 'Letters' : 'Sign')}`, T('{0} mm per pixel', fx(P.rng.u, 2))]);
   if (P.D) rows.push([`${dot(S.baseC)}${T('Base')}`, T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
-  if (P.top) rows.push([`${dot(topCol(TOPS[S.topK].a === 'base' ? 'b' : 'a'))}${T('Top of the base')}`, T('{0}, {1} mm high', T(TOPS[S.topK].n), fx(P.top))]);
+  if (P.top && S.topK && S.topK !== 'plain') rows.push([`${dot(topCol(TOPS[S.topK].a === 'base' ? 'b' : 'a'))}${T('Top of the base')}`, T('{0}, {1} mm high', T(TOPS[S.topK].n), fx(S.topH || 0.4))]); if (P.D && S.bnOn) { const n = namePlan(P); if (n && !n.bad) rows.push([`${dot(bestInk(S.bnC))}${T('Name on the base')}`, T('{0} mm per pixel', fx(n.u, 2))]); }
   if (S.wm && (P.D || P.tok)) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
   if (P.D) rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
   $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
@@ -116,13 +117,13 @@ function rolesAuto() {                              // base layer = most common 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = F[y * W + x]; if (l < 0) continue;
     if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || F[y * W + x - 1] < 0 || F[y * W + x + 1] < 0 || F[(y - 1) * W + x] < 0 || F[(y + 1) * W + x] < 0) edge[l]++; }
   S.slab = edge.indexOf(Math.max(...edge)); S.baseC = S.slab; S.order = S.front.isDefault ? DEFAULT_ORDER.map(h => g.pal.indexOf(h)).filter(i => i >= 0) : []; fixOrder();
-  const others = g.pal.map((_, i) => i).filter(i => i !== S.slab);
+  const others = g.pal.map((_, i) => i).filter(i => i !== S.slab && !(i >= g.nArt));
   S.wmC = others.length ? others.sort((a, b) => contrast(g.pal[b], g.pal[S.slab]) - contrast(g.pal[a], g.pal[S.slab]))[0] : S.slab;
 }
 async function reload(resetColours, keep) {
   const my = ++busy; status('Reading artwork…');
   try {
-    const g = await loadArtwork(); if (my !== busy) return;
+    const g = await loadArtwork(); if (my !== busy) return; xcSync(g);
     g.frontCount = g.pal.map(() => 0); g.backCount = g.pal.map(() => 0);
     for (let i = 0; i < g.front.length; i++) { if (g.front[i] >= 0) g.frontCount[g.front[i]]++; if (g.back && g.back[i] >= 0) g.backCount[g.back[i]]++; }
     const same = S.grid && S.grid.pal.join() === g.pal.join();
@@ -157,6 +158,10 @@ $('topKinds').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('capSel').onchange = async e => { let v = e.target.value; if (v === 'own') { v = await ask({title:T('Room inside the capsule'), text:T('The diameter of the largest ball that fits inside, in millimetres. Keep about 1 mm free all round.'), field:T('Diameter (mm)'), value:String(S.capD || 40), ok:T('Use it')}); v = v === null || v === undefined || v === false ? S.capD : parseFloat(String(v).replace(',', '.')); } S.capD = Math.max(0, Math.min(300, +v || 0)); miniRemember(); renderUI(); }; $('capFit').onclick = capFit;
 $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.kind = b.dataset.k; rebuild(true); } }; $('keyD').onchange = e => { S.keyD = Math.max(2, Math.min(10, +e.target.value || 4)); rebuild(); }; $('keyX').oninput = e => { S.keyX = +e.target.value; $('keyXV').textContent = loc(fx(S.keyX)) + ' mm'; rebuild(); };
 $('magSel').onchange = e => { [S.magD, S.magH] = e.target.value.split('x').map(Number); rebuild(true); }; $('tokArt').onclick = e => { const b = e.target.closest('button'); if (b) { S.tokArt = b.dataset.a; rebuild(true); } }; $('tokNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); };
+$('rgK').onclick = e => { const b = e.target.closest('button'); if (b) { S.rgK = b.dataset.r; rebuild(true); } }; $('rgTxt').oninput = e => { S.rgTxt = e.target.value.slice(0, 40); rebuild(); }; $('rgNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); }; $('rgGap').onchange = e => { S.rgGap = Math.max(0, Math.min(2, parseFloat(String(e.target.value).replace(',', '.')) || 0)); rebuild(true); };
+/* the name around the base */
+function nameUI() { $('bnOn').checked = !!S.bnOn; $('bnBox').hidden = !S.bnOn; const t = $('bnTxt'); t.placeholder = S.name || ''; if (t !== document.activeElement) t.value = S.bnTxt || ''; $('bnBack').checked = !!S.bnBack; swatches($('bnInk'), bestInk(S.bnC), i => { S.bnC = S.colors[i]; rebuild(); }, true); }
+$('bnOn').onchange = e => { S.bnOn = e.target.checked; rebuild(true); }; $('bnTxt').oninput = e => { S.bnTxt = e.target.value.slice(0, 40); rebuild(); }; $('bnBack').onchange = e => { S.bnBack = e.target.checked; rebuild(true); };
 $('wmOn').onchange = e => { S.wm = e.target.checked; rebuild(); };
 $('wmSize').oninput = e => { S.wmSize = +e.target.value; $('wmSizeV').textContent = S.wmSize + '%'; rebuild(); };
 $('reliefSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.relief = b.dataset.r; rebuild(true); } };
@@ -164,8 +169,9 @@ $('fitEdit').onclick = () => fromMini(true);
 $('backSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.backMode = b.dataset.b; if (S.backMode === 'svg' && !S.back.svg) { renderUI(); $('upBack').click(); return; } reload(false); };
 $('viewBtns').onclick = e => { const b = e.target.closest('button'); if (!b || !MODEL) return; S.view = b.dataset.v; renderUI(); show3(MODEL, false); };
 $('pixelMode').onchange = e => { S.pixel = e.target.checked; reload(true); };
-$('pal').addEventListener('input', e => { const i = e.target.dataset.c; if (i === undefined) return; S.colors[+i] = e.target.value; for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]); draw3(); draw2(); thumbDraw(); });
-$('pal').addEventListener('change', e => { if (e.target.dataset.c !== undefined) { miniColour(+e.target.dataset.c, e.target.value); renderUI(); miniMark(); }
+let palWas = null;                                  // the colour before the picker opened
+$('pal').addEventListener('input', e => { const i = e.target.dataset.c; if (i === undefined) return; if (!palWas || palWas[0] !== +i) palWas = [+i, S.colors[+i]]; S.colors[+i] = e.target.value; for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]); draw3(); draw2(); thumbDraw(); });
+$('pal').addEventListener('change', e => { if (e.target.dataset.c !== undefined) { miniColour(+e.target.dataset.c, e.target.value, palWas && palWas[0] === +e.target.dataset.c ? palWas[1] : undefined); palWas = null; rebuild(true); }
   if (e.target.dataset.rl) { S.raiseLevel = e.target.checked ? 'lowest' : 'own'; rebuild(true); }
   if (e.target.dataset.rlow) { S.raiseLower = e.target.checked; rebuild(true); } });
 $('sinkSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.sink = +b.dataset.k; rebuild(true); } };
@@ -232,18 +238,18 @@ function meshVol(b) { let v = 0; const p = b.pos, t = b.idx; for (let i = 0; i <
 /* rough weights: about 2 mm of every part prints solid (top, bottom, walls), the rest is infill. Colour changes add purge that a slicer knows better. */
 function partGrams(p, P) { let v = 0; for (const b of p.bodies) v += meshVol(b); const th = p.role === 'base' ? P.Hb : p.ci === S.slab ? P.T : Math.max(0.2, P.ft - P.T), sh = p.role === 'base' ? 2 : 2.2, solid = Math.min(1, (Math.min(th, sh) + Math.max(0, th - sh) * 0.25) / th); return v * 1.24e-3 * solid; }
 function estimate(M = MODEL) {
-  const by = new Map(); let fig = 0, base = 0; const P = M.P;
+  const by = new Map(); let fig = 0, base = 0; const P = M.P;      // flat pieces: their colour changes are counted from the bodies themselves
   for (const p of M.parts) { const g = partGrams(p, P); by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
   const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
   if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
   if (S.relief === 'single') sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
-  if (S.wm && S.wmC !== S.baseC) sw += 3; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
+  if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
   return {by, fig, base, g:fig + base, swaps:sw, purge, min};
 }
 const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
 function factsDraw() {
   if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length;
-  const f = [[T('Figure'), P.tok ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], ...(S.capD ? [[T('Capsule'), pieceBall(P) <= S.capD ? T('fits') : T('too big'), pieceBall(P) > S.capD]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
+  const f = [[T('Figure'), P.flat ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], ...(S.capD ? [[T('Capsule'), capOpen(P).ok ? T('fits') : T('too big'), !capOpen(P).ok]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
   $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
 }
 
@@ -255,7 +261,7 @@ function miniMark(fresh) {
   $('miniUndo').disabled = !MH.u.length; $('miniRedo').disabled = !MH.r.length;
 }
 function miniGo(from, to) { if (due) rebuild(true); if (!from.length) return; to.push(MH.cur); const st = from.pop(), o = JSON.parse(st); MH.cur = st; MH.t = 0;
-  o.c.forEach((h, i) => { if (S.colors[i] && S.colors[i] !== h) miniColour(i, h); }); miniApply(o.s); if (S.backMode !== 'svg') S.backMode = o.s.mirror ? 'mirror' : 'none';
+  o.c.forEach((h, i) => { if (i < S.grid.nArt && S.colors[i] && S.colors[i] !== h) miniColour(i, h); }); miniApply(o.s); xcSync(S.grid, true); if (S.backMode !== 'svg') S.backMode = o.s.mirror ? 'mirror' : 'none';
   S.slab = o.slab; S.baseC = o.b; S.wmC = o.w; S.order = o.o; if (LINKED && SIZES[S.size]) { E.cls = S.size; syncSig = drawSig(); edPanel(); } MODEL = buildModel(); MH.cur = miniState(); renderUI(); show3(MODEL, true); draw2(); miniMark(); }
 $('miniUndo').onclick = () => miniGo(MH.u, MH.r); $('miniRedo').onclick = () => miniGo(MH.r, MH.u);
 /* print preferences (clearances, nozzle, relief…) stay as you left them */

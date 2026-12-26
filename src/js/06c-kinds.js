@@ -1,7 +1,18 @@
 /* ================= what a drawing becomes: a mini on its base, a keychain, a fridge magnet or a flat token ================= */
-const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token'};
+const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token', ring:'Ring'}, FLAT = {token:1, ring:1};      // FLAT: lies on the table
 /* these belong to one mini; a mini that was kept without them gets these */
-const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0};
+const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null}; Object.assign(S, OWN0);
+/* colours that are not in the drawing (for the base, the letters, a rim) stand behind the drawing's own in S.pal and S.colors */
+const xcList = () => (S.xc || '').split(',').filter(h => /^#[0-9a-f]{6}$/i.test(h));
+function xcSync(g, live) {
+  if (g.nArt === undefined) g.nArt = g.pal.length; const n = g.nArt, ex = xcList().filter(h => !g.pal.slice(0, n).some(p => p.toLowerCase() === h.toLowerCase())), b = S.colors[S.baseC], w = S.colors[S.wmC];
+  g.pal.length = n; g.pal.push(...ex); for (const k of ['frontCount', 'backCount']) if (g[k]) { g[k].length = n; g[k].push(...ex.map(() => 0)); }
+  if (live) { S.colors.length = n; S.colors.push(...ex); const at = h => S.colors.indexOf(h); S.baseC = at(b) >= 0 ? at(b) : S.slab; S.wmC = at(w) >= 0 ? at(w) : S.slab; }
+}
+function xcUse(hex) {                               // the number of this colour, added when it is new; colours nobody uses any more leave
+  const i = S.colors.findIndex(h => h.toLowerCase() === hex.toLowerCase()); if (i >= 0) return i; const used = [S.colors[S.baseC], S.colors[S.wmC], S.topA, S.topB, S.tokRim, S.bnC, S.rgC].filter(Boolean).map(h => h.toLowerCase());
+  S.xc = xcList().filter(h => used.includes(h.toLowerCase())).concat(hex).join(','); xcSync(S.grid, true); return S.colors.findIndex(h => h.toLowerCase() === hex.toLowerCase());
+}
 const kindOf = () => KINDS[S.kind] ? S.kind : 'mini';
 const kindMass = G => { let sx = 0, sy = 0, n = 0; for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) { sx += i % G.W + 0.5; sy += G.H - Math.floor(i / G.W) - 0.5; n++; } return n ? [sx / n, sy / n] : [G.W / 2, G.H / 2]; };
 /* the ring of a keychain: a tag with a hole that grows out of the top, where it holds best and hangs straight */
@@ -37,8 +48,9 @@ const DIGIT = ['111101101101111', '010110010010111', '111001111100111', '1110011
 function tokRim() { const G = S.grid, i = S.tokRim ? S.colors.findIndex(h => h.toLowerCase() === S.tokRim.toLowerCase()) : -1; if (i >= 0) return i; let b = -1; S.colors.forEach((_, k) => { if (k !== S.baseC && k !== S.slab && G.frontCount[k] > 0 && (b < 0 || G.frontCount[k] > G.frontCount[b])) b = k; }); return b >= 0 ? b : S.slab !== S.baseC ? S.slab : S.baseC; }
 /* sizes of the other kinds, on top of a mini's own numbers */
 function kindParams(P, G) {
-  P.kind = kindOf(); if (P.kind === 'mini') return P; Object.assign(P, {D:0, Hb:0, tabD:0, tabW:0, tabCh:0});
+  P.kind = kindOf(); P.flat = !!FLAT[P.kind]; if (P.kind === 'mini') return P; Object.assign(P, {D:0, Hb:0, tabD:0, tabW:0, tabCh:0});
   if (P.kind === 'key') { P.tabCx = P.figW / 2; P.ring = keyRing(G, P); } else if (P.kind === 'magnet') { P.tabCx = P.figW / 2; P.mag = magSpot(G, P); }
+  else if (P.kind === 'ring') { const t = P.rng = ringPlan(G); Object.assign(P, {cell:t.u, T:t.T, backD:0, ft:t.z, figW:2 * t.ro, figH:2 * t.ro + t.ext, tabCx:t.ro, raiseTop:t.z, rN:0, nSunk:0, sinkD:0}); P.hull = t.outer.map(p => [p[0] + t.ro, p[1] + t.ro + t.ext]); for (const k of Object.keys(P.tops)) P.tops[k] = t.z; }
   else { const t = P.tok = tokenPlan(G), T0 = 2, two = S.slab !== S.baseC, z = r02(T0 + (two ? 0.2 : 0) + 0.4); Object.assign(P, {cell:t.cell, T:T0, backD:0, ft:z, zArt:two ? r02(T0 + 0.2) : T0, figW:t.D, figH:t.D, tabCx:t.D / 2, raiseTop:z, rN:0, nSunk:0, sinkD:0}); for (const k of Object.keys(P.tops)) P.tops[k] = z; }
   return P;
 }
@@ -57,20 +69,23 @@ function buildToken(G, P) {
   if (S.pixel && P.cell < 0.5) warn.push(T('One pixel is only {0} mm on this token, too small for a 0.4 mm nozzle. Choose Portrait or a bigger size.', fx(P.cell, 2))); else if (S.pixel && P.cell < 0.8) warn.push(T('Pixels are {0} mm wide. Single-pixel details under about 0.8 mm may not print cleanly with a 0.4 mm nozzle.', fx(P.cell, 2))); if (rim === S.baseC) warn.push(T('The rim has the colour of the disc, so rim and number do not show. Choose another colour.')); if (S.wm && stroke && stroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(stroke, 2)));
   return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn};
 }
-/* the token as a flat picture, in the colours it prints in */
+/* the token as a flat picture, in the colours it prints in; big pictures keep every pixel of the art a clean block */
+function tokenArt(x, px, h = i => S.colors[i]) {
+  const G = S.grid, t = params().tok, k = px / t.D, z = t.cell * k, big = z >= 4, at = v => big ? Math.round(v) : v; for (let i = 0; i < G.W * G.H; i++) if (t.m[i]) { const X = i % G.W - t.c.x, Y = Math.floor(i / G.W) - t.c.y, a = at(px / 2 + X * z), b = at(px / 2 + Y * z); x.fillStyle = h(G.front[i]); x.fillRect(a, b, big ? at(px / 2 + (X + 1) * z) - a : z + 0.4, big ? at(px / 2 + (Y + 1) * z) - b : z + 0.4); }
+}
 function tokenPic(px, hex) {
-  const G = S.grid, P = params(), t = P.tok, k = px / t.D, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), h = i => hex ? hex(S.colors[i]) : S.colors[i], rim = tokRim(), ring = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(px / 2, px / 2, r * k, 0, 7); x.fill(); }; ring(t.D / 2, h(rim)); ring(t.D / 2 - t.w, h(S.baseC));
-  for (let i = 0; i < G.W * G.H; i++) if (t.m[i]) { x.fillStyle = h(G.front[i]); x.fillRect(px / 2 + (i % G.W - t.c.x) * t.cell * k, px / 2 + (Math.floor(i / G.W) - t.c.y) * t.cell * k, t.cell * k + 0.4, t.cell * k + 0.4); }
-  if (t.txt) { const y = px - t.by * k; x.fillStyle = h(rim); x.beginPath(); x.arc(px / 2, y, t.br * k, 0, 7); x.fill(); x.fillStyle = h(S.baseC); [...t.txt].forEach((d, q) => { for (let i = 0; i < 15; i++) if (DIGIT[+d][i] === '1') x.fillRect(px / 2 + (q * 4 + i % 3 - t.bw / 2) * t.u * k, y + (Math.floor(i / 3) - 2.5) * t.u * k, t.u * k + 0.3, t.u * k + 0.3); }); } return c;
+  const P = params(), t = P.tok, k = px / t.D, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), h = i => hex ? hex(S.colors[i]) : S.colors[i], rim = tokRim(), ring = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(px / 2, px / 2, r * k, 0, 7); x.fill(); }; ring(t.D / 2, h(rim)); ring(t.D / 2 - t.w, h(S.baseC)); tokenArt(x, px, h);
+  if (t.txt) { const y = px - t.by * k, u = t.u * k, at = u >= 4 ? Math.round : v => v; x.fillStyle = h(rim); x.beginPath(); x.arc(px / 2, y, t.br * k, 0, 7); x.fill(); x.fillStyle = h(S.baseC); [...t.txt].forEach((d, q) => { for (let i = 0; i < 15; i++) if (DIGIT[+d][i] === '1') { const X = px / 2 + (q * 4 + i % 3 - t.bw / 2) * u, Y = y + (Math.floor(i / 3) - 2.5) * u, a = at(X), b = at(Y); x.fillRect(a, b, u >= 4 ? at(X + u) - a : u + 0.3, u >= 4 ? at(Y + u) - b : u + 0.3); } }); } return c;
 }
 /* the ring in a flat picture: (x0, y0) = the figure's bottom left corner, y down, k = pixels per mm */
 function ringShape(g, r, x0, y0, k, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x0 + (r.x - r.R) * k, y0 - r.yb * k); g.lineTo(x0 + (r.x - r.R) * k, y0 - r.y * k); g.arc(x0 + r.x * k, y0 - r.y * k, r.R * k, Math.PI, 0); g.lineTo(x0 + (r.x + r.R) * k, y0 - r.yb * k); g.closePath(); g.moveTo(x0 + (r.x + r.r) * k, y0 - r.y * k); g.arc(x0 + r.x * k, y0 - r.y * k, r.r * k, 0, Math.PI * 2, true); g.fill('evenodd'); }
 /* the choices for each kind, in the Base card */
 const MAG_SIZES = [[5, 2], [6, 2], [6, 3], [8, 2], [8, 3], [10, 2], [10, 3], [12, 2], [15, 2]];
 function kindUI(P) {
-  const k = kindOf(); document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); document.querySelectorAll('#cBase [data-for]').forEach(e => { e.hidden = !e.dataset.for.split(' ').includes(k); }); if (k === 'mini') return; $('baseLab').textContent = T('Base colour');
+  const k = kindOf(); document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); document.querySelectorAll('#miniDocks [data-for], #miniPhone [data-for]').forEach(e => { e.hidden = !e.dataset.for.split(' ').includes(k); }); $('baseLab').textContent = T('Base colour'); if (k === 'mini') return;
   if (k === 'key') { $('keyD').value = S.keyD || 4; $('keyX').value = S.keyX || 0; $('keyXV').textContent = loc(fx(S.keyX || 0)) + ' mm'; const w = P.figW / 2; $('keyX').min = -Math.round(w); $('keyX').max = Math.round(w); }
   if (k === 'magnet') { const s = $('magSel'), v = (S.magD || 6) + 'x' + (S.magH || 2); if (!s.options.length) s.innerHTML = MAG_SIZES.map(([d, h]) => `<option value="${d}x${h}">Ø ${d} × ${h} mm</option>`).join(''); s.value = v; }
-  if (k === 'token') { $('baseLab').textContent = T('Colour of the disc'); document.querySelectorAll('#tokArt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (S.tokArt || 'all'))); swatches($('tokRim'), tokRim(), i => { S.tokRim = S.colors[i]; rebuild(); }); if ($('tokNo') !== document.activeElement) $('tokNo').value = S.tokNo || 0; }
+  if (k === 'token') { $('baseLab').textContent = T('Colour of the disc'); document.querySelectorAll('#tokArt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (S.tokArt || 'all'))); swatches($('tokRim'), tokRim(), i => { S.tokRim = S.colors[i]; rebuild(); }, true); if ($('tokNo') !== document.activeElement) $('tokNo').value = S.tokNo || 0; }
+  if (k === 'ring') { $('baseLab').textContent = T('Colour of the ring'); document.querySelectorAll('#rgK button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === (S.rgK || 'word'))); $('rgWord').hidden = S.rgK === 'sign'; $('rgSign').hidden = S.rgK !== 'sign'; const t = $('rgTxt'); t.placeholder = S.name || ''; if (t !== document.activeElement) t.value = S.rgTxt || ''; if ($('rgNo') !== document.activeElement) $('rgNo').value = S.tokNo || 0; if ($('rgGap') !== document.activeElement) $('rgGap').value = S.rgGap; swatches($('rgInk'), bestInk(S.rgC), i => { S.rgC = S.colors[i]; rebuild(); }, true); }
 }
 const kindWord = d => d && d.s && KINDS[d.s.kind] && d.s.kind !== 'mini' ? T(KINDS[d.s.kind]) : '';

@@ -46,6 +46,8 @@ const TIPS = {
   kKey:['Keychain', [], 'The same drawing as one flat piece with a ring on top, printed on both sides.'],
   kMagnet:['Magnet', [], 'A flat piece with a pocket on the back for a small round magnet.'],
   kToken:['Token', [], 'A round token for the battle map: the whole figure or a portrait, with a rim and a number.'],
+  kRing:['Ring', [], 'Goes around the base of a mini: a word all round, or a small sign with your drawing or a number. For conditions, clans and turn order.'],
+  toClans:['Gang colours', [], 'The same mini in several clans, each in the colour of one of your spools, ready for the plates.'],
   edMix:['Mix with another mini', [], 'Puts the head of one mini on the body of another, front and back, and opens the result as a new drawing.'],
   edOutline:['Auto-outline', [], 'Wraps the drawing in the base-layer colour so it prints as the bottom layer.'],
   edGround:['Add ground line', [], 'Adds a flat row under the feet, or trims an existing one, so the figure stands on its tab and the line fits on the base.'],

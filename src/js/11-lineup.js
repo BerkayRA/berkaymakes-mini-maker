@@ -35,11 +35,11 @@ function draw2() {
   if (P.D) baseShape(ctx, ucx, P.D, P.Hb, S.colors[S.baseC]);
   const c = P.cell * k, ux0 = ucx - P.tabCx * k, uTop = ground - P.Hb * k - P.figH * k;
   if (P.ring) ringShape(ctx, P.ring, ux0, ground, k, S.colors[S.slab]);
-  if (P.kind === 'token') { const z = P.figW * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(tokenPic(Math.max(8, Math.round(z * dpr))), ucx - z / 2, ground - z, z, z); }
+  if (P.flat) { const z = P.figW * k, zh = P.figH * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(P.tok ? tokenPic(Math.max(8, Math.round(z * dpr))) : flatPic(MODEL, Math.max(8, Math.round(Math.max(z, zh) * dpr))), ucx - z / 2, ground - zh, z, zh); }
   else for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) { const l = G.front[y * G.W + x]; if (l < 0) continue; ctx.fillStyle = S.colors[l]; ctx.fillRect(ux0 + x * c, uTop + y * c, c + 0.5, c + 0.5); }
   ctx.fillStyle = mute; ctx.font = '500 12.5px "IBM Plex Mono", ui-monospace, monospace'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
   const nm = SIZES[S.size] ? SIZES[S.size].label : T('Custom');
-  let t1 = T('Reference · {0} mm', REF_H), t2 = P.kind === 'token' ? `${T('Token')} · Ø ${fx(P.figW, 0)} mm` : P.D ? T('{0} · {1} mm tall · {2} mm base', nm, fx(P.figH), fx(P.D, 0)) : `${T(KINDS[P.kind])} · ${T('{0} mm tall', fx(P.figH + (P.ring ? P.ring.ext : 0)))}`;
+  let t1 = T('Reference · {0} mm', REF_H), t2 = P.flat ? `${T(KINDS[P.kind])} · Ø ${fx(P.figW, 0)} mm` : P.D ? T('{0} · {1} mm tall · {2} mm base', nm, fx(P.figH), fx(P.D, 0)) : `${T(KINDS[P.kind])} · ${T('{0} mm tall', fx(P.figH + (P.ring ? P.ring.ext : 0)))}`;
   if (ctx.measureText(t1 + t2).width + 40 > w) { t1 = T('Ref. {0} mm', REF_H); t2 = P.D ? `${nm} · ${fx(P.figH)} mm` : `${T(KINDS[P.kind])} · ${fx(P.figH)} mm`; }
   const w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
   let x1 = Math.max(6 + w1 / 2, rcx), x2 = Math.min(w - 6 - w2 / 2, ucx);

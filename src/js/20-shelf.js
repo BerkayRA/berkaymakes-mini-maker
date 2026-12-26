@@ -51,16 +51,16 @@ function withMini(d, fn) {
   const keep = {}; for (const k of MINI_KEYS) keep[k] = S[k];
   try { const g = gridOf(d); if (!g) return null; S.adv = Object.assign({}, S.adv); S.grid = g; S.name = d.name; S.pixel = true; S.pic = null; S.front = {name:slug(d.name) + '.svg', svg:'', isDefault:false}; S.back = {name:'', svg:''}; S.backMode = g.back ? 'svg' : 'none'; S.order = [];
     miniApply(Object.assign({hMed:REF_H}, d.s || {})); if (SIZES[d.cls] && (S.size !== 'custom' || !d.s)) { S.size = d.cls; S.baseD = SIZES[d.cls].base; S.factor = SIZES[d.cls].f; }
-    rolesAuto(); if (d.s && d.s.col) rolesApply(d.s.col); return fn(); }
+    xcSync(g); rolesAuto(); if (d.s && d.s.col) rolesApply(d.s.col); return fn(); }
   finally { Object.assign(S, keep); }
 }
 const setSig = d => fnv(new TextEncoder().encode(docSig(d) + JSON.stringify(d.s || null))).toString(36);
 /* size and colours, quickly: {w, h, tab, D, hexes, slab, base, wm} */
 function miniSize(d) {
-  return withMini(d, () => { const P = params(), G = S.grid, hq = i => S.colors[i]; if (P.tok) { const u = new Set([S.baseC, tokRim()]); if (S.wm) u.add(S.wmC); if (S.slab !== S.baseC) u.add(S.slab); for (let i = 0; i < G.W * G.H; i++) if (P.tok.m[i]) u.add(G.front[i]); return {kind:P.kind, w:P.figW, h:P.figH, tab:0, D:0, top:0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hq), bas:[], slab:hq(S.slab), base:hq(S.baseC), wm:S.wm ? hq(S.wmC) : null}; }
-    const u = new Set([S.slab]), b = new Set([S.baseC]), top = S.topK && S.topK !== 'plain' ? topPlan(P) : null; if (S.wm) b.add(S.wmC); if (top) { if (top.v.some(x => x === 1 || x === 3)) b.add(topCol('a')); if (top.v.some(x => x === 2 || x === 4)) b.add(topCol('b')); } for (const c of P.reliefIdx) u.add(c);
+  return withMini(d, () => { const P = params(), G = S.grid, hq = i => S.colors[i]; if (P.rng) { const u = new Set([S.baseC, bestInk(S.rgC)]); if (!P.rng.letters && !P.rng.no) for (const c of G.front) if (c >= 0 && c !== S.baseC) u.add(c); return {kind:P.kind, w:P.figW, h:P.figH, tab:0, D:0, top:0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hq), bas:[], slab:hq(S.baseC), base:hq(S.baseC), wm:null}; } if (P.tok) { const u = new Set([S.baseC, tokRim()]); if (S.wm) u.add(S.wmC); if (S.slab !== S.baseC) u.add(S.slab); for (let i = 0; i < G.W * G.H; i++) if (P.tok.m[i]) u.add(G.front[i]); return {kind:P.kind, w:P.figW, h:P.figH, tab:0, D:0, top:0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hq), bas:[], slab:hq(S.slab), base:hq(S.baseC), wm:S.wm ? hq(S.wmC) : null}; }
+    const u = new Set([S.slab]), b = new Set([S.baseC]), top = S.topK && S.topK !== 'plain' ? topPlan(P) : null; if (S.wm) b.add(S.wmC); if (top) { if (top.v.some(x => x === 1 || x === 3)) b.add(topCol('a')); if (top.v.some(x => x === 2 || x === 4)) b.add(topCol('b')); } const nm = namePlan(P); if (nm && !nm.bad) b.add(bestInk(S.bnC)); for (const c of P.reliefIdx) u.add(c);
     if (P.backD) for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) u.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
-    const hx = i => S.colors[i]; return {kind:P.kind, ext:P.ring ? P.ring.ext : 0, ring:P.ring ? {x:P.ring.x, y:P.ring.y, r:P.ring.r, R:P.ring.R, yb:P.ring.yb} : null, w:P.figW, h:P.figH, tab:P.tabD, D:P.D, top:top && P.D ? S.topH || 0.4 : 0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hx), bas:P.D ? [...b].map(hx) : [], slab:hx(S.slab), base:hx(S.baseC), wm:S.wm ? hx(S.wmC) : null}; });
+    const hx = i => S.colors[i]; return {kind:P.kind, ext:P.ring ? P.ring.ext : 0, ring:P.ring ? {x:P.ring.x, y:P.ring.y, r:P.ring.r, R:P.ring.R, yb:P.ring.yb} : null, w:P.figW, h:P.figH, tab:P.tabD, D:P.D, top:(top || nm && !nm.bad) && P.D ? S.topH || 0.4 : 0, t:P.ft, cell:P.cell, size:S.size, fig:[...u].map(hx), bas:P.D ? [...b].map(hx) : [], slab:hx(S.slab), base:hx(S.baseC), wm:S.wm ? hx(S.wmC) : null}; });
 }
 /* grams per colour and where each colour sits in height, from the real model: {fig, base: {g: Map hex -> grams, z: [[hex, from, to]]}} */
 function miniMass(d) {

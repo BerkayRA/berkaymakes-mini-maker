@@ -13,9 +13,10 @@ const el$ = (t, cl, h) => { const e = document.createElement(t); if (cl) e.class
 const btn$ = (lab, icn, fn, cl) => { const b = el$('button', cl || '', (icn ? ic(icn) : '') + (lab ? `<span>${esc(T(lab))}</span>` : '')); b.type = 'button'; b.onclick = fn; return b; };
 const day = t => new Date(t).toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {day:'numeric', month:'short', year:'numeric'});
 const kg = g => g >= 1000 ? loc((g / 1000).toFixed(g >= 9950 ? 0 : 2)) + ' kg' : Math.round(g) + ' g';
+const SH_VIEWS = {spools:shSpools, price:shPrice, orders:shOrders, log:shLog};      // other files add their own tabs
 function shopDraw() {
   if (VIEW !== 'workshop') return; $('shTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === SHOP.tab)); const b = $('shBody'), top = b.querySelector('.shmain') && b.dataset.t === SHOP.tab ? b.querySelector('.shmain').scrollTop : 0; b.innerHTML = ''; b.dataset.t = SHOP.tab; $('shActs').innerHTML = ''; b.className = 'shop t-' + SHOP.tab;
-  ({spools:shSpools, price:shPrice, orders:shOrders, log:shLog}[SHOP.tab] || shSpools)(b, $('shActs')); const m = b.querySelector('.shmain'); if (m) m.scrollTop = top; fitBars();
+  (SH_VIEWS[SHOP.tab] || shSpools)(b, $('shActs')); const m = b.querySelector('.shmain'); if (m) m.scrollTop = top; fitBars(); const t = $('shTabs'), on = t.querySelector('[aria-selected=true]'); if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2 - (on.offsetParent === t ? 0 : t.offsetLeft);
 }
 
 /* ---- spools ---- */
@@ -86,7 +87,7 @@ function shLog(b, acts) {
   const sum = L.reduce((s, e) => { s.n += e.l.reduce((a, x) => a + x.q, 0); s.g += e.g || 0; s.m += e.m || 0; return s; }, {n:0, g:0, m:0}); main.append(el$('div', 'logsum', `<span><b>${sum.n}</b>${esc(T('minis printed'))}</span><span><b>${kg(sum.g)}</b>${esc(T('filament'))}</span><span><b>${loc(fx(sum.m / 60, 0))}</b>${esc(T('hours'))}</span><span><b>${L.length}</b>${esc(T('plates'))}</span>`));
   const byM = new Map(); for (const e of L) { const k = new Date(e.t).toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {month:'long', year:'numeric'}); if (!byM.has(k)) byM.set(k, []); byM.get(k).push(e); } for (const [k, l] of byM) { const c = el$('section', 'panel setcard', `<h2>${esc(k)}</h2>`); for (const e of l) { const r = el$('div', 'logrow', `<span class="mono muted">${esc(day(e.t))}</span><span class="grow">${esc(e.l.map(x => (x.q > 1 ? x.q + ' × ' : '') + x.n).join(', '))}</span><span class="mono">${e.g ? e.g + ' g' : ''}${e.m ? ' · ' + hhmm(e.m) : ''}</span>`); const x = btn$('', 'trash', async () => { if (await ask({title:T('Remove this entry?'), ok:T('Remove'), danger:true})) { SHOP.log = SHOP.log.filter(y => y !== e); kvSet('printed', SHOP.log); shopDraw(); } }, 'ghost icon'); x.setAttribute('aria-label', T('Remove')); r.append(x); c.append(r); } main.append(c); } b.append(main);
 }
-onShow.workshop = async () => { await shopLoad(); await plLoad(); SHOP.log = (await kvGet('printed', [])) || []; shopDraw(); };
+onShow.workshop = async () => { await shopLoad(); await plLoad(); await cpsLoad(); SHOP.log = (await kvGet('printed', [])) || []; shopDraw(); };
 $('shTabs').onclick = e => { const b = e.target.closest('button'); if (b) { SHOP.tab = b.dataset.t; lsSet('forge-shop', SHOP.tab); shopDraw(); } };
 document.addEventListener('forge-form', () => { if (VIEW === 'workshop') shopDraw(); }); act$('Workshop', 'Prices', 'calc', () => { SHOP.tab = 'price'; go('workshop'); }); act$('Workshop', 'Orders', 'tag', () => { SHOP.tab = 'orders'; go('workshop'); });
 setTimeout(shopLoad, 1500);

@@ -109,7 +109,7 @@ function galMore(n) {
     if (!GAL.io) GAL.io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) galMore(); }, {root:grid, rootMargin:'900px 0px'}); GAL.io.observe(sen); }
 }
 /* small art is enlarged by whole screen pixels, so every block keeps the same size; big art shrinks to fit by itself */
-function fitPic(im, w, h) { const r = window.devicePixelRatio >= 2 ? 2 : 1, k = Math.floor(Math.min(w / im.width, h / im.height) * r) / r; if (k >= 1) im.style.height = k * im.height + 'px'; else im.style.imageRendering = 'auto'; return im; }
+function fitPic(im, w, h) { if (im.dataset.any) { im.style.height = Math.min(w / im.width, h / im.height) * im.height + 'px'; im.style.imageRendering = 'auto'; return im; } const r = window.devicePixelRatio >= 2 ? 2 : 1, k = Math.floor(Math.min(w / im.width, h / im.height) * r) / r; if (k >= 1) im.style.height = k * im.height + 'px'; else im.style.imageRendering = 'auto'; return im; }
 const galFront = it => it.kind === 'mine' ? docPic(it.d, 'f') : (F => galPic(it.m.w, it.m.h, i => galDigit(F, i), it.m.p))(galGrid(it.m, 'f'));
 const galBack = it => it.kind === 'mine' ? docPic(it.d, 'b') : (B => galPic(it.m.w, it.m.h, i => galDigit(B, i), it.m.p))(galGrid(it.m, 'b'));
 function galCard(it) {

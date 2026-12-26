@@ -228,4 +228,4 @@
 /* the ten base tops */
 .tops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tops button{display:grid;justify-items:center;gap:4px;padding:6px 2px 5px;min-height:0;font-size:12px;line-height:1.05;font-weight:500;align-content:start}.tops canvas{width:44px;height:44px;image-rendering:pixelated}
 .kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kinds button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;padding:9px 2px 7px;font-size:13px;line-height:1.1}.kinds button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:transparent}
-#capMsg{color:var(--warn,#F0A24B)}#capMsg.ok{color:var(--dim)}
+#capMsg{color:var(--warn,#F0A24B)}#capMsg.ok{color:var(--dim)}#capPic,.dlg.caphow canvas{justify-self:center;background:var(--stage);border-radius:12px;max-width:100%}

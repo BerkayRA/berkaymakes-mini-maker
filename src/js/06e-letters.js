@@ -1,0 +1,62 @@
+/* ================= pixel letters: a mini's name around its base, words on rings, numbers on signs =================
+   five rows high, one to five wide, and joined edge to edge so no pixel hangs on by a corner; accents go above, the cedilla below */
+const PXF = {A:'111/101/111/101/101', B:'111/101/110/101/111', C:'111/100/100/100/111', D:'1110/1011/1001/1011/1110', E:'111/100/111/100/111', F:'111/100/111/100/100', G:'1111/1000/1011/1001/1111', H:'101/101/111/101/101', I:'1/1/1/1/1', J:'001/001/001/101/111', K:'1001/1011/1110/1011/1001', L:'100/100/100/100/111', M:'11111/10101/10101/10001/10001', N:'1001/1101/1111/1011/1001', O:'1111/1001/1001/1001/1111', P:'111/101/111/100/100', Q:'1111/1001/1001/1111/0011', R:'1110/1010/1110/1011/1001', S:'1111/1000/1111/0001/1111', T:'111/010/010/010/010', U:'101/101/101/101/111', V:'101/101/101/111/010', W:'10001/10101/10101/10101/11111', X:'101/111/010/111/101', Y:'101/101/111/010/010', Z:'1111/0011/0110/1100/1111',
+  '-':'00/00/11/00/00', '.':'0/0/0/0/1', ',':'0/0/0/1/1', '!':'1/1/1/0/1', '?':'111/001/011/000/010', '\'':'1/1/0/0/0', '+':'000/010/111/010/000', ':':'0/1/0/1/0', '/':'001/011/010/110/100', '•':'00/11/11/00/00', ' ':'00/00/00/00/00'};
+const PXF_AS = {'&':'+', '’':'\'', '‘':'\'', '–':'-', '—':'-', '_':'-', 'Æ':'AE', 'Œ':'OE', 'Ø':'O', 'Ł':'L', 'Đ':'D', 'Þ':'TH', '·':'•', '"':'\''};
+/* small letters become capitals the Turkish way when the word is Turkish: ı → I and i → İ */
+const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.toLocaleUpperCase(/[ğşıĞŞİ]/.test(s) ? 'tr' : 'en'); };
+/* {w, m: 9 rows of w cells (3 for accents, 5 for the letter, 1 for a cedilla), up: rows used above, dn: rows used below} for every letter */
+function pxGlyphs(str) {
+  const out = []; let t = ''; for (const c of pxUpper(str)) t += PXF_AS[c] || c;
+  for (const g of t.normalize('NFD').match(/[^\u0300-\u036f][\u0300-\u036f]*/g) || []) { const d = g[0] >= '0' && g[0] <= '9', r = d ? DIGIT[+g[0]].match(/.../g) : (PXF[g[0]] || '').split('/'); if (r.length !== 5) continue; const w = r[0].length, m = new Uint8Array(w * 9); let up = 0, dn = 0; r.forEach((q, y) => { for (let x = 0; x < w; x++) if (q[x] === '1') m[(y + 3) * w + x] = 1; });
+    for (const a of g.slice(1)) { if (a === '\u0308' || a === '\u0307' || a === '\u030a') { if (w > 1 && a === '\u0308') m[w] = m[2 * w - 1] = 1; else m[w + (w >> 1)] = 1; up = Math.max(up, 2); } else if (a === '\u0306') { m[0] = m[w - 1] = 1; for (let x = 0; x < w; x++) m[w + x] = 1; up = 3; } else if (a === '\u0327') { m[8 * w + (w >> 1)] = 1; dn = 1; } } out.push({w, m, up, dn}); }
+  return out;
+}
+/* letters along a circle around (0, 0), upright for a reader outside it: Rb = where they stand, u = one pixel in mm, at = the middle (−90° is the front).
+   Neighbours stand one pixel apart where they come closest, measured in every row at its own radius, so L and T move together and no two touch */
+const pxSides = g => { if (g.L) return g; g.L = []; g.R = []; for (let j = 0; j < 9; j++) { let a = -1, b = -1; for (let x = 0; x < g.w; x++) if (g.m[j * g.w + x]) { if (a < 0) a = x; b = x; } g.L.push(a < 0 ? null : g.w / 2 - a); g.R.push(a < 0 ? null : b + 1 - g.w / 2); } g.ink = g.L.some(v => v !== null); return g; };
+function arcSpan(gl, Rb, u) {
+  const up = Math.max(0, ...gl.map(g => g.up)), rr = j => Math.max(0.2, Rb - (8 - j) * u), side = (g, k) => Math.max(...g[k].map((v, j) => v === null ? -9 : v * u / rr(j))), pos = gl.map(() => 0); let last = null, a = 0, gap = 0, a0 = 0;
+  gl.forEach((g, i) => { pxSides(g); if (!g.ink) { gap += (g.w + 0.5) * u / (Rb - 2.5 * u); return; } if (last === null) a0 = side(g, 'L'); else { const q = gl[last]; let d = 0; for (let j = 0; j < 9; j++) for (let k = Math.max(0, j - 1); k <= Math.min(8, j + 1); k++) if (q.R[j] !== null && g.L[k] !== null) d = Math.max(d, (q.R[j] + g.L[k] + (j === k ? 1 : 0.75)) * u / rr(Math.min(j, k))); a += Math.max(d, 2 * u / rr(5)) + gap; } gap = 0; pos[i] = a; last = i; });
+  return {Ri:Rb - (5 + up) * u, pos:pos.map(p => p + a0), span:last === null ? 0 : a + a0 + side(gl[last], 'R')};
+}
+function arcText(gl, Rb, u, at) {
+  const {pos, span} = arcSpan(gl, Rb, u), gs = []; gl.forEach((g, i) => { if (!g.ink) return; const th = at - span / 2 + pos[i], c = Math.cos(th), s = Math.sin(th); gs.push(...mapGroups(trace(g.m, g.w, 9, 0.02), p => { const l = (p[0] - g.w / 2) * u, r = Rb - (p[1] - 1) * u; return [c * r - s * l, s * r + c * l]; })); }); return gs;
+}
+const bestInk = own => { const i = own ? S.colors.findIndex(h => h.toLowerCase() === own.toLowerCase()) : -1; if (i >= 0) return i; const G = S.grid, l = S.colors.map((h, k) => k).filter(k => k !== S.baseC && (G.frontCount[k] || G.backCount && G.backCount[k])); return l.length ? l.reduce((a, k) => contrast(S.colors[k], S.colors[S.baseC]) > contrast(S.colors[a], S.colors[S.baseC]) ? k : a, l[0]) : S.wmC; };
+
+/* where letters stand so that the corners of the widest one stay inside the circle R */
+const inCircle = (gl, R, u) => { const w = Math.max(0, ...gl.map(g => g.w)) * u / 2; return Math.sqrt(Math.max(0.01, R * R - w * w)); };
+
+/* ---- the name on the base: letters on its top, along the front edge (and the back edge), clear of the figure ---- */
+const nameTxt = () => (S.bnTxt || S.name || '').trim();
+function namePlan(P) {
+  if (!S.bnOn || P.kind !== 'mini') return null; const gl = pxGlyphs(nameTxt()); if (!gl.length) return null; const dn = Math.max(...gl.map(g => g.dn)), clear = P.ft / 2 + 0.7, top = Math.max(0.8, Math.min(2.4, P.rt * 0.075)); let u = top, q = null;
+  for (; u >= 0.36; u -= 0.02) { const Rb = inCircle(gl, P.rt - 0.6, u) - dn * u, a = arcSpan(gl, Rb, u); if (a.Ri > clear && a.span / 2 <= Math.acos(clear / a.Ri)) { q = Object.assign(a, {u, Rb}); break; } } if (!q) return {bad:true};
+  q.at = S.bnBack ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI / 2]; q.gl = gl; return q;
+}
+const nameHit = (n, x, y, pad) => { const r = Math.hypot(x, y); if (r < n.Ri - 0.4 - pad || r > n.Rb + n.u + 0.5 + pad) return false; const a = Math.atan2(y, x); return n.at.some(t => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) < n.span / 2 + (0.5 + pad) / r); };
+
+/* ---- a ring that goes around a base: with a word all round, or with a small sign that sticks out in front ---- */
+function ringPlan(G) {
+  const D = S.baseD, ri = D / 2 + Math.max(0, S.rgGap === undefined ? 0.25 : S.rgGap), no = Math.max(0, Math.min(99, Math.round(+S.tokNo || 0))), T0 = 2, z = 2.4;
+  if (S.rgK !== 'sign') { const gl = pxGlyphs(S.rgTxt || S.name || ''), u = Math.max(0.8, Math.min(1.6, D * 0.032)), up = Math.max(0, ...gl.map(g => g.up)), dn = Math.max(0, ...gl.map(g => g.dn)), ro = ri + (5 + up + dn) * u + 1.2, Rb = inCircle(gl, ro - 0.5, u) - dn * u, dot = pxGlyphs('•'), sp = (gl.length ? arcSpan(gl, Rb, u).span : 0) + arcSpan(dot, Rb, u).span + 5 * u / Rb, n = Math.max(1, Math.floor(2 * Math.PI / sp)), lt = [], q = {D, ri, ro, w:ro - ri, u, n, T:T0, z, ext:0, tight:sp > 2 * Math.PI + 1e-6, gl};
+    if (gl.length) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; lt.push(...arcText(gl, Rb, u, a)); if (!q.tight) lt.push(...arcText(dot, Rb, u, a + Math.PI / n)); } q.letters = lt; q.outer = circle(ro, 160); return q; }
+  const w = Math.max(2.4, Math.min(4, D * 0.1)), ro = ri + w, room = Math.max(8, Math.min(16, D * 0.32)); let cw, ch, u, m; if (no) { const l = pxGlyphs(String(no)); cw = l.reduce((s, g) => s + g.w + 1, -1); ch = 5; m = new Uint8Array(cw * ch); let x0 = 0; for (const g of l) { for (let y = 0; y < 5; y++) for (let x = 0; x < g.w; x++) if (g.m[(y + 3) * g.w + x]) m[y * cw + x0 + x] = 1; x0 += g.w + 1; } u = Math.min(room * 0.86 / ch, room * 1.35 / cw); } else { cw = G.W; ch = G.H; u = Math.min(room / Math.max(ch, cw * 0.8), 1.4); }
+  const tw = Math.min(cw * u + 1.8, 2 * ro - 2), y0 = -(ri + 0.6), y1 = y0 - ch * u - 0.9, ext = Math.max(0, -y1 - ro), a0 = Math.asin(Math.min(1, tw / 2 / ro)), arc = Array.from({length:145}, (_, i) => { const a = -Math.PI / 2 + a0 + i * (2 * Math.PI - 2 * a0) / 144; return [ro * Math.cos(a), ro * Math.sin(a)]; }), c = Math.min(1.2, tw / 6);
+  const outer = ext > 0.05 ? [...arc, [-tw / 2, y1 + c], [-tw / 2 + c * 0.3, y1 + c * 0.3], [-tw / 2 + c, y1], [tw / 2 - c, y1], [tw / 2 - c * 0.3, y1 + c * 0.3], [tw / 2, y1 + c]] : circle(ro, 160);
+  return {D, ri, ro, w, u, n:1, T:T0, z, ext, tw, outer, no, m, cw, ch, x0:-cw * u / 2, y0};
+}
+function buildRing(G, P) {
+  const t = P.rng, parts = new Map(), warn = [], add = (ci, body) => { const k = 'figure:' + ci; if (!parts.has(k)) parts.set(k, {role:'figure', ci, bodies:[]}); parts.get(k).bodies.push(body); }, at = p => [p[0] + t.ro, p[1] + t.ro + t.ext], ink = bestInk(S.rgC), eps = Math.min(0.1, 0.01 / t.u);
+  add(S.baseC, extrude([{outer:t.outer.map(at), holes:[circle(t.ri, 160).map(at)]}], 0, t.T)); const put = (ci, gs) => { if (gs.length) add(ci, extrude(mapGroups(gs, at), t.T, t.z)); };
+  if (t.letters) put(ink, t.letters); else if (t.no) put(ink, mapGroups(trace(t.m, t.cw, t.ch, eps), p => [t.x0 + p[0] * t.u, t.y0 - (t.ch - p[1]) * t.u]));
+  else for (const ci of [...new Set(G.front)].filter(c => c >= 0)) { const m = new Uint8Array(G.W * G.H); for (let i = 0; i < m.length; i++) m[i] = G.front[i] === ci ? 1 : 0; put(ci === S.baseC ? ink : ci, mapGroups(trace(m, G.W, G.H, eps), p => [t.x0 + p[0] * t.u, t.y0 - (G.H - p[1]) * t.u])); }
+  if (t.letters && !t.gl.length) warn.push(T('Type a word for the ring.')); if (t.tight) warn.push(T('The word is too long to fit around this ring. Choose a shorter one or a bigger size.')); if (!t.letters && t.u < 0.7) warn.push(T('One pixel of the sign is only {0} mm, too small for a 0.4 mm nozzle. Draw a simpler sign, up to about 10 pixels.', fx(t.u, 2)));
+  if (contrast(S.colors[ink], S.colors[S.baseC]) < 1.6) warn.push(T('Ring and letters have nearly the same colour. Choose another one.')); return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn};
+}
+/* a flat piece from above as a picture: every body's outline, lowest first; hex(colour) can swap in a spool's colour */
+function flatPic(M, px, hex) {
+  const P = M.P, k = px / Math.max(P.figW, P.figH), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(P.figW * k)); c.height = Math.max(1, Math.round(P.figH * k)); const x = c.getContext('2d'), l = []; for (const p of M.parts) if (p.role === 'figure') for (const b of p.bodies) if (b.g) l.push([b.z[1], p.ci, b.g]); l.sort((a, b) => a[0] - b[0]);
+  for (const [, ci, gs] of l) { const h = S.colors[ci]; x.fillStyle = hex ? hex(h) : h; x.beginPath(); for (const g of gs) for (const r of [g.outer, ...g.holes]) { r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * k, c.height - p[1] * k)); x.closePath(); } x.fill('evenodd'); } return c;
+}

@@ -1,0 +1,3 @@
+.dlg.flyd{width:min(760px,100%)}.flyb{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}.flyst{background:var(--stage);border-radius:12px;height:min(56vh,440px);display:grid;place-items:end center;overflow:hidden}.flyst canvas{display:block}
+.flyl{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px}.flyk{display:grid;justify-items:center;gap:4px;padding:7px 4px 6px;font-size:13px;line-height:1.1;border-radius:11px;min-height:0}.flyk img,.flyk canvas{height:58px;width:auto;image-rendering:pixelated}
+.f-phone .flyb{grid-template-columns:minmax(0,1fr);gap:12px}.f-phone .flyst{height:min(38vh,300px)}.f-phone .flyl{grid-template-columns:repeat(5,minmax(0,1fr))}.f-phone .flyk{font-size:11.5px}

@@ -90,7 +90,7 @@ function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIE
 const hexOK = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 function setClean(s) {                              // settings that come from a file or a link: only known names, each with the kind of value it should have
   if (!s || typeof s !== 'object') return null; const o = {};
-  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, k === 'tlR' ? 260 : 80) : v; }
+  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, k === 'fyM' ? 4000 : k === 'tlR' ? 260 : 80) : v; }
   if (s.adv && typeof s.adv === 'object') { o.adv = {}; for (const k of Object.keys(S.adv)) if (typeof s.adv[k] === 'number' && s.adv[k] > 0 && s.adv[k] < 50) o.adv[k] = s.adv[k]; }
   if (s.col && typeof s.col === 'object') { const c = s.col; o.col = {slab:hexOK(c.slab) ? c.slab : undefined, base:hexOK(c.base) ? c.base : undefined, wm:hexOK(c.wm) ? c.wm : undefined}; if (Array.isArray(c.order)) o.col.order = c.order.filter(x => x === 'R' || hexOK(x)); } else o.col = null; if (o.hMed === undefined) o.hMed = REF_H; o.mirror = !!s.mirror; return o;
 }
@@ -142,7 +142,7 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'diary'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }

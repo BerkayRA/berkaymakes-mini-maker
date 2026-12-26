@@ -41,7 +41,7 @@
         <details class="pnl card" id="cFigure" data-short="Figure" open>
           <summary><h2>Figure</h2></summary>
           <div class="in">
-            <div class="artrow" data-for="mini key magnet token ring tile clips kit riser"><button type="button" class="artbtn" id="toEditor" data-tip="toEditor"><canvas id="artThumb" width="10" height="10" aria-hidden="true"></canvas><span class="stack tight"><b>Edit in the pixel editor</b><span class="fn mono" id="frontName"></span></span></button></div>
+            <div class="artrow" data-for="mini key magnet token ring tile clips kit riser fly"><button type="button" class="artbtn" id="toEditor" data-tip="toEditor"><canvas id="artThumb" width="10" height="10" aria-hidden="true"></canvas><span class="stack tight"><b>Edit in the pixel editor</b><span class="fn mono" id="frontName"></span></span></button></div>
             <div class="row phoneonly" id="upRow"></div>
             <div class="two"><button type="button" id="useDefault">Default cultist</button><button type="button" id="fromGal">{{i:gallery}}<span>Gallery</span></button></div>
             <p class="note deskonly">Drop an SVG or a pixel-art picture anywhere. Two files together load the front and the back.</p>
@@ -111,6 +111,8 @@
             <div data-for="mini token"><div id="wmBox" class="stack tight"><div><div class="lab">Wordmark colour</div><div class="sw" id="wmSw"></div></div>
               <div><div class="lab">Wordmark width, % of base diameter</div><div class="row nowrap"><input type="range" id="wmSize" min="40" max="80" step="1" aria-label="Wordmark width"><span class="mono" id="wmSizeV" style="flex:none;width:42px;text-align:right"></span></div></div></div></div>
             <div class="stack tight" data-for="mini" id="bmBox"><label class="fld">Magnet under the base<select id="bmSel"></select></label><p class="note" id="bmNote" hidden>This counts for every mini until you change it. Glue the magnet in with its marked side down. The mini then holds on a steel tray, in a tin and on tiles with magnets.</p></div>
+            <button type="button" id="toFly" data-tip="toFly" data-for="mini">{{i:up}}<span>Flying stand</span></button>
+            <p class="note" id="flyNote" data-for="fly" hidden></p>
             <p class="note" data-for="tile" hidden>The Base colour lies flush, every other colour stands two layers higher. Pockets for the clips are under the middle of every square's edge.</p>
             <details class="sub" data-for="mini clips riser"><summary>Fit</summary><label class="fld" style="margin-top:6px">Slot clearance per side (mm)<input type="number" id="clear" min="0" max="0.5" step="0.05"></label></details>
           </div>
@@ -122,7 +124,7 @@
           <div class="in">
             <div><div class="lab" id="palLab">Pick a new colour to recolour a region; arrows set the stacking order</div><div class="pal" id="pal"></div></div>
             <button type="button" id="toClans" data-tip="toClans" data-for="mini key magnet token ring">{{i:palette}}<span>Gang colours</span></button>
-            <div data-for="mini key magnet token"><div class="lab">Base layer colour (outline and back slab)</div><div class="sw" id="slabSw"></div></div>
+            <div data-for="mini key magnet token fly"><div class="lab">Base layer colour (outline and back slab)</div><div class="sw" id="slabSw"></div></div>
             <div data-for="mini key magnet solid kit"><label class="chk" data-tip="monoOn"><input type="checkbox" id="monoOn"><span>One colour, to paint yourself</span></label><div id="monoBox" class="stack tight monobox" hidden><div><div class="lab">Colour of the print</div><div class="sw" id="monoSw"></div></div><button type="button" id="monoGuide" data-tip="monoGuide">{{i:brush}}<span>Painting guide</span></button></div></div>
             <div data-for="mini key magnet"><div class="lab">Relief</div><div class="seg wide" id="reliefSeg"><button type="button" data-r="single">Single height</button><button type="button" data-r="stepped">Stepped heights</button></div></div>
             <div data-for="mini key magnet"><div class="lab">Small coloured details, sunk into the base layer (mm)</div>

@@ -77,6 +77,7 @@ const TIPS = {
   upFront:['Open artwork', [], 'Opens an SVG or a pixel-art picture. Pick two files to load the front and the back together.'],
   shareImg:['Share a picture', [], 'A square picture of the 3D mini for Instagram, WhatsApp or your photos.'],
   plMag:['Magnets under the bases', [], 'Round pockets for disc magnets in the bottom of every round base: one under a Medium mini, two under Large, three under Huge, four under Gargantuan. Glue them in with the marked side down.'],
+  toFly:['Flying stand', [], 'A slim stand that lifts this mini 3 to 8 cm: a whirlwind, flames, a thunderbolt, magic or a stone pillar, with the height in feet on it. The mini can still land on its own base.'],
   tmPaper:['The map on paper', [], 'A PDF in true size, whole squares on every page, to cut, glue and play on tonight. The minis of the map can come along as paper minis.'],
   tmSq:['Magnets under the squares', [], 'A pocket under the middle of every square. Minis with a magnet in the base then hold on their square, even when the table shakes. Glue the magnets in with the marked side down, as in the bases, and only where you want them.'],
   plBox:['Box for these', [], 'Opens the Box Maker with a slot for every mini on the list, at their real sizes.'],

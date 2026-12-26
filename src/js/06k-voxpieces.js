@@ -13,6 +13,8 @@ const vF = (n, x, y, z, w, h, f, o) => Object.assign({n, d:'F', x, y, z, w, h, f
 /* a round slab: radius r, joints cut into its edge */
 const vRound = (g, r, v, cuts = 0, turn = 0, cx = (g.W - 1) / 2, cy = (g.H - 1) / 2) => { g.disc(cx, cy, r - 0.5, r - 0.5, v); for (let i = 0; i < cuts; i++) { const a = (i + turn) * 2 * Math.PI / cuts; g.put(cx + Math.cos(a) * (r - 0.45), cy + Math.sin(a) * (r - 0.45), '.'); } };
 
+/* ---- steps up to a raised floor: three slabs, the last step is the floor itself ---- */
+VOX.steps = {p:() => [[1, 23, [7, 15], [[4, 22], [15, 22]]], [2, 15, [4, 12, 18], [[12, 14], [18, 14]]], [3, 7, [9, 16], [[9, 6], [2, 6]]]].map(([n, h, cuts, worn]) => vT('Step ' + n, 0, 23 - h, 3 * n - 3, 23, h, g => { g.box(0, 0, 23, h, 'a'); for (const x of cuts) g.box(x, Math.max(0, h - 7), 1, Math.min(7, h), 'k'); for (const [x, y] of worn) g.put(x, y, '.'); vq.nib(g, [[cuts[0] - 3, h - 4], [cuts[0] - 2, h - 5], [cuts[1] + 2, h - 3]]); }, {t:3, c:'a', band:n > 1 ? 1 : 0})), pose:'up'};
 /* ---- the throne ---- */
 const thSide = g => {      // a side: the arm in front, the post behind; the front is on the right (seen from the left)
   g.box(0, 0, 5, 26, 'k'); g.box(0, 9, 16, 17, 'k'); g.box(1, 1, 3, 24, 'w'); g.box(0, 0, 5, 2, 'k'); g.box(1, 1, 3, 2, 'g'); g.box(1, 3, 3, 1, 'k'); g.box(1, 10, 14, 2, 'g'); g.box(1, 12, 14, 1, 'k'); g.box(1, 13, 14, 12, 'w'); g.box(4, 13, 1, 12, 'k'); g.box(11, 13, 1, 10, 'k'); g.box(1, 23, 14, 1, 'k'); g.box(1, 24, 14, 1, 'g'); g.box(6, 15, 4, 6, 'k'); g.box(7, 16, 2, 4, 'g');

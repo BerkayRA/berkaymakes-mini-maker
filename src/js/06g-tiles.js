@@ -26,11 +26,13 @@ function terPx(k, x, y, seed, near) {
   return 0;
 }
 const terAt = (m, X, Y) => X < 0 || Y < 0 || X >= m.w || Y >= m.h ? '.' : m.c[Y * m.w + X], terKind = (m, X, Y) => TERL[terAt(m, X, Y)] || '';
+/* heights: m.z has one digit for every square, in steps of one frame (12 mm). terBy: the ground of a square as its neighbour at height z sees it; what lies higher or lower does not belong to the same floor */
+const zAt = (m, X, Y) => m.z && X >= 0 && Y >= 0 && X < m.w && Y < m.h && terKind(m, X, Y) ? +m.z[Y * m.w + X] || 0 : 0, terBy = (m, X, Y, z) => zAt(m, X, Y) === z ? terKind(m, X, Y) : '';
 /* the code of a pixel on the map, with the lines or marks that show the squares */
 function terCode(m, x, y) {
   const X = Math.floor(x / SQP), Y = Math.floor(y / SQP), k = terKind(m, X, Y); if (!k) return -1; const i = x - X * SQP, j = y - Y * SQP;
   if (m.grid === 'line' && (!i || !j) && k !== 'pit') return 0; if (m.grid === 'mark' && k !== 'pit' && (!i && (j < 3 || j > 21) || !j && (i < 3 || i > 21))) return 0;
-  return terPx(k, x, y, m.seed, (a, b) => terKind(m, X + a, Y + b));
+  const z = m.z ? zAt(m, X, Y) : 0; return terPx(k, x, y, m.seed, m.z ? (a, b) => terBy(m, X + a, Y + b, z) : (a, b) => terKind(m, X + a, Y + b));
 }
 /* the colour of a code on a ground */
 const terCol = (m, k, v) => { if (!v) return m.slab; const c = (m.col && m.col[k] || [])[(v - 1) % 2] || TERR[k].c[(v - 1) % 2] || (m.col && m.col[k] || [])[0] || TERR[k].c[0]; return c === 'slab' ? m.slab : c; };
@@ -48,8 +50,8 @@ function lockShape(w, h, has) {
 }
 /* a block of squares as a drawing: {W, H, pal, f} plus the recipe that brings the heights back. lock: with locking edges; the recipe then knows two rows of neighbours instead of one */
 function terArt(m, X0, Y0, w, h, lock) {
-  const q = lock ? 2 : 1, L = lock ? lockShape(w, h, (x, y) => !!terKind(m, X0 + x, Y0 + y)) : null, W = L ? L.W : w * SQP, H = L ? L.H : h * SQP, ox = L ? L.l : 0, oy = L ? L.t : 0, f = new Uint8Array(W * H), pal = [(m.mono || m.slab).toLowerCase()]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (L && !L.m[y * W + x]) continue; const px = X0 * SQP + x - ox, py = Y0 * SQP + y - oy, v = terCode(m, px, py); if (v < 0) { f[y * W + x] = 1; continue; } const k = terKind(m, Math.floor(px / SQP), Math.floor(py / SQP)), c = m.mono ? monoTone(m.mono, terLv(k, v)) : terCol(m, k, v).toLowerCase(); let i = pal.indexOf(c); if (i < 0) { if (pal.length < 8) i = pal.push(c) - 1; else i = pal.reduce((b, p, n) => hexDist(p, c) < hexDist(pal[b], c) ? n : b, 0); } f[y * W + x] = i + 1; }
-  let near = ''; for (let y = -q; y < h + q; y++) for (let x = -q; x < w + q; x++) near += terAt(m, X0 + x, Y0 + y); return {W, H, pal, f, r:[m.seed, X0, Y0, w, h, m.grid || 'mark', near, ...(lock ? [2] : [])].join('~')};
+  const q = lock ? 2 : 1, Z = zAt(m, X0, Y0), L = lock ? lockShape(w, h, (x, y) => !!terBy(m, X0 + x, Y0 + y, Z)) : null, W = L ? L.W : w * SQP, H = L ? L.H : h * SQP, ox = L ? L.l : 0, oy = L ? L.t : 0, f = new Uint8Array(W * H), pal = [(m.mono || m.slab).toLowerCase()]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (L && !L.m[y * W + x]) continue; const px = X0 * SQP + x - ox, py = Y0 * SQP + y - oy, v = terCode(m, px, py); if (v < 0) { f[y * W + x] = 1; continue; } const k = terKind(m, Math.floor(px / SQP), Math.floor(py / SQP)), c = m.mono ? monoTone(m.mono, terLv(k, v)) : terCol(m, k, v).toLowerCase(); let i = pal.indexOf(c); if (i < 0) { if (pal.length < 8) i = pal.push(c) - 1; else i = pal.reduce((b, p, n) => hexDist(p, c) < hexDist(pal[b], c) ? n : b, 0); } f[y * W + x] = i + 1; }
+  let near = ''; for (let y = -q; y < h + q; y++) for (let x = -q; x < w + q; x++) near += zAt(m, X0 + x, Y0 + y) === Z ? terAt(m, X0 + x, Y0 + y) : '.'; return {W, H, pal, f, r:[m.seed, X0, Y0, w, h, m.grid || 'mark', near, ...(lock ? [2] : [])].join('~')};
 }
 const terMemo = new Map();
 /* the codes of a tile from its recipe, or null: {W, H, c, rock, any, w, h, L: its shape with locking edges, nb: its neighbours} */

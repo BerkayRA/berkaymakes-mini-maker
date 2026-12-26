@@ -13,7 +13,7 @@ const stkName = n => String(n).replace(/ \((Tiny|Small|Medium|Large|Huge|Gargant
 function stkPut(d, q) { const s = stkKey(d); let e = stkFind(s); if (!e) { const p = docPack(d); delete p.star; e = {s, n:d.name, z:d.cls, d:p, q:0, m:1, p:null, t:Date.now()}; STK.l.push(e); } else if (e.v) { e.d = docPack(d); delete e.v; } e.q += q; return e; }
 
 /* a printed plate fills the shelf, sign −1 takes it back. Pieces of a map stay out: nobody sells tile 14 of a dungeon by itself */
-const stkShelf = d => !!d && !['tile', 'clips'].includes((d.s || {}).kind) && !(d.s || {}).bsMap;
+const stkShelf = d => !!d && !['tile', 'clips', 'riser'].includes((d.s || {}).kind) && !(d.s || {}).bsMap;
 async function stkPrinted(e, sign = 1) { await stkLoad(); if (!STK.used || !STK.auto) return 0; let n = 0; for (const x of e.l) { const d = x.d && docUnpack(x.d); if (!stkShelf(d)) continue; stkPut(d, sign * x.q); n += x.q; } if (n) stkSave(); return n; }
 /* orders hold some of it back, and a delivered order takes its minis off the shelf */
 const stkOf = x => { if (!x.d) return ''; let k = STK.keys.get(x.d); if (!k) { const d = docUnpack(x.d); k = d ? stkKey(d) : '?'; STK.keys.set(x.d, k); } return k; };

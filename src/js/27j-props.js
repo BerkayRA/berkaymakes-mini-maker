@@ -5,7 +5,8 @@ const F3 = {1:'3D', 2:'Kit card', 3:'Loose parts', 4:'3D'}, f3Kit = v => v === 2
 function f3Doc(k, v, o = {}) {
   const cols = o.cols || {}, kit = f3Kit(v), one = o.mono || (v === 1 ? (cols[vxMain(k)] || (SCEN_C[vxMain(k)] || SCEN_C.k)[1]).toLowerCase() : ''); return vxDoc(k, kit, {cols, name:o.name, s:Object.assign({}, one ? {mono:1, monoC:one} : {}, o.s || {})});
 }
-const f3High = (m, k) => m.f3 ? vxMake(k).H : FURN[k].H * SQ / SQP;            // mm
+/* the form a thing has on a map: steps are always a 3D piece */
+const f3Of = (m, k) => m.f3 || (FURN[k].t3 ? 1 : 0), f3High = (m, k) => f3Of(m, k) ? vxMake(k).H : FURN[k].H * SQ / SQP;            // mm
 /* small pictures of the pieces, drawn one after the other so that nothing waits for them. put(canvas) when it is ready */
 const F3P = {memo:new Map(), todo:[], t:0};
 function f3Pic(k, v, cols, mono, put, px = 264) {

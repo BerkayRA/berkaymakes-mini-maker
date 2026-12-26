@@ -82,10 +82,10 @@ function extrude(groups, z0, z1) {
   return {pos, idx, g:groups, z:[z0, z1]};         // g and z: the flat shape, for pictures from above
 }
 const circle = (r, N = 128) => Array.from({length:N}, (_, i) => [r * Math.cos(2 * Math.PI * i / N), r * Math.sin(2 * Math.PI * i / N)]);
-/* the outline of a strip base, half as long as a and half as deep as b, with round corners */
-function stripOutline(a, b, n = 8) { const r = Math.min(2, b * 0.6), o = []; for (const [x, y, q] of [[a - r, -b + r, 3], [a - r, b - r, 0], [-a + r, b - r, 1], [-a + r, -b + r, 2]]) for (let i = 0; i <= n; i++) { const t = (q + i / n) * Math.PI / 2; o.push([x + r * Math.cos(t), y + r * Math.sin(t)]); } return o; }
-function baseUpper(rb, rt, z0, Hb, sl, N = 128, bd = 0) {      // bd: a strip that deep instead of a round base
-  const pos = [], idx = [], P = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; }, edge = r => bd ? stripOutline(r, bd / 2 - (rb - r)) : circle(r, N); if (bd) N = edge(rb).length;
+/* the outline of a strip base, half as long as a, from y0 to y1, with round corners; front: nearly square ones at y0, where a wall stands right at the edge */
+function stripOutline(a, y0, y1, front, n = 8) { const R = Math.min(2, (y1 - y0) * 0.3, a * 0.6), F = front ? 0.6 : R, o = []; for (const [x, y, q, r] of [[a - F, y0 + F, 3, F], [a - R, y1 - R, 0, R], [-a + R, y1 - R, 1, R], [-a + F, y0 + F, 2, F]]) for (let i = 0; i <= n; i++) { const t = (q + i / n) * Math.PI / 2; o.push([x + r * Math.cos(t), y + r * Math.sin(t)]); } return o; }
+function baseUpper(rb, rt, z0, Hb, sl, N = 128, bd = 0, front = 0) {      // bd: a strip that deep instead of a round base; front: upright on the front side
+  const pos = [], idx = [], P = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; }, edge = r => bd ? stripOutline(r, -bd / 2 + (front ? 0 : rb - r), bd / 2 - (rb - r), front) : circle(r, N); if (bd) N = edge(rb).length;
   const bot = edge(rb).map(p => P(p[0], p[1], z0)), top = edge(rt).map(p => P(p[0], p[1], Hb));
   for (let i = 0; i < N; i++) { const a = bot[i], c = bot[(i + 1) % N], a1 = top[i], c1 = top[(i + 1) % N]; idx.push(a, c, c1, a, c1, a1); }
   const ctr = P(0, 0, z0); for (let i = 0; i < N; i++) idx.push(ctr, bot[(i + 1) % N], bot[i]);

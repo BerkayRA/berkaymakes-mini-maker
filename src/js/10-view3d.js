@@ -59,7 +59,7 @@ function show3(M, keepView) {
     if (P.rng && S.view !== 'back') { const Hb = baseHb(P.rng.D), g = new THREE.CylinderGeometry(P.rng.D / 2 - 0.25 * Hb, P.rng.D / 2, Hb, 64), m = new THREE.Mesh(g, V.ghost || (V.ghost = new THREE.MeshStandardMaterial({color:0x8d8576, roughness:0.8, transparent:true, opacity:0.32, depthWrite:false}))); g.rotateX(Math.PI / 2); m.position.set(0, P.figH / 2 - P.rng.ro, Hb / 2); V.root.add(m); }      // the base that stands in it, only to look at
   } else {
     const up = P.figH + P.Hb + (P.ring ? P.ring.ext : 0); fig.matrixAutoUpdate = false;
-    fig.matrix.set(1, 0, 0, -P.tabCx, 0, 0, -1, P.ft / 2, 0, 1, 0, P.Hb, 0, 0, 0, 1);
+    fig.matrix.set(1, 0, 0, -P.tabCx, 0, 0, -1, P.ft / 2 + (P.fy || 0), 0, 1, 0, P.Hb, 0, 0, 0, 1);
     V.target.set(0, 0, up * 0.45); V.size = Math.max(up, P.D) * 0.55; V.halfW = Math.max(P.figW, P.D) / 2;
   }
   V.root.add(grid, fig, base);

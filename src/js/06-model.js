@@ -26,18 +26,18 @@ function params() {
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
   const sinkD = 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
-  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, D = strip ? Math.max(Lw - 2 * (S.bsIn || 0), S.bsIn ? 12 : 20) : S.baseD, Hb = strip ? 4 : baseHb(D), bd = strip ? Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;
+  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = strip ? 4 : baseHb(D), bd = strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
   const rb = D / 2, rt = rb - 0.25 * Hb;
   const floorMin = S.wm ? BAND + 0.4 : 0.7;
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
-  const extent = (bx1 - bx0 + 1) * cell, tabCx = (bx0 + bx1 + 1) / 2 * cell;
-  const tabW = strip ? Math.min(D - 5, Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
+  const extent = (bx1 - bx0 + 1) * cell, tabCx = own2 ? (sA + Lw - sB) / 2 : (bx0 + bx1 + 1) / 2 * cell, fy = bd && S.bsEdge ? 0.15 + ft / 2 - bd / 2 : 0;      // fy: the figure stands that far from the middle of the foot, toward its front edge
+  const tabW = strip ? Math.min(D - (own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
   const tabD = Math.max(1, Math.min(3 * f, Hb - floorMin - 0.3));
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
-  const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2};
-  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
+  const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2 + fy};
+  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -168,7 +168,7 @@ function buildModel() {
   const x0 = P.tabCx - P.tabW / 2, x1 = P.tabCx + P.tabW / 2, ch = P.tabCh;
   add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
-  add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd));
+  add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
   if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0);
   for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
   } else if (P.kind === 'key') { if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
@@ -191,7 +191,7 @@ function buildModel() {
   if (P.kind === 'mini' && P.extent < 6 * P.f) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
   if (S.bnOn && P.kind === 'mini') { const n = namePlan(P); if (n && n.bad) warn.push(T('The name does not fit on this base. Choose a shorter one or a bigger size.')); else if (n && n.u < 0.6) warn.push(T('The letters on the base are only {0} mm per pixel, too fine for a 0.4 mm nozzle. Choose a shorter name or a bigger size.', fx(n.u, 2))); if (n && !n.bad && contrast(S.colors[bestInk(S.bnC)], S.colors[S.baseC]) < 1.6) warn.push(T('The name has nearly the same colour as the base. Choose another one.')); }
   if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
-  if (P.figW + P.D + 12 > BED - 6 || Math.max(P.figH + P.tabD, P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
+  if ((P.bd ? Math.max(P.figW, P.D) : P.figW + P.D + 12) > BED - 6 || Math.max(P.figH + P.tabD, P.bd ? 0 : P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
   if (P.ft < 0.08 * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
   return {P, parts:[...parts.values()].sort((a, b) => (a.role > b.role ? -1 : a.role < b.role ? 1 : a.ci - b.ci)), warn};
 }

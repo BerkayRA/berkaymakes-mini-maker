@@ -6,8 +6,8 @@
     <div class="end"><button type="button" class="primary" id="tmPlates" data-tip="tmPlates">{{i:plates}}<span>Put on plates</span></button></div>
   </header>
   <div class="terr">
-    <aside class="tml scroll" aria-label="Grounds"><div class="seg wide" id="tmWhat" role="group" aria-label="What to paint"><button type="button" data-w="g">Ground</button><button type="button" data-w="w">Walls</button></div><div class="tmgr" id="tmGround"></div><div class="tmgr" id="tmWallK"></div><div id="tmCols" class="stack tight"></div></aside>
-    <div class="tmstage" id="tmStage"><canvas id="tmCv" aria-label="The map"></canvas><div class="tmzoom"><button type="button" class="icon" id="tmIn" aria-label="Zoom in">{{i:zoomIn}}</button><button type="button" class="icon" id="tmOut" aria-label="Zoom out">{{i:zoomOut}}</button><button type="button" class="icon" id="tmFit" aria-label="Whole map">{{i:fit}}</button></div><p class="tmhint" id="tmHint"></p></div>
+    <aside class="tml scroll" aria-label="Grounds"><div class="seg wide" id="tmWhat" role="group" aria-label="What to paint"><button type="button" data-w="g">Ground</button><button type="button" data-w="w">Walls</button><button type="button" data-w="m">Minis</button></div><div class="tmgr" id="tmGround"></div><div class="tmgr" id="tmWallK"></div><div class="tmgr" id="tmMiniK"></div><div id="tmCols" class="stack tight"></div></aside>
+    <div class="tmstage" id="tmStage"><canvas id="tmCv" aria-label="The map"></canvas><canvas id="tm3d" aria-label="The map in 3D" hidden></canvas><div class="tmzoom"><button type="button" id="tm3" aria-pressed="false" data-tip="tm3">{{i:cube}}<span>3D</span></button><button type="button" class="icon" id="tmNight" aria-label="Torchlight" aria-pressed="false" data-tip="tmNight" hidden>{{i:moon}}</button><button type="button" class="icon" id="tmShot" aria-label="Picture of this view" data-tip="tmShot" hidden>{{i:photo}}</button><button type="button" class="icon" id="tmIn" aria-label="Zoom in">{{i:zoomIn}}</button><button type="button" class="icon" id="tmOut" aria-label="Zoom out">{{i:zoomOut}}</button><button type="button" class="icon" id="tmFit" aria-label="Whole map">{{i:fit}}</button></div><p class="tmhint" id="tmHint"></p></div>
     <aside class="tmr scroll" aria-label="Map">
       <section class="panel setcard"><h2>Map</h2>
         <label class="fld"><span>Name</span><input type="text" id="tmName" maxlength="40"></label>
@@ -21,7 +21,7 @@
         <div class="plfacts" id="tmFacts"></div>
         <label class="chk"><input type="checkbox" id="tmShow"><span>Show the tiles on the map</span></label>
         <button type="button" id="tmPlanBtn" data-tip="tmPlanBtn">{{i:photo}}<span>Building plan (PNG)</span></button>
-        <p class="note">A square is 25.4 mm. Tiles are 4 mm thick. Small clips from below hold them together: lay a clip half under one tile and press the next one onto it. Each tile has its number underneath, as on the building plan. Walls and doors stand on slim feet: on the tiles, on the rock or right beside them.</p>
+        <p class="note">A square is 25.4 mm. Tiles are 4 mm thick. Small clips from below hold them together: lay a clip half under one tile and press the next one onto it. Each tile has its number underneath, as on the building plan. Walls along the edge of the floor have half clips on their feet: press the tile onto them. Doors and walls inside stand on the floor.</p>
         <label class="fld"><span>Play of the clips, per side (mm)</span><input type="number" id="tmPlay" min="0" max="0.5" step="0.05"></label>
         <button type="button" id="tmTest" data-tip="tmTest">{{i:check}}<span>Test the fit first</span></button>
       </section>

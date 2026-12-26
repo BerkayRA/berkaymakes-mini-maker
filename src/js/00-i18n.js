@@ -2,6 +2,7 @@
 let LANG = 'en';
 try { LANG = localStorage.getItem('lmm-lang') || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en'); } catch (e) {}
 const TR = __TR__;
+const low = s => String(s).toLocaleLowerCase(LANG === 'tr' ? 'tr-TR' : 'en-GB');      // İ and I
 const loc = v => LANG === 'tr' ? String(v).replace(/(\d)\.(\d)/g, '$1,$2') : String(v);   // display only, never in files
 const MISSING = new Set();                        // strings without a Turkish translation, for the checks
 function T(key, ...a) { if (key && !TR[key]) MISSING.add(key); let s = (LANG === 'tr' && TR[key]) || key;

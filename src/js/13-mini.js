@@ -95,7 +95,7 @@ function renderStats() {
   if (S.wm && (P.D || P.tok)) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
   if (P.D) rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
   $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
-  $('warns').innerHTML = MODEL.warn.length ? MODEL.warn.map(w => `<li>${esc(w)}</li>`).join('') : `<li class="good">${esc(T('Everything checks out for a 0.4 mm nozzle.'))}</li>`; factsDraw();
+  warnsDraw(); ntCard();
 }
 function fixOrder() {
   const G = S.grid; const present = S.pal.map((_, i) => i).filter(i => G.frontCount[i] > 0 && i !== S.slab);
@@ -246,9 +246,11 @@ function estimate(M = MODEL) {
   if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
   return {by, fig, base, g:fig + base, swaps:sw, purge, min};
 }
+/* the print check: what the model says, and what an earlier test print says */
+function warnsDraw() { const n = ntNow(MODEL.P), l = (n ? [ntSay(n)] : []).concat(MODEL.warn); $('warns').innerHTML = l.length ? l.map((w, i) => `<li${n && !i ? ' class="seen"' : ''}>${esc(w)}</li>`).join('') : `<li class="good">${esc(T('Everything checks out for a 0.4 mm nozzle.'))}</li>`; factsDraw(); }
 const hhmm = m => { m = Math.max(1, Math.round(m)); return m < 60 ? T('{0} min', m) : T('{0} h {1} min', Math.floor(m / 60), m % 60); };
 function factsDraw() {
-  if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length;
+  if (!MODEL) return; const P = MODEL.P, e = estimate(), n = new Set(MODEL.parts.map(p => p.ci)).size, w = MODEL.warn.length + (ntNow(P) ? 1 : 0);
   const f = [[T('Figure'), P.flat ? `Ø ${fx(P.figW)} mm` : `${fx(P.figW)} × ${fx(P.figH + (P.ring ? P.ring.ext : 0))} mm`], [T('Thick'), `${fx(P.ft)} mm`], P.D ? [T('Base'), `Ø ${fx(P.D, 0)} mm`] : [T('Kind'), T(KINDS[P.kind])], [T('Pixel'), `${fx(P.cell, 2)} mm`, P.cell < 0.8 && S.pixel], [T('Colours'), String(n), n > 5], [T('Weight'), `≈ ${fx(e.g)} g`], [T('Time'), `≈ ${hhmm(e.min)}`], ...(S.capD ? [[T('Capsule'), capOpen(P).ok ? T('fits') : T('too big'), !capOpen(P).ok]] : []), [T('Print check'), w ? T('{0} to look at', w) : T('all good'), w > 0]];
   $('factBar').innerHTML = f.map(x => `<span class="fact${x[2] ? ' hot' : ''}">${x[0]} <b>${loc(x[1])}</b></span>`).join('');
 }

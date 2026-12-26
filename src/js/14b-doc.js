@@ -142,16 +142,17 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }
+  for (const n of o.kv.notes || []) if (n.ph) { const p = await kvGet('ph:' + n.id); if (p) o.kv['ph:' + n.id] = p; }      // the photos of the test prints
   const d = new Date(), z = n => String(n).padStart(2, '0'); await save(`berkaymakes-forge-backup_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`, new Blob([JSON.stringify(o)], {type:'application/json'}), m => { $('bkMsg').textContent = m; });
 }
 async function backupLoad(j) {
   const n = (j.docs || []).length; if (!(await ask({title:T('Restore this backup?'), text:T('It adds {0} minis to the ones you have, and brings back palettes, filaments and settings. Nothing you have is deleted.', n), ok:T('Restore')}))) return;
   let k = 0; const have = new Set(DOCS.list.map(docSig)); for (const o of j.docs || []) { const d = docUnpack(o); if (!d) continue; if (o.auto) d.auto = true; if (have.has(docSig(d))) continue; DOCS.list.push(d); await dbPut('docs', d); k++; }
   for (const key of BK_LS) if (j.ls && typeof j.ls[key] === 'string') { if (key === 'lmm-palettes') { let a = [], b = []; try { a = JSON.parse(lsGet(key) || '[]'); b = JSON.parse(j.ls[key]); } catch (e) {} const s = new Set(a.map(x => JSON.stringify(x))); lsSet(key, JSON.stringify(a.concat(b.filter(x => !s.has(JSON.stringify(x)))))); } else lsSet(key, j.ls[key]); }
-  for (const key of BK_KV) if (j.kv && j.kv[key] !== undefined) await kvSet(key, j.kv[key]);
+  for (const key of Object.keys(j.kv || {})) if (BK_KV.includes(key) || /^ph:[a-z0-9]+$/.test(key)) await kvSet(key, j.kv[key]);
   document.dispatchEvent(new Event('forge-docs')); toast(T('Restored {0} minis. Reloading…', k)); setTimeout(() => location.reload(), 900);
 }

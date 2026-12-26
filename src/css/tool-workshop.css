@@ -26,7 +26,7 @@
 .f-phone .shop{display:block;overflow:auto;-webkit-overflow-scrolling:touch}.f-phone .shmain{overflow:visible;padding:12px}.f-phone .shside{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}.f-phone .shmain.board{grid-template-columns:minmax(0,1fr)}.f-phone .bcol{min-height:0}
 .f-phone .amsrow{grid-template-columns:repeat(2,minmax(0,1fr))}.f-phone .pricehero{grid-template-columns:112px minmax(0,1fr);gap:12px;padding:12px}.f-phone .pricepic{height:140px}.f-phone .pricepic img{max-height:116px}.f-phone .bigprice{font-size:38px}.f-phone .spoolgrid{grid-template-columns:minmax(0,1fr)}
 .f-phone .ws-shop .vbar{flex-wrap:wrap}.f-phone .ws-shop .vbar h1{display:none}.f-phone .ws-shop .seg{order:2;width:100%;display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.f-phone .ws-shop .seg::-webkit-scrollbar{display:none}.f-phone .ws-shop .vbar .seg>button{flex:1 0 auto}.f-phone .ws-shop .vbar .end{margin-left:auto}
-.f-phone .logrow{flex-wrap:wrap}
+.f-phone .logrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0}.f-phone .logrow .lgm{grid-column:1/-1;grid-row:2}.f-phone .logrow .lgn{grid-column:1/-1;grid-row:3;color:var(--mute)}
 @media (max-width:1240px){.pricetab td{font-size:12px;padding-left:6px}.pricetab th{font-size:11px;padding-left:6px}}
 /* capsule sets */
 .cpsets{display:flex;gap:8px}.cpsets button{display:grid;justify-items:start;text-align:left;gap:1px;flex:none;padding:7px 13px}.cpsets small{font:500 11.5px/1.3 var(--mono);opacity:.8}

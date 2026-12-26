@@ -57,6 +57,7 @@ function buildRing(G, P) {
 }
 /* a flat piece from above as a picture: every body's outline, lowest first; hex(colour) can swap in a spool's colour */
 function flatPic(M, px, hex) {
+  if (M.P.stp) return stpPic(M.P, px, hex);
   const P = M.P, k = px / Math.max(P.figW, P.figH), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(P.figW * k)); c.height = Math.max(1, Math.round(P.figH * k)); const x = c.getContext('2d'), l = []; for (const p of M.parts) if (p.role === 'figure') for (const b of p.bodies) if (b.g) l.push([b.z[1], p.ci, b.g]); l.sort((a, b) => a[0] - b[0]);
   for (const [, ci, gs] of l) { const h = S.colors[ci]; x.fillStyle = hex ? hex(h) : h; x.beginPath(); for (const g of gs) for (const r of [g.outer, ...g.holes]) { r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * k, c.height - p[1] * k)); x.closePath(); } x.fill('evenodd'); } return c;
 }

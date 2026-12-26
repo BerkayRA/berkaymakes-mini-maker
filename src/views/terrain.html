@@ -17,13 +17,16 @@
       </section>
       <section class="panel setcard"><h2>Tiles to print</h2>
         <div><div class="lab">Largest tile, in squares</div><div class="seg wide" id="tmSize" role="group" aria-label="Largest tile, in squares"><button type="button" data-n="2">2 × 2</button><button type="button" data-n="3">3 × 3</button><button type="button" data-n="4">4 × 4</button><button type="button" data-n="6">6 × 6</button></div></div>
+        <div><div class="lab">What holds the tiles together</div><div class="seg wide" id="tmJoin" role="group" aria-label="What holds the tiles together"><button type="button" data-j="clips" data-tip="tmClips">Clips</button><button type="button" data-j="lock" data-tip="tmLock">Locking edges</button><button type="button" data-j="mag" data-tip="tmMagnets">Magnets</button></div></div>
+        <label class="fld" id="tmMagRow" hidden><span>Magnets</span><select id="tmMag"></select></label>
         <div><div class="lab">Walls and doors</div><div class="seg wide" id="tmHow" role="group" aria-label="Walls and doors"><button type="button" data-h="long" data-tip="tmLong">Long</button><button type="button" data-h="one" data-tip="tmOne">Single</button><button type="button" data-h="no">None</button></div></div>
+        <div><div class="lab">Height of the walls</div><div class="seg wide" id="tmTall" role="group" aria-label="Height of the walls"><button type="button" data-v="" data-tip="tmLow">Low</button><button type="button" data-v="1" data-tip="tmFull">Full, 2 inches</button></div></div>
         <div class="plfacts" id="tmFacts"></div>
         <label class="chk"><input type="checkbox" id="tmShow"><span>Show the tiles on the map</span></label>
         <button type="button" id="tmPlanBtn" data-tip="tmPlanBtn">{{i:photo}}<span>Building plan (PNG)</span></button>
-        <p class="note">A square is 25.4 mm. Tiles are 4 mm thick. Small clips from below hold them together: lay a clip half under one tile and press the next one onto it. Each tile has its number underneath, as on the building plan. Walls along the edge of the floor have half clips on their feet: press the tile onto them. Doors and walls inside stand on the floor.</p>
-        <label class="fld"><span>Play of the clips, per side (mm)</span><input type="number" id="tmPlay" min="0" max="0.5" step="0.05"></label>
-        <button type="button" id="tmTest" data-tip="tmTest">{{i:check}}<span>Test the fit first</span></button>
+        <p class="note" id="tmJoinNote"></p>
+        <label class="fld"><span id="tmPlayL">Play of the clips, per side (mm)</span><input type="number" id="tmPlay" min="0" max="0.5" step="0.05"></label>
+        <div class="row"><button type="button" id="tmTest" data-tip="tmTest">{{i:check}}<span>Test the fit first</span></button><button type="button" id="tmLoose" data-tip="tmLoose">{{i:grid}}<span>Set of loose tiles</span></button></div>
       </section>
       <section class="panel setcard"><h2>Show it</h2>
         <div class="row"><button type="button" id="tmIn3">{{i:cube}}<span>Stand it up in 3D</span></button><button type="button" id="tmFilm2" data-tip="tmFilm">{{i:film}}<span>Make a film</span></button></div>

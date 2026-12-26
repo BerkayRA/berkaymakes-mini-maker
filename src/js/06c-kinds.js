@@ -1,7 +1,7 @@
 /* ================= what a drawing becomes: a mini on its base, a keychain, a fridge magnet or a flat token ================= */
 const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token', ring:'Ring'}, FLAT = {token:1, ring:1};      // FLAT: lies on the table
 /* these belong to one mini; a mini that was kept without them gets these */
-const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0}; Object.assign(S, OWN0);
+const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0}; Object.assign(S, OWN0);
 /* colours that are not in the drawing (for the base, the letters, a rim) stand behind the drawing's own in S.pal and S.colors */
 const xcList = () => (S.xc || '').split(',').filter(h => /^#[0-9a-f]{6}$/i.test(h));
 function xcSync(g, live) {
@@ -51,7 +51,7 @@ function kindParams(P, G) {
   P.kind = kindOf(); P.flat = !!FLAT[P.kind]; if (P.kind === 'mini') return P; Object.assign(P, {D:0, Hb:0, tabD:0, tabW:0, tabCh:0});
   if (P.kind === 'key') { P.tabCx = P.figW / 2; P.ring = keyRing(G, P); } else if (P.kind === 'magnet') { P.tabCx = P.figW / 2; P.mag = magSpot(G, P); }
   else if (P.kind === 'ring') { const t = P.rng = ringPlan(G); Object.assign(P, {cell:t.u, T:t.T, backD:0, ft:t.z, figW:2 * t.ro, figH:2 * t.ro + t.ext, tabCx:t.ro, raiseTop:t.z, rN:0, nSunk:0, sinkD:0}); P.hull = t.outer.map(p => [p[0] + t.ro, p[1] + t.ro + t.ext]); for (const k of Object.keys(P.tops)) P.tops[k] = t.z; }
-  else if (P.kind === 'tile') { const t = P.tl = tilePlan(G), z = r02(TILE_T + 0.4 + (t.r && t.r.any ? TILE_ROCK : 0)); Object.assign(P, {cell:t.cell, T:TILE_T, backD:0, ft:z, figW:t.w, figH:t.h, tabCx:t.w / 2, raiseTop:z, rN:0, nSunk:0, sinkD:0, hull:[[0, 0], [t.w, 0], [t.w, t.h], [0, t.h]]}); for (const k of Object.keys(P.tops)) P.tops[k] = z; }
+  else if (P.kind === 'tile') { const t = P.tl = tilePlan(G), z = r02(t.T + 0.4 + (t.r && t.r.any ? TILE_ROCK : 0)); Object.assign(P, {cell:t.cell, T:t.T, backD:0, ft:z, figW:t.W, figH:t.H, tabCx:t.W / 2, raiseTop:z, rN:0, nSunk:0, sinkD:0, hull:[[0, 0], [t.W, 0], [t.W, t.H], [0, t.H]]}); for (const k of Object.keys(P.tops)) P.tops[k] = z; }
   else if (P.kind === 'clips') { const a = clipAt(CLIP.n - 1), w = a[0] + POCK.w, h = a[1] + POCK.d; P.clips = CLIP.n; Object.assign(P, {cell:1, T:CLIP.h, backD:0, ft:CLIP.h, figW:w, figH:h, tabCx:w / 2, raiseTop:CLIP.h, rN:0, nSunk:0, sinkD:0, hull:[[0, 0], [w, 0], [w, h], [0, h]]}); for (const k of Object.keys(P.tops)) P.tops[k] = CLIP.h; }
   else { const t = P.tok = tokenPlan(G), T0 = 2, two = S.slab !== S.baseC, z = r02(T0 + (two ? 0.2 : 0) + 0.4); Object.assign(P, {cell:t.cell, T:T0, backD:0, ft:z, zArt:two ? r02(T0 + 0.2) : T0, figW:t.D, figH:t.D, tabCx:t.D / 2, raiseTop:z, rN:0, nSunk:0, sinkD:0}); for (const k of Object.keys(P.tops)) P.tops[k] = z; }
   return P;

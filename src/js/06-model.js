@@ -26,8 +26,8 @@ function params() {
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
   const sinkD = 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
-  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = strip ? 4 : baseHb(D), bd = strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
-  const rb = D / 2, rt = rb - 0.25 * Hb;
+  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = strip ? Math.max(4, +S.bsH || 0) : baseHb(D), bd = strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
+  const rb = D / 2, rt = rb - (strip ? 1 : 0.25 * Hb);
   const floorMin = S.wm ? BAND + 0.4 : 0.7;
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
@@ -192,7 +192,7 @@ function buildModel() {
   if (S.bnOn && P.kind === 'mini') { const n = namePlan(P); if (n && n.bad) warn.push(T('The name does not fit on this base. Choose a shorter one or a bigger size.')); else if (n && n.u < 0.6) warn.push(T('The letters on the base are only {0} mm per pixel, too fine for a 0.4 mm nozzle. Choose a shorter name or a bigger size.', fx(n.u, 2))); if (n && !n.bad && contrast(S.colors[bestInk(S.bnC)], S.colors[S.baseC]) < 1.6) warn.push(T('The name has nearly the same colour as the base. Choose another one.')); }
   if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
   if ((P.bd ? Math.max(P.figW, P.D) : P.figW + P.D + 12) > BED - 6 || Math.max(P.figH + P.tabD, P.bd ? 0 : P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
-  if (P.ft < 0.08 * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
+  if (P.ft < (P.bd && P.figW > 20 ? 0.06 : 0.08) * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
   return {P, parts:[...parts.values()].sort((a, b) => (a.role > b.role ? -1 : a.role < b.role ? 1 : a.ci - b.ci)), warn};
 }
 

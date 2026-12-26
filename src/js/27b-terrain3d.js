@@ -1,7 +1,7 @@
 /* ================= the map standing on a table: the painted ground, the real models of all walls and minis, and torches that give light ================= */
 const T3 = {on:false, G:null, th:0.5, ph:0.78, zoom:1, x:0, y:0, night:false, due:0, memo:new Map()}, T3_FOV = 28;
 function t3Init() {
-  if (T3.G) return T3.G; if (!window.THREE) return null; const cv = $('tm3d'); let r; try { r = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true, preserveDrawingBuffer:true}); } catch (e) { return null; }
+  if (T3.G) return T3.G; if (!window.THREE) return null; const cv = $('tm3d'); let r; try { r = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true}); } catch (e) { return null; }
   r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(T3_FOV, 1, 1, 9000); cam.up.set(0, 0, 1);
   const amb = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6), key = new THREE.DirectionalLight(0xffffff, 1), fill = new THREE.DirectionalLight(0xffffff, 0.3), root = new THREE.Group(); amb.position.set(0, 0, 1); key.castShadow = true; key.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.3; scene.add(amb, key, key.target, fill, fill.target, root);
   cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => t3Soon()); return T3.G = {cv, r, scene, cam, amb, key, fill, root, torches:[], R:100};

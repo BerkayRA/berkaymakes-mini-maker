@@ -13,8 +13,8 @@ function draw2() {
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   const ink = '#2A2521', mute = '#6d6558';
   const P = MODEL.P, refHb = 4, refD = 25, gap = 18;
-  const needH = Math.max(REF_H + refHb, P.figH + P.Hb + (P.ring ? P.ring.ext : 0)) + 10;
-  const uW = Math.max(P.D, P.figW + 4), needW = refD + gap + uW;
+  const needH = Math.max(REF_H + refHb, P.vx ? vxMake(P.vx).H : P.figH + P.Hb + (P.ring ? P.ring.ext : 0)) + 10;
+  const uW = P.vx ? vxMake(P.vx).W * VX + 4 : Math.max(P.D, P.figW + 4), needW = refD + gap + uW;
   const k = Math.min((h - 44) / needH, (w - 40) / needW);
   const ground = h - 30, left = (w - needW * k) / 2;
   ctx.strokeStyle = '#D9D4C7'; ctx.lineWidth = 1;
@@ -35,12 +35,13 @@ function draw2() {
   if (P.D) baseShape(ctx, ucx, P.D, P.Hb, S.colors[S.baseC]);
   const c = P.cell * k, ux0 = ucx - P.tabCx * k, uTop = ground - P.Hb * k - P.figH * k;
   if (P.ring) ringShape(ctx, P.ring, ux0, ground, k, S.colors[S.slab]);
-  if (P.flat) { const z = P.figW * k, zh = P.figH * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(P.tok ? tokenPic(Math.max(8, Math.round(z * dpr))) : flatPic(MODEL, Math.max(8, Math.round(Math.max(z, zh) * dpr))), ucx - z / 2, ground - zh, z, zh); }
+  if (P.vx) { const v = vxMake(P.vx), z = v.W * VX * k, zh = v.H * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(vxLook({kit:P.kind === 'kit', az:0, el:0, k:Math.max(1, Math.ceil(z * dpr / v.W / 2))}), ucx - z / 2, ground - zh, z, zh); }
+  else if (P.flat) { const z = P.figW * k, zh = P.figH * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(P.tok ? tokenPic(Math.max(8, Math.round(z * dpr))) : flatPic(MODEL, Math.max(8, Math.round(Math.max(z, zh) * dpr))), ucx - z / 2, ground - zh, z, zh); }
   else for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) { const l = G.front[y * G.W + x]; if (l < 0) continue; ctx.fillStyle = S.colors[l]; ctx.fillRect(ux0 + x * c, uTop + y * c, c + 0.5, c + 0.5); }
   ctx.fillStyle = mute; ctx.font = '500 12.5px "IBM Plex Mono", ui-monospace, monospace'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
   const nm = SIZES[S.size] ? SIZES[S.size].label : T('Custom');
-  let t1 = T('Reference · {0} mm', REF_H), t2 = P.flat ? `${T(KINDS[P.kind])} · ${flatSize(P, 0)}` : P.D ? T('{0} · {1} mm tall · {2} mm base', nm, fx(P.figH), fx(P.D, 0)) : `${T(KINDS[P.kind])} · ${T('{0} mm tall', fx(P.figH + (P.ring ? P.ring.ext : 0)))}`;
-  if (ctx.measureText(t1 + t2).width + 40 > w) { t1 = T('Ref. {0} mm', REF_H); t2 = P.D ? `${nm} · ${fx(P.figH)} mm` : `${T(KINDS[P.kind])} · ${fx(P.figH)} mm`; }
+  let t1 = T('Reference · {0} mm', REF_H), t2 = P.vx ? `${T('Put together')} · ${T('{0} mm tall', vxMake(P.vx).H)}` : P.flat ? `${T(KINDS[P.kind])} · ${flatSize(P, 0)}` : P.D ? T('{0} · {1} mm tall · {2} mm base', nm, fx(P.figH), fx(P.D, 0)) : `${T(KINDS[P.kind])} · ${T('{0} mm tall', fx(P.figH + (P.ring ? P.ring.ext : 0)))}`;
+  if (ctx.measureText(t1 + t2).width + 40 > w) { t1 = T('Ref. {0} mm', REF_H); t2 = P.D ? `${nm} · ${fx(P.figH)} mm` : P.vx ? T('{0} mm tall', vxMake(P.vx).H) : `${T(KINDS[P.kind])} · ${fx(P.figH)} mm`; }
   const w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
   let x1 = Math.max(6 + w1 / 2, rcx), x2 = Math.min(w - 6 - w2 / 2, ucx);
   if (x1 + w1 / 2 + 12 > x2 - w2 / 2) { x1 = 6 + w1 / 2; x2 = w - 6 - w2 / 2; }

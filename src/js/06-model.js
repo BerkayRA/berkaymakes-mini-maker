@@ -129,7 +129,7 @@ function backLines(G, bl, not) {
 function oneColour(M) { const by = new Map(), ci = monoIdx(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
 const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
 function buildModelIn() {
-  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P);
+  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);
   const toMM = p => [p[0] * P.cell, p[1] * P.cell];

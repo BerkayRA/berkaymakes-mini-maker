@@ -52,7 +52,11 @@ function show3(M, keepView) {
     const total = P.figW + (P.D ? 12 + P.D : 0), sx = -total / 2;
     fig.position.set(sx, -(P.figH - P.tabD) / 2, 0); base.position.set(sx + P.figW + 12 + P.D / 2, 0, 0);
     const bed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(BED, BED)), new THREE.LineBasicMaterial({color:0xd7263d}));
-    V.root.add(bed); V.target.set(0, 0, 0); V.size = Math.max(total, P.figH) * 0.62; V.halfW = total / 2;
+    V.root.add(bed); V.target.set(0, 0, P.kind === 'solid' ? P.ft * 0.45 : 0); V.size = Math.max(total, P.figH, P.kind === 'solid' ? P.ft * 1.25 : 0) * 0.62; V.halfW = total / 2;
+  } else if (P.vx && !(P.kind === 'kit' && S.view === 'back')) {      // a 3D piece stands; a kit stands put together behind its card
+    const v = vxMake(P.vx), w = v.W * VX, d = v.D * VX, h = v.H, kit = P.kind === 'kit', far = kit ? P.figH + 8 : 0; fig.matrixAutoUpdate = false; if (kit) { fig.matrix.set(1, 0, 0, -P.figW / 2, 0, 1, 0, -P.figH, 0, 0, 1, 0, 0, 0, 0, 1); const g = new THREE.Group(); g.position.y = 8 + d / 2; for (const [ci, l] of vxStand(P.vx, 1)) { const m = merge(l), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); q.setIndex(m.idx); const e = q.toNonIndexed(); q.dispose(); e.computeVertexNormals(); g.add(new THREE.Mesh(e, mat(ci))); } V.root.add(g); }
+    else if (P.pose === 'flip') fig.matrix.set(1, 0, 0, -w / 2, 0, -1, 0, d / 2, 0, 0, -1, h, 0, 0, 0, 1); else if (P.pose === 'back') fig.matrix.set(1, 0, 0, -w / 2, 0, 0, -1, d / 2, 0, 1, 0, 0, 0, 0, 0, 1); else fig.matrix.set(1, 0, 0, -w / 2, 0, 1, 0, -d / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    V.target.set(0, kit ? (8 + d - P.figH) / 2 : 0, kit ? h * 0.2 : h * 0.47); V.size = kit ? Math.max(P.figW * 0.55, (far + d) * 0.52) : Math.max(h * 0.6, Math.hypot(w, d) * 0.56); V.halfW = Math.max(kit ? P.figW : 0, Math.hypot(w, d)) / 2;
   } else if (P.flat) {                             // a token or ring lies on the table; "Back" turns it over
     fig.matrixAutoUpdate = false; if (S.view === 'back') fig.matrix.set(-1, 0, 0, P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, -1, P.ft, 0, 0, 0, 1); else fig.matrix.set(1, 0, 0, -P.figW / 2, 0, 1, 0, -P.figH / 2, 0, 0, 1, 0, 0, 0, 0, 1);
     V.target.set(0, 0, P.ft / 2); V.size = Math.max(P.figW, P.figH) * 0.58; V.halfW = P.figW / 2;
@@ -63,8 +67,8 @@ function show3(M, keepView) {
     V.target.set(0, 0, up * 0.45); V.size = Math.max(up, P.D) * 0.55; V.halfW = Math.max(P.figW, P.D) / 2;
   }
   V.root.add(grid, fig, base);
-  const lies = P.flat && S.view !== 'print'; if (V.kind !== P.kind) { V.kind = P.kind; keepView = false; }
-  if (!keepView) { V.dist = 1; V.theta = lies ? -Math.PI / 2 - 0.25 : S.view === 'back' ? Math.PI / 2 - 0.5 : -Math.PI / 2 - 0.5; V.phi = S.view === 'print' ? 0.95 : lies ? 0.98 : 0.3; }
+  const lies = P.flat && P.kind !== 'solid' && S.view !== 'print'; if (V.kind !== P.kind) { V.kind = P.kind; keepView = false; }
+  if (!keepView) { V.dist = 1; V.theta = lies ? -Math.PI / 2 - 0.25 : S.view === 'back' ? Math.PI / 2 - 0.5 : -Math.PI / 2 - 0.5; V.phi = S.view === 'print' ? 0.95 : P.kind === 'kit' ? 0.78 : lies ? 0.98 : P.vx ? 0.5 : 0.3; }
   draw3();
 }
 

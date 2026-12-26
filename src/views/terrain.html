@@ -22,9 +22,10 @@
         <label class="fld" id="tmMagRow" hidden><span>Magnets</span><select id="tmMag"></select></label>
         <div><div class="lab">Walls and doors</div><div class="seg wide" id="tmHow" role="group" aria-label="Walls and doors"><button type="button" data-h="long" data-tip="tmLong">Long</button><button type="button" data-h="one" data-tip="tmOne">Single</button><button type="button" data-h="no">None</button></div></div>
         <div><div class="lab">Height of the walls</div><div class="seg wide" id="tmTall" role="group" aria-label="Height of the walls"><button type="button" data-v="" data-tip="tmLow">Low</button><button type="button" data-v="1" data-tip="tmFull">Full, 2 inches</button></div></div>
+        <div><div class="lab">Things on the map</div><div class="seg wide" id="tmF3" role="group" aria-label="Things on the map"><button type="button" data-v="0" data-tip="tmF3Flat">Flat</button><button type="button" data-v="1" data-tip="tmF3One">3D</button><button type="button" data-v="2" data-tip="tmF3Kit">Kit cards</button><button type="button" data-v="3" data-tip="tmF3Loose">Loose parts</button></div><label class="chk" id="tmF3A" hidden><input type="checkbox" id="tmF3All"><span>3D pieces in all colours</span></label></div>
         <div class="plfacts" id="tmFacts"></div>
         <label class="chk"><input type="checkbox" id="tmShow"><span>Show the tiles on the map</span></label>
-        <button type="button" id="tmPlanBtn" data-tip="tmPlanBtn">{{i:photo}}<span>Building plan (PNG)</span></button>
+        <div class="row"><button type="button" id="tmPlanBtn" data-tip="tmPlanBtn">{{i:photo}}<span>Building plan (PNG)</span></button><button type="button" id="tmKitB" data-tip="vxSteps" hidden>{{i:grid}}<span>Building steps</span></button></div>
         <p class="note" id="tmJoinNote"></p>
         <label class="fld"><span id="tmPlayL">Play of the clips, per side (mm)</span><input type="number" id="tmPlay" min="0" max="0.5" step="0.05"></label>
         <div class="row"><button type="button" id="tmTest" data-tip="tmTest">{{i:check}}<span>Test the fit first</span></button><button type="button" id="tmLoose" data-tip="tmLoose">{{i:grid}}<span>Set of loose tiles</span></button></div>

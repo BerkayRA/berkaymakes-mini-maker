@@ -119,7 +119,7 @@ function galCard(it) {
     if (it.kind === 'sculpt') { const im = new Image(); im.alt = ''; im.className = 'galsculpt'; im.decoding = 'async'; im.src = it.m.pv; pics.append(im); } else { const a = galFront(it), b = galBack(it), one = a.width > a.height * 0.95 && a.width > 40; fitPic(a, one ? 146 : 72, 86); fitPic(b, one ? 146 : 72, 86); pics.append(a, b); if (one) pics.classList.add('one', 'two'); }
     const nm = document.createElement('span'); nm.className = 'galname'; nm.textContent = it.name; const st = document.createElement('span'); st.className = 'galset'; open.append(pics, nm, st);
     open.onclick = () => galPick(it); open.ondblclick = () => galOpen(it); card.append(open); if (GAL.cards.size > 3000) GAL.cards.clear(); GAL.cards.set(ck, card); }
-  card.querySelector('.galset').textContent = it.kind === 'mine' ? [SIZES[it.d.cls] ? SIZES[it.d.cls].label : '', kindWord(it.d)].filter(Boolean).join(' · ') : [GAL.set === it.set ? '' : galSetLabel(it.set), it.m && it.m.g || ''].filter(Boolean).join(' · ') || galSetLabel(it.set);
+  card.querySelector('.galset').textContent = it.kind === 'mine' ? [classWord(it.d), kindWord(it.d)].filter(Boolean).join(' · ') : [GAL.set === it.set ? '' : galSetLabel(it.set), it.m && it.m.g || ''].filter(Boolean).join(' · ') || galSetLabel(it.set);
   card.classList.toggle('sel', !!GAL.sel && GAL.sel.key === it.key); const f = card.querySelector('.galfav'); if (itFav(it)) { if (!f) { const s = document.createElement('span'); s.className = 'galfav'; s.innerHTML = ic('star'); card.append(s); } } else if (f) f.remove(); return card;
 }
 function galRender(keep) {

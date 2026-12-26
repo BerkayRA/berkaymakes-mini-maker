@@ -8,7 +8,7 @@ function boxItem(d, q) {
 async function boxSend(list) {
   const by = new Map(); let n = 0, bad = 0; if (list.length > 12) toast(T('Measuring the minis…'), {id:'box'});
   for (const {d, q} of list) { if (!(++n % 8)) await new Promise(r => setTimeout(r, 0)); let i = null; try { i = boxItem(d, q || 1); } catch (e) { console.warn(e); } if (!i) { bad++; continue; } const o = by.get(i.k); if (o) o.q += i.q; else by.set(i.k, i); }
-  if (!by.size) { toast(T('Only minis with a base go into the box plan. Keychains, magnets and tokens are flat pieces.')); return; } if (bad) console.warn(bad + ' minis skipped');
+  if (!by.size) { toast(T('Only minis with a base go into the box plan. Keychains, magnets, tokens and 3D pieces do not.')); return; } if (bad) console.warn(bad + ' minis skipped');
   const items = [...by.values()]; await kvSet('boxlist', {t:Date.now(), items}); if (!SOLO) { location.href = 'box/#minis'; return; }
   if (!FOLDER || !FOLDER.box) { toast(T('Put the Box Maker’s offline file and forge-offline.js in the same folder as this file, then the minis go over.'), {sticky:true, id:'box'}); return; }
   location.href = encodeURI(FOLDER.box) + '#give=' + b64u(deflateSmall(new TextEncoder().encode(JSON.stringify(items))));      // files on a disk do not share storage everywhere, so the minis travel in the address

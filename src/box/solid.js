@@ -62,7 +62,7 @@ function makeGeometry(wasm) {
 
   /* --- groove (sliding lid) dimensions shared by box, lid and tray tongue --- */
   const grooveDims = (B, P) => {
-    const g = Math.min(0.8, P.wall - 0.6), t = P.lidT;
+    const g = grooveOf(P), t = P.lidT;
     return {g, t, xb0: P.wall - g, xb1: P.wall + B.Xi + g, yb1: B.wF + B.Yi + g, cx: B.X / 2};
   };
   /* lid-shaped prism (dovetail), bottom at z0; also used for tray tongues */
@@ -122,17 +122,20 @@ function makeGeometry(wasm) {
     let cavity;
     if (B.tongue) {   // cavity steps in over the flare so the wall keeps its thickness
       const iTop = S.flareTop + 0.4, i0 = S.inset + 2.3;
-      cavity = union([hull([ext(rrect(i0, i0, X - 2 * i0, B.Y - 2 * i0, 1), zf, zf + 0.01), ext(rrect(w, wF, B.Xi, B.Yi, Math.max(0.3, R - w)), Math.max(zf + (i0 - w), iTop), Math.max(zf + (i0 - w), iTop) + 0.01)]),
+      const f0 = B.free ? wF : i0; cavity = union([hull([ext(rrect(i0, f0, X - 2 * i0, B.Y - i0 - f0, 1), zf, zf + 0.01), ext(rrect(w, wF, B.Xi, B.Yi, Math.max(0.3, R - w)), Math.max(zf + (i0 - w), iTop), Math.max(zf + (i0 - w), iTop) + 0.01)]),
         ext(rrect(w, wF, B.Xi, B.Yi, Math.max(0.3, R - w)), Math.max(zf + (i0 - w), iTop), B.Hbox + 2)]);
     } else cavity = ext(rrect(w, wF, B.Xi, B.Yi, Math.max(0.3, R - w)), zf, B.Hbox + 2);
     let box = sub(S.solid, cavity);
     const inner = [], cuts = [];
+    if (B.free) inner.push(...rings(B, P));
     B.cols.forEach((col, ci) => {
       const xw = [];
-      if (ci > 0) inner.push(cube(col.x0 - d, wF - ov, zf - ov, col.x0, wF + B.Yi + ov, wt));
+      if (ci > 0 && !B.free) inner.push(cube(col.x0 - d, wF - ov, zf - ov, col.x0, wF + B.Yi + ov, wt));
       col.blocks.forEach((b, bi) => {
         const topRib = b.H ? Math.min(wt, zf + P.ribFrac * b.H) : wt;
-        if (b.y0 > wF + 0.01 && !b.side) xw.push(cube(b.x0 - ov, b.y0 - d, zf - ov, b.x1 + ov, b.y0, wt));
+        if (b.kind === 'spare' && B.free) return;
+        if (b.y0 > wF + 0.01 && !b.side && !B.free) xw.push(cube(b.x0 - ov, b.y0 - d, zf - ov, b.x1 + ov, b.y0, wt));
+        if (b.any) anyRoom(b, B, P, inner, cuts);
         if (b.sideWall) inner.push(cube(b.x1, b.y0 - (bi ? d : ov), zf - ov, b.x1 + d, b.y1 + ov, wt));
         if (b.kind === 'single') for (let i = 1; i < b.n; i++) { const y = b.y0 + i * b.gap + (i - 1) * b.d; xw.push(cube(b.x0 - ov, y, zf - ov, b.x1 + ov, y + b.d, topRib)); }
         if (b.kind === 'ready') {
@@ -171,15 +174,18 @@ function makeGeometry(wasm) {
         if (P.notch && col.blocks.some(b => b.kind === 'single' || b.kind === 'bulk')) {
           const Hs = col.blocks.filter(b => b.kind === 'single' || b.kind === 'bulk').map(b => b.m.H);
           const nw = clamp(0.4 * (col.x1 - col.x0), 8, 24), r = nw / 2, cx = (col.x0 + col.x1) / 2, zb = zf + Math.max(0.35 * Math.min(...Hs), 3);
-          u = sub(u, union([cube(cx - r, wF, zb + r, cx + r, wF + B.Yi, B.Hbox + 1), cylY(cx, zb + r, r, wF, wF + B.Yi)]));
+          const n0 = B.free ? col.blocks[0].y0 : wF, n1 = B.free ? col.blocks[0].y1 : wF + B.Yi;
+          u = sub(u, union([cube(cx - r, n0, zb + r, cx + r, n1, B.Hbox + 1), cylY(cx, zb + r, r, n0, n1)]));
         }
         inner.push(u);
       }
     });
-    const innerU = union(inner);
+    let innerU = union(inner);
+    if (innerU && inner.notch) innerU = sub(innerU, union(inner.notch));
     // clip inner walls to the cavity grown by 0.25 mm: they bond into walls and floor but never reach the outer skin or a curved corner exactly
     const clip = ext(rrect(w - 0.25, wF - 0.25, B.Xi + 0.5, B.Yi + 0.5, Math.max(0.3, R - w) + 0.25), zf - 0.25, B.Hbox + 3);
-    box = innerU ? union([box, inter(innerU, clip)]) : box;
+    box = innerU ? union([box, B.tongue ? inter(inter(innerU, clip), S.solid) : inter(innerU, clip)]) : box;      // and in an upper tray never out of its slanted foot
+    if (B.tongue && P.lightFloor && B.free) cuts.push(...floorSlots(B, P));
     if (cuts.length) box = sub(box, union(cuts));
     const lid = B.lid;
     if (lid === 'slide') {
@@ -201,8 +207,8 @@ function makeGeometry(wasm) {
       const ring = sub(ext(rrect(0, 0, X, B.Y, R), B.Hbox - 0.05, B.Hbox + 1.0), ext(rrect(0.8, 0.8, X - 1.6, B.Y - 1.6, Math.max(0.3, R - 0.8)), B.Hbox - 1, B.Hbox + 2));
       box = union([box, lid === 'slide' ? sub(ring, cube(-1, -1, B.Hbox - 2, X + 1, wF + 0.6, B.Hbox + 3)) : ring]);
     }
-    if (P.frontTitle && B.title && !B.tongue && !FRONT_CLOSURES.has(lid)) {
-      const zbot = (B.gf ? GF.h : B.lip ? 1.8 + (P.stackClear ?? 0.1) : 0.6) + 1.6;
+    if (P.frontTitle && B.title && (!B.tongue || B.free) && !FRONT_CLOSURES.has(lid)) {
+      const zbot = (B.tongue ? S.flareTop : B.gf ? GF.h : B.lip ? 1.8 + (P.stackClear ?? 0.1) : 0.6) + 1.6;
       let ztop = (lid === 'slide' ? B.zl : B.Hbox) - (lid === 'slide' && P.latch ? 2.4 : 1.6);
       if (lid === 'hinge' && P.clasp) ztop = Math.min(ztop, B.Hbox - 21);
       const cap = Math.min(9, (ztop - zbot) * 0.62), T0 = textPolys(B.title, 1, P.locale);
@@ -218,6 +224,41 @@ function makeGeometry(wasm) {
       box = sub(box, union([latchCuts(B, P, 0, LATCH.Ltray, B.zf + 0.6), cube(cx - hw, -1, B.zf - 0.01, cx + hw, wF + 0.6, B.zf + 0.6)]));
     }
     return box;
+  }
+  /* walls round compartments that lie anywhere: every one gets a ring as high as it needs, neighbours share theirs, and gaps too narrow to print are filled */
+  const ringTop = (b, B, P) => {
+    const most = B.zl - 0.6, zf = B.zf; return Math.min(most, b.kind === 'pocket' ? most : b.kind === 'pile' ? zf + b.H + 1.2 : b.kind === 'line' ? zf + Math.max(8, 0.55 * b.H) : zf + Math.max(8, P.ribFrac * b.H));
+  };
+  function rings(B, P) {
+    const d = B.d, l = B.cols.map(c => c.blocks[0]).filter(b => b.kind !== 'spare'), sq = (b, g) => k(k(CrossSection.square([b.x1 - b.x0 + 2 * g, b.y1 - b.y0 + 2 * g])).translate([b.x0 - g, b.y0 - g])), rooms = k(CrossSection.union(l.map(b => sq(b, 0)))), tops = [...new Set(l.map(b => +ringTop(b, B, P).toFixed(2)))].sort((a, b) => a - b);
+    return tops.map(t => { const u = k(CrossSection.union(l.filter(b => ringTop(b, B, P) > t - 0.02).map(b => sq(b, d)))); return ext(k(k(k(u.offset(0.8, 'Miter', 2)).offset(-0.8, 'Miter', 2)).subtract(rooms)), B.zf - 0.2, t); });
+  }
+  /* piles get finger notches in the walls beside them and a hole to push from below; lines get ribs; a pocket gets a slope at the front to slide small parts out */
+  function anyRoom(b, B, P, inner, cuts) {
+    const zf = B.zf, x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0;
+    if (b.kind === 'pile' && B.free) {
+      const nw = s => clamp(0.32 * s, 12, 26), zb = zf + Math.min(3, 0.3 * b.H), far = B.d + 0.05, top = B.zl;
+      for (const [on, a] of [[x0 > B.w + 1, [x0 - far, cy, x0 + 0.05, cy, 1]], [x1 < B.X - B.w - 1, [x1 - 0.05, cy, x1 + far, cy, 1]], [y0 > B.wF + 1, [cx, y0 - far, cx, y0 + 0.05, 0]], [y1 < B.wF + B.Yi - 1, [cx, y1 - 0.05, cx, y1 + far, 0]]]) { if (!on) continue; const r = nw(a[4] ? h : w) / 2, rr = Math.min(r, 6); if (top - zb < 3) continue; const q = a[4] ? [a[0], cy - r, a[2], cy + r] : [cx - r, a[1], cx + r, a[3]]; inner.notch = inner.notch || []; inner.notch.push(cube(q[0], q[1], zb, q[2], q[3], B.Hbox + 1)); void rr; }
+    }
+    if (b.kind === 'pile' && P.pushSlot && !B.tongue && Math.min(w, h) > 26) cuts.push(cylZ(cx, cy + pushOff(b, B, P), 10, -1, zf + 0.05, 48));
+    if (b.kind === 'line' && b.rib) for (let i = 1; i < b.lines.length; i++) { const c = b.lines[i].y - LGAP / 2 - b.rib, ax = b.ox, ay = b.oy, zt = Math.min(B.zl - 0.6, zf + clamp(0.4 * b.H, 7, 16)); inner.push(b.rot ? cube(ax + c, y0 - 0.2, zf - 0.2, ax + c + b.rib, y1 + 0.2, zt) : cube(x0 - 0.2, ay + c, zf - 0.2, x1 + 0.2, ay + c + b.rib, zt)); }
+    if (b.kind === 'pocket' && b.H >= 8 && h > 16) { const r = Math.min(9, 0.35 * h, B.zl - 0.6 - zf - 1), p = [[y0 - 0.2, zf - 0.2], [y0 + r, zf - 0.2]]; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; p.push([y0 + r - r * Math.sin(a), zf + r - r * Math.cos(a)]); } p.push([y0 - 0.2, zf + r]); inner.push(prismX(p.filter((q, i, l) => !i || Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) > 1e-4), x0 - 0.2, x1 + 0.2)); }
+    if (P.floorText) { const t = roomText(b, B, P); if (t) cuts.push(ext(t.cs, zf - (B.tongue ? 0.6 : 0.4), zf + 0.3)); }
+  }
+  const pushOff = (b, B, P) => P.floorText && roomText(b, B, P) ? Math.min(18, (b.y1 - b.y0) / 2 - 13) : 0;
+  /* the name of a compartment, cut into its floor: {cs, box: [x0, y0, x1, y1]} */
+  function roomText(b, B, P) {
+    if (!b.any || b.kind === 'line' && b.rib && b.lines.length > 1) return null; const s = blockLabel(b, P); if (!s || s[0] === '×') return null; const w = b.x1 - b.x0, h = b.y1 - b.y0, T0 = textPolys(s, 1, P.locale), cap = Math.min(7, (w - 9) / Math.max(0.1, T0.w), (h - (b.kind === 'pocket' ? 18 : 6)) * 0.6); if (!(cap >= 2.8)) return null;
+    const T = textPolys(s, cap, P.locale), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2 + (b.kind === 'pocket' ? 3 : 0), x = cx - T.w / 2, y = cy - cap / 2; return {cs: k(csPoly(T.polys).translate([x, y])), box: [x - 3, y - 2.5, x + T.w + 3, y + cap + 2.5]};
+  }
+  /* the floors of the upper trays: slots across the pieces that lie or stand on them, away from the edge, the latch and the name. A slot is narrower than the smallest tile */
+  function floorSlots(B, P) {
+    const SW = 14, BAR = 5, LEN = 52, out = [], cut = B.cut || 0, lim = [B.w + cut + 2, B.wF + 3, B.X - B.w - cut - 2, B.wF + B.Yi - cut - 2], cx = B.X / 2, latch = [cx - LATCH.tabW / 2 - LATCH.slot - 4, 0, cx + LATCH.tabW / 2 + LATCH.slot + 4, LATCH.Ltray + 5];
+    for (const col of B.cols) { const b = col.blocks[0]; if (b.kind !== 'pile' && b.kind !== 'line') continue; const q = [Math.max(lim[0], b.x0 + 4), Math.max(lim[1], b.y0 + 4), Math.min(lim[2], b.x1 - 4), Math.min(lim[3], b.y1 - 4)], along = b.kind === 'line' ? !!b.rot : q[2] - q[0] > q[3] - q[1], t = P.floorText ? roomText(b, B, P) : null;      // along: slots run left to right
+      const A = along ? 0 : 1, a0 = q[A], a1 = q[A + 2], c0 = q[1 - A], c1 = q[3 - A]; if (a1 - a0 < 12 || c1 - c0 < SW) continue; const n = Math.max(1, Math.floor((c1 - c0 + BAR) / (SW + BAR))), step = (c1 - c0 + BAR) / n, m = Math.max(1, Math.ceil((a1 - a0 + BAR) / (LEN + BAR))), run = (a1 - a0 + BAR) / m;
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const s0 = c0 + i * step + (step - BAR - SW) / 2, e0 = a0 + j * run; let parts = [[e0, e0 + run - BAR]]; for (const v of [latch, t && t.box]) { if (!v || !(s0 < v[3 - A] && s0 + SW > v[1 - A])) continue; parts = parts.flatMap(([a, z]) => a < v[A + 2] && z > v[A] ? [[a, v[A] - 1], [v[A + 2] + 1, z]] : [[a, z]]); }
+        for (const [a, z] of parts) { if (z - a < 10) continue; const r = along ? [a, s0, z - a, SW] : [s0, a, SW, z - a]; out.push(ext(rrect(r[0], r[1], r[2], r[3], 4), -1, B.zf + 0.05)); } } }
+    return out;
   }
   const railA = b => { const bw = b.x1 - b.x0 - (b.fol ? 2 * bRackD(b) : 0); return Math.min((bw - b.m.D) / 2 + b.m.Hb + 0.6, bw * 0.3); };
   /* ratchet racks on both side walls of a bulk slot or trough: steep faces look toward -y (the minis) */
@@ -618,7 +659,14 @@ function makeGeometry(wasm) {
     const brand = [];
     const wantLogo = A.logo, wantWm = A.wordmark, wantTitle = A.title && B.title;
     let band = null;
-    if (A.map) {
+    const plan = A.plan && P.plan && P.plan.l && P.plan.l.length ? P.plan : null;
+    if (plan) {   // the plan of a dungeon: walls as lines, doors as small frames. It takes the lid behind the latch tab, the names go into a band along the back
+      const frontAv = avoid.filter(a => a[4] !== 'side'), y0 = frontAv.length ? Math.max(ry0, ...frontAv.map(a => a[3] + 1.5)) : ry0, want = wantLogo || wantWm || wantTitle, hb = want ? clamp(0.2 * rh, 14, 26) : 0;
+      if (want) band = [rx0, ry1 - hb, rx1, ry1]; const W = rw - 2, H = ry1 - hb - (want ? 3 : 0) - y0, turn = Math.min(W / plan.h, H / plan.w) > 1.12 * Math.min(W / plan.w, H / plan.h), pw = turn ? plan.h : plan.w, ph = turn ? plan.w : plan.h, lw = 1.2, sc = Math.min((W - lw) / pw, (H - lw) / ph, 24);
+      if (sc >= 3) { const ox = (rx0 + rx1) / 2 - pw * sc / 2, oy = y0 + H / 2 - ph * sc / 2, at = (x, y) => turn ? [ox + (plan.h - y) * sc, oy + (plan.w - x) * sc] : [ox + x * sc, oy + (plan.h - y) * sc], bar = (a, b, t) => { const x0 = Math.min(a[0], b[0]) - t, y0 = Math.min(a[1], b[1]) - t, x1 = Math.max(a[0], b[0]) + t, y1 = Math.max(a[1], b[1]) + t; return k(k(CrossSection.square([x1 - x0, y1 - y0])).translate([x0, y0])); };
+        const add = [], gone = [], fine = 0.45; for (const [x0, y0, x1, y1, door] of plan.l) { const a = at(x0, y0), b = at(x1, y1); add.push(bar(a, b, lw / 2)); if (!door) continue; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], hz = Math.abs(a[1] - b[1]) < 1e-6, q = Math.min(0.32 * sc, 4), t = Math.max(1.25, Math.min(1.9, 0.16 * sc)); const u = hz ? [[m[0] - q, m[1]], [m[0] + q, m[1]]] : [[m[0], m[1] - q], [m[0], m[1] + q]]; gone.push([u, t]); }
+        let cs = k(CrossSection.union(add)); for (const [u, t] of gone) cs = k(k(cs.add(bar(u[0], u[1], t))).subtract(bar(u[0], u[1], t - 2 * fine))); parts.push(cs); } }
+    if (A.map && !plan) {
       // map: grooves along the internal walls and a label per compartment, below mapTop; returns the pieces and the label count
       const mapParts = mapTop => {
         const out = [], lw = 0.8, lines = []; let labels = 0;
@@ -877,19 +925,20 @@ function makeGeometry(wasm) {
     const parts = [];
     const add = (name, man, role, printMan, extra = {}) => parts.push({name, man, role, printMan: printMan || man, count: 1, ...extra});
     const flip = m => k(m.rotate([180, 0, 0]));
-    if (B.kind === 'stack') {
+    if (B.trays) B.trays.forEach((t, i) => add('tray-' + (i + 1) + (t.title ? '-' + fileTag(t.title) : ''), buildBox(t, P), 'box', null, {tray: i, stackOffset: t.z}));
+    else if (B.kind === 'stack') {
       add('tray-bottom', buildBox(B, P), 'box');
       if (B.stackN > 1) { const mid = buildBox({...B.trayMid, title: B.title}, P); add('tray', mid, 'box', null, {count: B.stackN - 1, stackOffset: B.Hbox - P.lidT}); }
     } else add('box', buildBox(B, P), 'box', null, CHESTS.has(B.lid) ? {grp: 'chest'} : {});
-    const L = buildLid(B, P);
+    const last = B.trays ? B.trays.length - 1 : 0, L = buildLid(B.trays ? {...B.trays[last], title: B.title} : B, P), up = B.trays ? {stackOffset: B.trays[last].z} : {};
     if (L && L.chest) {   // print-in-place chest: box, lid, its art and any bolt are one print
       add('lid', L.lid, 'lid', L.chest.lidPrint, {grp: 'chest', groupOf: 'box'});
       if (L.art) add('lid-art', L.art, 'art', L.chest.artPrint, {grp: 'chest', artOf: 'box'});
       if (L.chest.bolts) add('bolt', L.chest.bolts, 'lid', L.chest.boltsPrint, {grp: 'chest', groupOf: 'box', withLid: true});
       if (L.chest.clasps) add('clasp', L.chest.clasps, 'lid', L.chest.claspsPrint, {grp: 'chest', groupOf: 'box', withLid: true});
     } else if (L) {
-      add('lid', L.lid, 'lid', flip(L.lid), {grp: 'lid'});
-      if (L.art) add('lid-art', L.art, 'art', flip(L.art), {grp: 'lid', artOf: 'lid'});
+      add('lid', L.lid, 'lid', flip(L.lid), {grp: 'lid', ...up});
+      if (L.art) add('lid-art', L.art, 'art', flip(L.art), {grp: 'lid', artOf: 'lid', ...up});
       if (L.bolts) add('bolt', L.bolts, 'lid', flip(L.bolts), {grp: 'lid', groupOf: 'lid', withLid: true});
       if (L.clasps) add('clasp', L.clasps, 'lid', flip(L.claspsFlat), {grp: 'lid', groupOf: 'lid', withLid: true});
     }
@@ -897,13 +946,13 @@ function makeGeometry(wasm) {
       const G = twistGeo(B), zt = B.Hbox + lidT2(B.lid);
       add('knob', union(G.xs.map(xk => knobSolid(B, xk, zt))), 'box', knobPrint(B, zt), {small: true, count: G.xs.length, withLid: true});
     }
-    for (const col of B.cols) for (const b of col.blocks) {
+    (B.trays || [B]).forEach((T, ti) => { const tray = B.trays ? {tray: ti, stackOffset: T.z} : {}; for (const col of T.cols) for (const b of col.blocks) {
       if ((b.kind === 'bulk' || b.kind === 'trough') && b.fol) {
         const v2 = b.fv === 2, f = v2 ? follower2(b, P) : follower(b, P), n = b.kind === 'bulk' ? b.n * (b.m.thick + P.bulkGap) + (b.nd || 0) * (CARD + P.bulkGap) : b.n * (b.m.Hb + 0.25) + 0.5;
-        const placed = v2 ? tr(k(f.rotate([90, 0, 0])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3 + FOL2.pad + FOL2.t, B.zf])
-          : tr(k(f.rotate([90, 0, 180])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3, B.zf]);
+        const placed = v2 ? tr(k(f.rotate([90, 0, 0])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3 + FOL2.pad + FOL2.t, T.zf])
+          : tr(k(f.rotate([90, 0, 180])), [(b.x0 + b.x1) / 2, b.y0 + n + 0.3, T.zf]);
         const tag = b.kind === 'bulk' ? 'follower-' + fileTag(b.name || (b.m.key + b.cap)) : 'trough-follower-' + b.m.D;
-        add(tag, placed, 'box', f, {small: true, blockRef: b, key: b.kind + ':' + (b.x1 - b.x0).toFixed(2) + ':' + b.m.H + ':' + b.m.D});
+        add(tag, placed, 'box', f, {small: true, blockRef: b, ...tray, key: b.kind + ':' + (b.x1 - b.x0).toFixed(2) + ':' + b.m.H + ':' + b.m.D});
       }
       if (b.kind === 'bulk' && b.nd) {
         const free = b.x1 - b.x0 - (b.fol ? 2 * bRackD(b) : 0), h = b.m.H - 0.5;
@@ -913,7 +962,7 @@ function makeGeometry(wasm) {
         const c = ext(rrect(0, 0, b.x1 - b.x0 - 0.8, b.y1 - b.y0 - 0.8, 2), 0, CARD);
         add('separator-' + fileTag(b.name || b.m.key), null, 'box', c, {small: true, key: 'sep:' + (b.x1 - b.x0).toFixed(2) + ':' + (b.y1 - b.y0).toFixed(2), noAsm: true});
       }
-    }
+    } });
     if (B.lid === 'hinge') {
       const H = hingeGeo(B, P);
       add('hinge-pin', null, 'box', pin(H.Lh + 0.5, P), {small: true, noAsm: true});
@@ -926,7 +975,7 @@ function makeGeometry(wasm) {
     }
     const merged = [];
     for (const p of parts) { const same = p.key && merged.find(q => q.key === p.key); if (same) { same.count++; continue; } merged.push(p); }
-    const out = finishParts(merged, p => ({count: p.count, small: !!p.small, blockRef: p.blockRef, stackOffset: p.stackOffset, withLid: !!p.withLid, assembled: p.man && !p.noAsm ? toMesh(p.man) : null}));
+    const out = finishParts(merged, p => ({count: p.count, small: !!p.small, blockRef: p.blockRef, stackOffset: p.stackOffset, tray: p.tray, withLid: !!p.withLid, assembled: p.man && !p.noAsm ? toMesh(p.man) : null}));
     free(finish());
     return out;
   }

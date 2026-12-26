@@ -31,7 +31,7 @@ async function engine(m) {
   await boot();
   if (m.do === 'build') {
     const r = built(m.B, m.P), move = [], bag = a => { for (const k of ['pos', 'nor', 'edge']) move.push(a[k].buffer); return a; };
-    const parts = r.parts.map(p => ({name: p.name, role: p.role, count: p.count, small: p.small, groupOf: p.groupOf, artOf: p.artOf, withLid: p.withLid, size: p.foot || p.printMesh.bbox.max, status: p.printMesh.status,
+    const parts = r.parts.map(p => ({name: p.name, role: p.role, count: p.count, small: p.small, groupOf: p.groupOf, artOf: p.artOf, withLid: p.withLid, tray: p.tray, size: p.foot || p.printMesh.bbox.max, status: p.printMesh.status,
       asm: p.assembled ? bag(drawn(p.assembled)) : null, print: bag(drawn(p.printMesh))}));
     const plates = packPlates(r.parts, m.P).map(pl => pl.items.map(i => ({p: r.parts.indexOf(i.p), x: i.x, y: i.y, w: i.w, h: i.h, rot: i.rot})));
     return [{parts, plates, est: r.est}, move];

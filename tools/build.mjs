@@ -20,7 +20,7 @@ const OLD = /<!--OLD-->(.*?)<!--\/OLD-->/;      // browsers before Safari 14 can
 const once = (s, a, b) => { if (!s.includes(a)) throw new Error('missing ' + a); return s.split(a).join(b); };
 export function page({ inline = false, flags = '', data = '' } = {}) {
   const js = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => f.endsWith('.js')).sort().map(f => rd('src/js/' + f)).join('\n');
-  let app = once(js, '__TR__', JSON.stringify(tr())); app = once(app, '__LOCK__', ring()); app = once(app, "'__VERSION__'", JSON.stringify(VERSION));
+  let app = once(js, '__TR__', JSON.stringify(tr())); app = once(app, '__LOCK__', ring()); app = once(app, '/*BOXLAYOUT*/null', '(() => {\n' + rd('src/box/layout.js') + '\nreturn {planBoxes, setParams, blockLabel, linePieces, anySizes, PLAY};\n})()');      // the Box Maker's layout, so that the booklet of a set shows its box as it will be app = once(app, "'__VERSION__'", JSON.stringify(VERSION));
   app = shrinkJS('{\n' + app + '\n}').replace(/<\/script/g, '<\\/script');
   const css = ['forge.css', 'shell.css', 'views.css', ...fs.readdirSync(path.join(ROOT, 'src/css')).filter(f => /^tool-/.test(f)).sort()].map(f => rd('src/css/' + f)).join('\n');
   const order = ['home', 'draw', 'mini', 'gallery', 'plates', 'terrain', 'showcase', 'cards', 'workshop', 'settings'], views = order.filter(v => fs.existsSync(path.join(ROOT, 'src/views', v + '.html'))).map(v => rd('src/views/' + v + '.html')).join('\n');

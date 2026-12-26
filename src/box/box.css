@@ -46,3 +46,4 @@
 .f-phone .ws-box .vbar .end>button>span{display:none}.f-phone .ws-box .vbar .end>button{width:42px;padding:0;flex:none}.f-phone .ws-box .vbar .end>.primary{width:46px}
 .alone .rail,.alone .tabbar{display:none!important}.alone:not(.infolder) #fromMinis,.alone:not(.infolder) #addPack{display:none!important}.alone .app{grid-template-columns:minmax(0,1fr)!important}.alone{--tabh:0px!important}
 @media (max-height:760px){.f-desk .boxws .stagecol{grid-template-rows:minmax(0,1fr) auto minmax(0,150px)}}
+.rowc.anyrow .top { grid-template-columns: minmax(0, 1fr) auto; }

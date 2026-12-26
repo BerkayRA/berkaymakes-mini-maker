@@ -18,14 +18,14 @@ function init3D() {
     if (pts.size > 1) { const m = mid(); if (last) { zoom(last.d / Math.max(1, m.d)); pan(m.x - last.x, m.y - last.y); } last = m; } else if (e.buttons & 6 || e.shiftKey) pan(dx, dy); else { G.th -= dx * 0.008; G.ph = Math.max(-0.35, Math.min(1.5, G.ph + dy * 0.008)); } kick(); });
   const zoom = f => { G.d = Math.max(0.18, Math.min(3, G.d * f)); }; cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0011)); kick(); }, {passive: false}); cv.addEventListener('dblclick', vHome); $('vReset').onclick = vHome;
 }
-function vHome() { G.th = -2.08 + Math.round((O.th + 2.08) / (2 * Math.PI)) * 2 * Math.PI; G.ph = V.mode === 'plate' ? 1.05 : 0.6; if (V.mode === 'plate') G.th += 0.51; G.d = 1; G.x = G.y = G.z = 0; kick(); }
+function vHome() { G.th = -2.08 + Math.round((O.th + 2.08) / (2 * Math.PI)) * 2 * Math.PI; G.ph = V.mode === 'plate' ? 1.05 : V.mode === 'open' && trays() ? 0.92 : 0.6; if (V.mode === 'plate') G.th += 0.51; G.d = 1; G.x = G.y = G.z = 0; kick(); }
 function tick() {
   raf = 0; let more = false; for (const k in G) { const e = G[k] - O[k]; if (Math.abs(e) > (k.length > 1 || k === 'd' ? 8e-4 : 0.02)) { O[k] += e * 0.34; more = true; } else O[k] = G[k]; }
   if (Math.abs(V.poseTo - V.pose) > 0.003) { V.pose += (V.poseTo - V.pose) * 0.2; more = true; } else V.pose = V.poseTo; pose(); draw(); if (more) kick();
 }
 function draw() {
   if (!V.ok || !V.fit) return; { const a = V.fit[0], b = V.fit[1] || a, t = V.pose; V.c = a.c.clone().lerp(b.c, t); V.R = a.R + (b.R - a.R) * t; } const w = V.r.domElement.clientWidth, h = V.r.domElement.clientHeight; if (!w || !h) return; const top = Math.min(h * 0.16, 56);
-  V.cam.setViewOffset(w, h, 0, -top / 2, w, h); const t = Math.tan(15 * Math.PI / 180), k = Math.min(1 - top / h, V.cam.aspect), D = V.R / t / Math.max(0.35, Math.min(1, k)) * O.d * 0.86, c = V.c;
+  V.cam.setViewOffset(w, h, 0, -top / 2, w, h); const t = Math.tan(15 * Math.PI / 180), k = Math.min(1 - top / h, V.cam.aspect), D = V.R / t / Math.max(0.35, Math.min(1, k)) * O.d * (V.B && V.B.trays && !V.isPlate ? 0.98 : 0.86), c = V.c;
   const x = c.x + O.x, y = c.y + O.y, z = c.z + O.z; V.cam.position.set(x + D * Math.cos(O.ph) * Math.cos(O.th), y + D * Math.cos(O.ph) * Math.sin(O.th), z + D * Math.sin(O.ph)); V.cam.near = Math.max(1, D / 60); V.cam.far = D * 8; V.cam.updateProjectionMatrix(); V.cam.lookAt(x, y, z); V.r.render(V.scene, V.cam);
 }
 
@@ -49,11 +49,11 @@ $('views').onclick = e => { const b = e.target.closest('button'); if (b) vMode(b
 $('vGhost').onclick = () => { S.prev.ghosts = !S.prev.ghosts; $('vGhost').setAttribute('aria-pressed', String(S.prev.ghosts)); persist(); V.key = ''; vShow(); };
 function vShow(turn) {
   if (!V.ok) return; const B = cur(), r = result(); if (!B) { vClear(); V.key = ''; $('vmsg').hidden = false; $('vmsg').textContent = T('Add rows to start.'); V.r.render(V.scene, V.cam); return; } if (!r) return;
-  const plate = V.mode === 'plate', key = [sigOf(B), plate, S.prev.ghosts, JSON.stringify(S.rows.map(x => x.who || 0)), PACK.items.length].join('|'); if (key === V.key && !turn) return; const boxKey = state.cur + ':' + plate, fresh = V.boxKey !== boxKey; V.key = key; V.boxKey = boxKey; V.isPlate = plate; $('vmsg').hidden = true; vClear(); vColour();
+  const plate = V.mode === 'plate', key = [sigOf(B), plate, S.prev.ghosts, JSON.stringify(S.rows.map(x => [x.who || 0, x.lay ? x.lay.length : 0])), PACK.items.length, B.trays ? state.tray : 0].join('|'); if (key === V.key && !turn) return; const boxKey = state.cur + ':' + plate, fresh = V.boxKey !== boxKey; V.key = key; V.boxKey = boxKey; V.isPlate = plate; $('vmsg').hidden = true; vClear(); vColour();
   if (plate) platesInto(B, r); else boxInto(B, r);
   /* the picture is framed for the open and for the closed box, and glides between the two */
   const now = V.pose, frame = o => { const bb = new THREE.Box3(); for (const x of o) if (x.children.length) bb.union(new THREE.Box3().setFromObject(x)); return {c: bb.getCenter(new THREE.Vector3()), R: Math.max(20, bb.getSize(new THREE.Vector3()).length() / 2)}; };
-  if (plate) V.fit = [frame([V.root])]; else V.fit = [0, 1].map(p => { V.pose = p; pose(); return frame([V.still, V.lid]); }); V.pose = now; if (fresh) { G.x = G.y = G.z = O.x = O.y = O.z = 0; if (turn || !V.seen) { vHome(); Object.assign(O, G); } } V.seen = true; pose(); kick(); draw();
+  if (plate) V.fit = [frame([V.root])]; else V.fit = [0, 1].map(p => { V.pose = p; pose(); return frame([...(B.trays ? V.trays.filter(o => o.visible) : [V.still]), V.lid]); }); V.pose = now; if (fresh) { G.x = G.y = G.z = O.x = O.y = O.z = 0; if (turn || !V.seen || !!B.trays !== V.set) { vHome(); Object.assign(O, G); } V.set = !!B.trays; } V.seen = true; pose(); kick(); draw();
 }
 /* soft shadow under the box, and a one-inch grid like the battle map */
 let SHADE = null;
@@ -63,17 +63,23 @@ function ground(X, Y) {
   const n = Math.ceil(Math.max(X, Y) * 2.4 / 25.4 / 2) * 2, gr = new THREE.GridHelper(n * 25.4, n, 0xb8ae9c, 0xd2cabb); gr.rotation.x = Math.PI / 2; gr.position.set(X / 2, Y / 2, -0.5); gr.material.transparent = true; gr.material.opacity = 0.55; own(gr.geometry); own(gr.material); V.root.add(gr);
 }
 function boxInto(B, r) {
-  ground(B.X, B.Y); const still = new THREE.Group(), lid = new THREE.Group(); V.root.add(still, lid); V.lid = lid; V.still = still; V.B = B; const step = i => B.Hbox - S.lidT + (i - 1) * (B.trayMid.Hbox - S.lidT), g = S.prev.ghosts;
+  ground(B.X, B.Y); const still = new THREE.Group(), lid = new THREE.Group(); V.root.add(still, lid); V.lid = lid; V.still = still; V.B = B;
+  if (B.trays) {      // a set: every tray by itself, with what lies in it
+    const seq = new Map(); V.trays = B.trays.map((t, i) => { const o = new THREE.Group(); o.userData = {z: t.z, i}; still.add(o); if (S.prev.ghosts) minisInto(o, t, 0, seq); return o; });
+    for (const p of r.parts) if (p.asm) (p.role === 'lid' || p.role === 'art' || p.withLid ? lid : V.trays[p.tray || 0]).add(partObj(p, 'asm')); return;
+  }
+  const step = i => B.Hbox - S.lidT + (i - 1) * (B.trayMid.Hbox - S.lidT), g = S.prev.ghosts;
   for (const p of r.parts) { if (!p.asm) continue; if (p.name === 'tray') { for (let i = 1; i <= p.count; i++) { const o = partObj(p, 'asm'), t = new THREE.Group(); t.add(o); if (g) minisInto(t, B.trayMid, i); t.userData.z = step(i); V.trays.push(t); still.add(t); } continue; }
     const o = partObj(p, 'asm'); (p.role === 'lid' || p.role === 'art' || p.withLid ? lid : still).add(o); }
   if (g) minisInto(still, B, 0);
 }
 /* where the lid goes when the box is open: a hinged lid swings back; any other lid is lifted over and stands behind the box, art to the front */
 function pose() {
-  const B = V.B, L = V.lid, t = V.pose; if (!L || !B) return; const top = B.kind === 'stack' && B.stackN > 1 ? (B.stackN - 1) * (B.trayMid.Hbox - S.lidT) : 0, gap = V.trays.length ? 16 * t : 0; V.trays.forEach((o, i) => { o.position.z = o.userData.z + (i + 1) * gap; });
+  const B = V.B, L = V.lid, t = V.pose; if (!L || !B) return; const last = B.trays ? B.trays[B.trays.length - 1] : null; if (last) { const u = t * t * (3 - 2 * t); for (const o of V.trays) { const over = o.userData.i > state.tray; o.position.set(0, over ? -1.2 * B.Y * u : 0, o.userData.z); o.visible = !over || t < 0.92; } }      // open: the trays above the chosen one slide off to the front
+  const top = last ? last.z : B.kind === 'stack' && B.stackN > 1 ? (B.stackN - 1) * (B.trayMid.Hbox - S.lidT) : 0, gap = V.trays.length ? 16 * t : 0; if (!last) V.trays.forEach((o, i) => { o.position.z = o.userData.z + (i + 1) * gap; });
   L.position.set(0, 0, 0); L.rotation.set(0, 0, 0);
   if (CHESTS.has(B.lid)) { const a = -1.92 * t, y = B.Y + 5.3, z = (B.Hbox + lidT2(B.lid)) / 2, c = Math.cos(a), s = Math.sin(a); L.rotation.x = a; L.position.set(0, y - (y * c - z * s), z - (y * s + z * c)); return; }
-  const u = t * t * (3 - 2 * t), a = 1.22 * u, zl = B.lid === 'slide' ? B.zl : B.Hbox, y1 = B.Y + 16, c = Math.cos(a), s = Math.sin(a);   // the lid's front lower edge travels from the box's front to the table behind it
+  const u = t * t * (3 - 2 * t), a = 1.22 * u, zl = last ? last.zl : B.lid === 'slide' ? B.zl : B.Hbox, y1 = B.Y + 16, c = Math.cos(a), s = Math.sin(a);   // the lid's front lower edge travels from the box's front to the table behind it
   const py = y1 * u, pz = (zl + top) * (1 - u) + Math.sin(Math.PI * u) * (B.Hbox * 0.9 + top * 0.4 + 30); L.rotation.x = a; L.position.set(0, py + zl * s, pz - zl * c);
 }
 function platesInto(B, r) {
@@ -94,15 +100,15 @@ function shapeOf(it) {
     let a = x; while (a < e) { let b = a; const up = !!at(a, y - 1); while (b < e && !!at(b, y - 1) === up) b++; if (!up) quad([a / W - 0.5, -f, z1], [b / W - 0.5, -f, z1], [b / W - 0.5, f, z1], [a / W - 0.5, f, z1], [0, 0, 1], q); a = b; } a = x; while (a < e) { let b = a; const dn = !!at(a, y + 1); while (b < e && !!at(b, y + 1) === dn) b++; if (!dn) quad([a / W - 0.5, f, z0], [b / W - 0.5, f, z0], [b / W - 0.5, -f, z0], [a / W - 0.5, -f, z0], [0, 0, -1], q); a = b; } x = e; }
   g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); SHAPE.set(it.k, g); return g;
 }
-function minisInto(group, B, level) {
-  const jobs = new Map(), bases = new Map(), seq = new Map(), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), qb = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), v = (x, y, z) => new THREE.Vector3(x, y, z), zf = B.zf;
+function minisInto(group, B, level, seq = new Map()) {
+  const jobs = new Map(), bases = new Map(), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), qb = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), v = (x, y, z) => new THREE.Vector3(x, y, z), zf = B.zf;
   const next = b => { const r = S.rows[b.row]; if (!r || !r.who || b.row === undefined) return null; let l = seq.get(b.row); if (!l) { l = r.who.flatMap(([k, n]) => Array(n).fill(PACK.by.get(k))); seq.set(b.row, l); } return l.shift() || null; };
   const fig = (b, wMax, put) => { const it = next(b), m = b.m, s = it ? {it, w: it.w, h: it.h, t: it.t, tab: it.tab} : {it: PAWN, w: Math.min(m.W, wMax) * 0.8, h: m.figH, t: m.thick, tab: m.tabD}; const l = jobs.get(s.it.k) || {it: s.it, l: []}; l.l.push(put(s)); jobs.set(s.it.k, l); };
   const base = (b, x, y, z, rot) => { const m = b.m, k = m.D + '|' + m.Hb, l = bases.get(k) || {m, l: []}; l.l.push(new THREE.Matrix4().compose(v(x, y, z), rot || q0, v(1, 1, 1))); bases.set(k, l); };
   const stand = (x, y, z) => s => new THREE.Matrix4().compose(v(x, y, z), q0, v(s.w, s.t, s.h));
   if (level > 1) for (const col of B.cols) for (const b of col.blocks) if (b.row !== undefined) for (let i = 1; i < level; i++) next(b); if (level) for (const col of B.cols) for (const b of col.blocks) if (b.row !== undefined) next(b);
   for (const col of B.cols) for (const b of col.blocks) {
-    if (!b.m) continue; const cx = (b.x0 + b.x1) / 2, m = b.m, w = b.x1 - b.x0;
+    if (b.any) { anyInto(group, b, zf); continue; } if (!b.m) continue; const cx = (b.x0 + b.x1) / 2, m = b.m, w = b.x1 - b.x0;
     if (b.kind === 'single') for (let i = 0; i < b.n; i++) fig(b, w, s => stand(cx, b.y0 + i * (b.gap + b.d) + b.gap / 2, zf + s.tab)(s));
     if (b.kind === 'bulk') for (let i = 0; i < b.n; i++) fig(b, w, s => stand(cx, b.y0 + 0.3 + i * (m.thick + S.bulkGap) + m.thick / 2, zf + s.tab)(s));
     if (b.kind === 'ready') for (let i = 0; i < b.n; i++) { const cy = b.y0 + i * (b.pitch + b.d) + b.pitch / 2; base(b, cx, cy, zf + m.Hb / 2, qb); fig(b, w, s => stand(cx, cy, zf + m.Hb)(s)); }
@@ -113,4 +119,34 @@ function minisInto(group, B, level) {
   const mm = own(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.7})), add = (g, m, l) => { const o = new THREE.InstancedMesh(g, m, l.length); l.forEach((x, i) => o.setMatrixAt(i, x)); o.frustumCulled = false; group.add(o); };
   for (const j of jobs.values()) add(shapeOf(j.it), mm, j.l);
   if (bases.size) { const bm = own(new THREE.MeshStandardMaterial({color: 0x38322d, roughness: 0.75})); for (const {m, l} of bases.values()) add(own(new THREE.CylinderGeometry(m.Dtop / 2, m.D / 2, m.Hb, 40)), bm, l); }
+}
+
+/* ---- tiles, walls, things and cards in their rooms: with their pictures when they came from the Terrain Maker, as plain blocks otherwise ---- */
+const BLOCK_C = ['#8d8475', '#a1978a'];
+function boxesInto(group, l) {                         // l: [x, y, z (middle), w, d, h, colour]
+  if (!l.length) return; const by = new Map(); for (const q of l) { const k = q[6]; if (!by.has(k)) by.set(k, []); by.get(k).push(q); } const g = own(new THREE.BoxGeometry(1, 1, 1));
+  for (const [c, list] of by) { const o = new THREE.InstancedMesh(g, own(new THREE.MeshStandardMaterial({color: c, roughness: 0.8})), list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(); list.forEach((b, i) => o.setMatrixAt(i, m.compose(new THREE.Vector3(b[0], b[1], b[2]), q, new THREE.Vector3(b[3], b[4], b[5])))); o.frustumCulled = false; group.add(o); }
+}
+function flatPic(it) { if (it.tex) return it.tex; const c = document.createElement('canvas'); miniPic(c, it); const t = it.tex = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }
+function voxShape(it) {                                // a solid thing in cells: W wide, D deep (0 = front), H high (0 = floor)
+  let g = SHAPE.get(it.k); if (g) return g; const v = it.u8 || (it.u8 = unB64(it.vx)), {W, D, H} = it, pal = it.pal.map(h => new THREE.Color(h)), pos = [], nor = [], col = [], at = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= D || z >= H ? 0 : v[(z * D + y) * W + x];
+  const quad = (a, b, c, d, n, q) => { for (const p of [a, b, c, a, c, d]) { pos.push(p[0] / W - 0.5, p[1] / D - 0.5, p[2] / H); nor.push(...n); col.push(q.r, q.g, q.b); } }, run = (z, y, dz, dy, mk) => { for (let x = 0; x < W;) { const c = at(x, y, z); if (!c || at(x, y + dy, z + dz)) { x++; continue; } let e = x + 1; while (e < W && at(e, y, z) === c && !at(e, y + dy, z + dz)) e++; mk(x, e, pal[c - 1] || pal[0]); x = e; } };
+  for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) { run(z, y, 1, 0, (a, b, q) => quad([a, y, z + 1], [b, y, z + 1], [b, y + 1, z + 1], [a, y + 1, z + 1], [0, 0, 1], q)); run(z, y, 0, -1, (a, b, q) => quad([a, y, z], [b, y, z], [b, y, z + 1], [a, y, z + 1], [0, -1, 0], q)); run(z, y, 0, 1, (a, b, q) => quad([b, y + 1, z], [a, y + 1, z], [a, y + 1, z + 1], [b, y + 1, z + 1], [0, 1, 0], q));
+    for (let x = 0; x < W; x++) { const c = at(x, y, z), q = pal[c - 1] || pal[0]; if (!c) continue; if (!at(x - 1, y, z)) quad([x, y + 1, z], [x, y, z], [x, y, z + 1], [x, y + 1, z + 1], [-1, 0, 0], q); if (!at(x + 1, y, z)) quad([x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1], [1, 0, 0], q); } }
+  g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); SHAPE.set(it.k, g); return g;
+}
+/* which design is the i-th piece of a row */
+const whoAt = (r, i) => { for (const [k, q] of r.who || []) { if (i < q) return PACK.by.get(k) || null; i -= q; } return null; };
+function anyInto(group, b, zf) {
+  const r = S.rows[b.row] || {}, z = anySizes(r), solid = [], jobs = new Map(), put = (it, m, vox) => { const j = jobs.get(it.k) || {it, vox, l: []}; j.l.push(m); jobs.set(it.k, j); }, Z = new THREE.Vector3(0, 0, 1), turn = a => new THREE.Quaternion().setFromAxisAngle(Z, a);
+  if (b.kind === 'pile') {
+    let h = zf; const W = z.W, L = z.L, X = b.ox + PLAY, Y = b.oy + PLAY; for (let i = b.from; i < b.from + b.n; i++) {
+      const t = z.each[i] || z.T, lay = (r.lay || [])[i], one = whoAt(r, i), top = i > b.from + b.n - 4, list = lay || (one ? [[one.k, (W - one.w) / 2, (L - one.h) / 2, one.w, one.h, 0]] : [[null, 0, 0, W, L, 0]]);
+      for (const [k, x, y, w, l, quarter] of list) { const it = k && PACK.by.get(k), cx = b.rot ? X + y + l / 2 : X + x + w / 2, cy = b.rot ? Y + x + w / 2 : Y + y + l / 2, a = b.rot ? l : w, c = b.rot ? w : l; solid.push([cx, cy, h + t / 2, a - 0.2, c - 0.2, t - 0.12, r.hex || (it && it.pal ? it.pal[0] : BLOCK_C[i & 1])]); if (!top || !it || !it.px) continue; const q = (quarter || 0) + (b.rot ? 1 : 0), p = new THREE.Mesh(own(new THREE.PlaneGeometry(q & 1 ? c - 0.2 : a - 0.2, q & 1 ? a - 0.2 : c - 0.2)), own(new THREE.MeshStandardMaterial({map: flatPic(it), roughness: 0.85, transparent: true}))); p.position.set(cx, cy, h + t - 0.02); p.rotation.z = q * Math.PI / 2; group.add(p); }
+      h += t; }
+  } else if (b.kind === 'line') for (const [i, x, y, w, d, q] of linePieces(b)) {
+    const it = whoAt(r, i), a = q ? Math.PI / 2 : 0; if (!it) { solid.push([x, y, zf + z.H / 2 - 0.3, (q ? d : w) - 0.6, (q ? w : d) - 0.6, z.H - 0.8, BLOCK_C[i & 1]]); continue; } if (it.vx) { put(it, new THREE.Matrix4().compose(new THREE.Vector3(x, y, zf), turn(a), new THREE.Vector3(it.w, it.d, it.h)), true); continue; }
+    const f = it.foot || 0, off = it.off || 0; if (f) solid.push([x, y, zf + f / 2, q ? it.d : it.fw || it.w, q ? it.fw || it.w : it.d, f, it.pal[0]]); put(it, new THREE.Matrix4().compose(new THREE.Vector3(x + (q ? -off : 0), y + (q ? 0 : off), zf + f), turn(a), new THREE.Vector3(it.w, it.t, it.h)));
+  } else if (r.bits) { const [w, d, t, n, c] = r.bits, X = b.x1 - b.x0, Y = b.y1 - b.y0, per = Math.max(1, Math.floor((X - 2) / (w + 1.5)) * Math.floor((Y - 8) / (d + 1.5))), nx = Math.max(1, Math.floor((X - 2) / (w + 1.5))); for (let i = 0; i < Math.min(n, 60, per * Math.max(1, Math.floor((b.H - 2) / (t + 0.1)))); i++) { const k = i % per, l = Math.floor(i / per), j = Math.sin(i * 12.9898) * 43758.5453 % 1; solid.push([b.x0 + 1.5 + (k % nx + 0.5) * (w + 1.5) + j * 0.5, b.y1 - 1.5 - (Math.floor(k / nx) + 0.5) * (d + 1.5) + j * 0.4, zf + (l + 0.5) * (t + 0.1), w, d, t, c]); } }
+  boxesInto(group, solid); if (!jobs.size) return; const mm = own(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.7})); for (const j of jobs.values()) { const o = new THREE.InstancedMesh(j.vox ? voxShape(j.it) : shapeOf(j.it), mm, j.l.length); j.l.forEach((m, i) => o.setMatrixAt(i, m)); o.frustumCulled = false; group.add(o); }
 }

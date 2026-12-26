@@ -7,7 +7,8 @@ const SIZE_CLASSES = {
   gargantuan: {key: 'G', f: 4,   D: 100, W: 170}};
 const CLASS_ORDER = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
 const HEIGHT_GROUP = {tiny: 'TSM', small: 'TSM', medium: 'TSM', large: 'L', huge: 'H', gargantuan: 'G'};
-const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases'];
+const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases', 'pile', 'line', 'pocket'];
+const ANY = new Set(['pile', 'line', 'pocket']);   // rows for things that are no minis; their sizes are their own
 const FIL = {black: '#1c1c1c', white: '#f2f2f2', silver: '#a7adb3', yellow: '#f4c430', green: '#3fa34d', 'dark green': '#1f5130',
   gold: '#c9a227', blue: '#2a5bd7', brown: '#7a4a2a', violet: '#7b4bb7', red: '#c8322b', skin: '#e8b48f'};
 
@@ -29,6 +30,7 @@ const DEFAULTS = {
   magnets: false, magD: 6, magH: 3, magFit: 0.15,
   troughClear: 0.6, wellClear: 0.6, folGrip: 0.5, hingeClear: 0.35, stackClear: 0.1, latchBump: 0.9,
   folV: 2, folReach: 0.6, pipClear: 0.3,   // follower v2 (pawl reach into its 1 mm teeth); print-in-place clearance for chests and bolts
+  grooveD: 0.8, lightFloor: true, floorText: true,   // trays: how deep the lid's groove goes into the wall, slots in the floors of the upper ones, names on the floors
   tolV: 3,   // tolerance defaults version: 2 = measured on the X2D test kit (Dec 2026); 3 = follower pawls reworked
   stackLip: true, gridfinity: false, gfMagnets: false,
   art: {logo: true, wordmark: true, title: true, map: true, style: 'inlay', depth: 0.6},
@@ -57,6 +59,7 @@ const RIM_LIDS = new Set(['hinge', 'snap', 'chest', 'chestBolt', 'twist', 'bolts
 const CHESTS = new Set(['chest', 'chestBolt', 'twist']);           // box and lid print as one piece
 const FRONT_CLOSURES = new Set(['snap', 'chest', 'chestBolt', 'twist', 'hinge']);   // hardware on the box front: no front title
 const LID2 = {T: 2.4, Tbolt: 3.6};
+const grooveOf = P => Math.min(P.grooveD || 0.8, P.wall - 0.6);
 const lidT2 = lid => lid === 'chestBolt' || lid === 'bolts' ? LID2.Tbolt : LID2.T;
 const CARD = 0.8, TAB_RISE = 3.5, GF = {pitch: 42, h: 4.75};
 // sliding-lid and tray latch: fixed bump on the front wall top, a flex tab in the lid with a pocket, a channel under the lid
@@ -79,6 +82,7 @@ function miniDims(cls, P, row = {}) {
 
 /* ---------- blocks: one compartment group each ---------- */
 function rowBlocks(row, ri, P, maxLen) {
+  if (ANY.has(row.mode)) return anyBlocks(row, ri, P, maxLen);
   const n0 = Math.max(0, Math.round(+row.count || 0)); if (!n0 || !SIZE_CLASSES[row.cls]) return [];
   const m = miniDims(row.cls, P, row), d = dFor(row.cls, P), base = {row: ri, cls: row.cls, m, d, name: (row.name || '').trim()};
   const out = [], chunk = (n, per, mk) => { for (let left = n; left > 0; left -= per) out.push(mk(Math.min(per, left))); };
@@ -184,6 +188,42 @@ function packColumns(blocks, L, d) {
   return cols;
 }
 
+/* ---------- things that are no minis: flat in piles, standing in lines, or loose in a pocket ----------
+   pile: W x L, each T thick; line: W wide, L deep, H high; pocket: the room itself, W x L x H.
+   row.each gives every piece its own size: the thickness in a pile, [width, depth] in a line. row.rib: ribs between the lines */
+const PLAY = 0.5, LGAP = 0.6, sizeIn = (v, d, a = 4, b = 240) => +v > 0 ? clamp(+v, a, b) : d;
+function anySizes(row) {
+  const n = Math.min(600, Math.max(0, Math.round(+row.count || 0))), W = sizeIn(row.W, 40), L = sizeIn(row.L, 40), H = sizeIn(row.H, 20, 1), T = sizeIn(row.T, 4, 0.2, 60), own = Array.isArray(row.each) && row.each.length === n ? row.each : null;
+  return {n, W, L, H, T, each: row.mode === 'pile' ? own || Array(n).fill(T) : row.mode === 'line' ? own || Array.from({length: n}, () => [W, L]) : null};
+}
+const anyBase = (row, ri, P) => ({row: ri, cls: 'medium', m: miniDims('medium', P), d: P.divider, name: (row.name || '').trim(), any: true, turn: true});
+/* a list cut into at most n runs, one after the other, with the largest sum as small as possible: [[from, to], ...] */
+function runs(l, n) {
+  const cut = m => { const out = []; let a = 0, s = 0; l.forEach((v, i) => { if (i > a && s + v > m + 1e-6) { out.push([a, i]); a = i; s = 0; } s += v; }); out.push([a, l.length]); return out; };
+  let lo = Math.max(...l), hi = l.reduce((a, b) => a + b, 0); for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (cut(mid).length <= n) hi = mid; else lo = mid; } return cut(hi);
+}
+const sumOf = (l, a, b) => { let s = 0; for (let i = a; i < b; i++) s += l[i]; return s; };
+function pileBlocks(row, ri, P, n) {
+  const z = anySizes(row), base = anyBase(row, ri, P); return runs(z.each, n).map(([a, b], i, all) => ({...base, kind: 'pile', n: b - a, from: a, part: all.length > 1 ? i : -1, w: z.W + 2 * PLAY, len: z.L + 2 * PLAY, H: +(sumOf(z.each, a, b) + 0.4).toFixed(2)}));
+}
+/* lines: side by side as far as cap (mm) goes, then the next line begins; n: over how many compartments they go */
+function lineBlocks(row, ri, P, cap, n) {
+  const z = anySizes(row), base = anyBase(row, ri, P), rib = row.rib ? P.divider : 0, lines = [];
+  z.each.map((e, i) => [i, e[0], e[1]]).sort((a, b) => Math.round(b[2] - a[2]) || b[1] - a[1] || a[0] - b[0]).forEach(([i, w, d]) => { let l = lines.find(q => q.w + LGAP + w <= cap + 1e-6); if (!l) lines.push(l = {w: -LGAP, d: 0, l: []}); l.l.push([i, w, d]); l.w += LGAP + w; l.d = Math.max(l.d, d); });
+  for (const l of lines) l.l.sort((a, b) => a[0] - b[0]); lines.sort((a, b) => a.l[0][0] - b.l[0][0]); const W = Math.max(...lines.map(l => l.w));
+  return runs(lines.map(l => l.d + LGAP + rib), n).map(([a, b], i, all) => { let y = PLAY; const q = lines.slice(a, b).map((l, j) => { let x = PLAY; const o = {y: +y.toFixed(2), d: l.d, l: l.l.map(([k, w, d]) => { const r = [k, +x.toFixed(2), w, d]; x += w + LGAP; return r; })}; y += l.d + LGAP + (j < b - a - 1 ? rib : 0); return o; });
+    return {...base, kind: 'line', n: q.reduce((s, l) => s + l.l.length, 0), lines: q, rib, part: all.length > 1 ? i : -1, w: +(W + 2 * PLAY).toFixed(2), len: +(y - LGAP + PLAY).toFixed(2), H: z.H}; });
+}
+/* the pieces of a line as they stand in the box: [number in the row, middle x, middle y, width, depth, 1 = turned] */
+const linePieces = b => b.lines.flatMap(l => l.l.map(([i, x, w, d]) => { const u = x + w / 2, v = l.y + l.d / 2; return b.rot ? [i, b.ox + v, b.oy + u, w, d, 1] : [i, b.ox + u, b.oy + v, w, d, 0]; }));
+function pocketBlocks(row, ri, P) { const z = anySizes(row), base = anyBase(row, ri, P); return Array.from({length: Math.min(40, z.n)}, (_, i) => ({...base, kind: 'pocket', n: 1, part: z.n > 1 ? i : -1, w: z.W, len: z.L, H: z.H})); }
+/* in a box of columns: piles up to 40 mm high, lines about as deep as they are wide */
+function anyBlocks(row, ri, P, maxLen) {
+  const z = anySizes(row); if (!z.n) return []; if (row.mode === 'pocket') return pocketBlocks(row, ri, P);
+  if (row.mode === 'pile') { const per = Math.round(+row.per || 0); if (per > 0) { const out = []; for (let a = 0; a < z.n; a += per) out.push(a); const b = pileBlocks(row, ri, P, 1)[0]; return out.map((a, i) => { const e = Math.min(z.n, a + per); return {...b, n: e - a, from: a, part: out.length > 1 ? i : -1, H: +(sumOf(z.each, a, e) + 0.4).toFixed(2)}; }); } return pileBlocks(row, ri, P, Math.max(1, Math.ceil(sumOf(z.each, 0, z.n) / 40))); }
+  let best = null; const long = Math.max(...z.each.map(e => e[0])); for (let k = 1; k <= 8; k++) { const cap = k * (long + LGAP); if (k > 1 && cap > maxLen) break; for (const n of [1, 2, 3, 4]) { const l = lineBlocks(row, ri, P, cap, n); if (l.some(b => b.len > maxLen)) continue; const s = l.reduce((q, b) => q + b.w * b.len, 0) * (1 + 0.12 * Math.abs(Math.log(l[0].w / l[0].len))) * (1 + 0.1 * (l.length - 1)); if (!best || s < best[0]) best = [s, l]; break; } } return best ? best[1] : [];
+}
+
 /* ---------- plan: rows -> boxes ---------- */
 function frontWall(P, kind) {
   if (kind === 'stack' || (P.lid === 'slide' && P.latch)) return LATCH.wF;
@@ -267,15 +307,15 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
     let y = wF; const B = [];
     blocks.forEach((b, i) => {
       if (i) y += d;
-      const bb = {...b, x0: x, x1: x + c.w, y0: y, y1: y + b.len};
-      const keepNarrow = (b.kind === 'trough' || b.kind === 'wells' || b.kind === 'flat') && c.w - b.w > 8 + d;
+      const bb = {...b, x0: x, x1: x + c.w, y0: y, y1: y + b.len}; if (b.any) Object.assign(bb, {ox: x, oy: y, rot: 0});      // ox, oy: where the things begin when their room is larger
+      const keepNarrow = (b.kind === 'trough' || b.kind === 'wells' || b.kind === 'flat' || b.any) && c.w - b.w > 8 + d;
       if (keepNarrow) { bb.x1 = x + b.w; bb.sideWall = true; }
       B.push(bb); y += b.len;
     });
     const left = wF + Yi - y;
     if (left > 0.01) {
       const last = B[B.length - 1];
-      if (left < 6 + d && last.kind !== 'wells' && last.kind !== 'flat') { last.y1 += left; }
+      if (left < 6 + d && last.kind !== 'wells' && last.kind !== 'flat' || last.any && left < 12) { last.y1 += left; }
       else B.push({kind: 'spare', x0: x, x1: x + c.w, y0: y + d, y1: wF + Yi, H: 0});
     }
     for (const b of [...B]) if (b.sideWall) B.push({kind: 'spare', x0: b.x1 + d, x1: x + c.w, y0: b.y0, y1: b.y1, H: 0, side: true});
@@ -284,7 +324,7 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
   }
   const hts = boxHeights(Hin, P, kind, tongue);
   const X = Xi + 2 * w, Y = Yi + w + wF;
-  const flatDepth = Math.max(0, ...C.flatMap(c => c.blocks.filter(b => b.kind === 'flat').map(b => b.H)));
+  const flatDepth = Math.max(0, ...C.flatMap(c => c.blocks.filter(b => b.kind === 'flat' || b.kind === 'pile' || b.kind === 'pocket').map(b => b.H)));
   const topLimit = hts.lid === 'slide' ? hts.zl : RIM_LIDS.has(hts.lid) ? hts.Hbox - HINGE.skirt : hts.Hbox;
   const wallTop = Math.min(Math.max(hts.zf + P.ribFrac * Hin, hts.zf + flatDepth + 1), topLimit - 0.6);
   const B = {kind, cols: C, Xi, Yi, X, Y, H: Hin, d, w, wF, ...hts, wallTop, tongue, gf: gfOn,
@@ -293,17 +333,77 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
   return B;
 }
 const fileTag = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
-const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, wells: 4, trough: 5}[b.kind] ?? 6);
+const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, line: 3, pile: 3, pocket: 4, wells: 4, trough: 5}[b.kind] ?? 6);
+
+/* ---------- trays: everything in trays of one size that slide onto each other, with one lid on top ----------
+   Every compartment is a rectangle that may lie anywhere (and, when it holds no minis, turned). The upper trays have a slanted foot, so their floor is a little smaller */
+const trayCut = P => +Math.max(0, P.lidClear + P.lidT - 0.2 - grooveOf(P) + 2.3).toFixed(2);
+/* rectangles into one W x H field: the best free corner for one after the other. items: [w, h, may turn]; gives [x, y, turned] or null for each */
+function packField(W, H, items) {
+  let free = [[0, 0, W, H]]; return items.map(([w, h, turn]) => {
+    let best = null, s = 1e9; for (const f of free) for (let r = 0; r < (turn ? 2 : 1); r++) { const a = r ? h : w, b = r ? w : h, u = f[2] - a, v = f[3] - b; if (u < -1e-6 || v < -1e-6) continue; const q = Math.min(u, v) + 0.01 * Math.max(u, v) + 1e-4 * (f[0] + f[1]); if (q < s) { s = q; best = [f[0], f[1], r, a, b]; } } if (!best) return null;
+    const [x, y, r, a, b] = best, X = x + a, Y = y + b, next = []; for (const f of free) { const fx = f[0] + f[2], fy = f[1] + f[3]; if (x >= fx - 1e-6 || X <= f[0] + 1e-6 || y >= fy - 1e-6 || Y <= f[1] + 1e-6) { next.push(f); continue; } if (x > f[0] + 1e-6) next.push([f[0], f[1], x - f[0], f[3]]); if (X < fx - 1e-6) next.push([X, f[1], fx - X, f[3]]); if (y > f[1] + 1e-6) next.push([f[0], f[1], f[2], y - f[1]]); if (Y < fy - 1e-6) next.push([f[0], Y, f[2], fy - Y]); }
+    free = next.filter((p, i) => p[2] > 5 && p[3] > 5 && !next.some((q, j) => j !== i && p[0] >= q[0] - 1e-6 && p[1] >= q[1] - 1e-6 && p[0] + p[2] <= q[0] + q[2] + 1e-6 && p[1] + p[3] <= q[1] + q[3] + 1e-6 && (j < i || p[2] !== q[2] || p[3] !== q[3] || p[0] !== q[0] || p[1] !== q[1]))); return [x, y, r];
+  });
+}
+const TRAYS = new Map();
+function planTrays(P) {
+  const key = JSON.stringify([P.rows, P.wall, P.divider, P.lidT, P.lidClear, P.grooveD, P.floor, P.topClear, P.plate, P.margin, P.autoBases, P.baseStore, P.follower, P.folV, P.clearW, P.clearT, P.bulkGap, P.bulkSlack, P.troughClear, P.wellClear, P.relief, P.reliefN, P.thickScale, P.leaf, P.title, P.boxTitles, P.stackLip]); let v = TRAYS.get(key); if (!v) { v = trayPlan(P); if (TRAYS.size > 12) TRAYS.clear(); TRAYS.set(key, v); } return v.map(b => ({...b}));
+}
+function trayPlan(P) {
+  const w = P.wall, wF = LATCH.wF, d = P.divider, cf = trayCut(P), mx = /* two nozzles of an X2D reach 235.5 mm together */ Math.floor(Math.min(P.plate.x - 2 * P.margin, P.plate.x === 256 ? 235 : 999) - 2 * w), my = Math.floor(P.plate.y - 2 * P.margin - w - wF), most = Math.max(mx, my), fixed = [], flex = [], maxLen = Math.min(mx, my) - 2 * cf, byD = new Map();
+  P.rows.forEach((row, ri) => {
+    if (!(+row.count > 0) || !SIZE_CLASSES[row.cls] && !ANY.has(row.mode)) return; const t = +row.box > 0 ? +row.box : 0, put = l => l.map(b => ({...b, tray: t})), fits = l => l.every(b => (b.turn || b.kind === 'wells' ? Math.min(b.w, b.len) <= Math.min(mx, my) - 2 * cf && Math.max(b.w, b.len) <= most - 2 * cf : b.w <= mx - 2 * cf && b.len <= my - cf));
+    if (row.mode === 'pile') { const z = anySizes(row), l = []; let was = 0; for (let n = 1; n <= Math.min(14, z.n); n++) { const q = pileBlocks(row, ri, P, n); if (q.length !== was && Math.max(...q.map(b => b.H)) <= 110) l.push(put(q)); was = q.length; } if (l.length && fits(l[0])) flex.push(l); }
+    else if (row.mode === 'line') { const z = anySizes(row), long = Math.max(...z.each.map(e => e[0])), all = z.each.reduce((s, e) => s + e[0] + LGAP, 0), l = [], seen = new Set(); for (let c = long; ; c += Math.max(12, (most - long) / 9)) { for (let n = 1, good = 0; n <= Math.min(30, z.n) && good < 4; n++) { const q = lineBlocks(row, ri, P, Math.min(c, all), n), k = q.map(b => b.w + '|' + b.len).join(); if (!fits(q)) continue; good++; if (!seen.has(k)) { seen.add(k); l.push(put(q)); } } if (c >= Math.min(all, most)) break; } if (l.length) flex.push(l); }
+    else { const l = rowBlocks(row.mode === 'tray' ? {...row, mode: 'flat', stack: 1} : row, ri, P, maxLen); if (!fits(l)) return; const v = []; for (const n of [1, 2, 3, 4]) { const q = l.flatMap(b => splitBlock(b, n)); if (!v.some(o => o.length === q.length)) v.push(put(q)); } if (v.length > 1) flex.push(v); else fixed.push(...put(l)); if (P.autoBases) for (const b of l) if (b.kind === 'single' || b.kind === 'bulk') { const e = byD.get(b.m.D) || {cls: b.cls, n: 0, top: 0}; e.n += b.n; e.top = Math.max(e.top, b.m.top || 0); byD.set(b.m.D, e); } }
+  });
+  for (const [D, e] of byD) { const l = baseBlocks(e.cls, e.n, P.baseStore, 0, P, maxLen, {auto: true, name: '', tray: 0}, D, e.top), v = []; for (const n of [1, 2, 3]) { const q = l.flatMap(b => splitBlock(b, n)); if (!v.some(o => o.length === q.length)) v.push(q); } if (v.length > 1) flex.push(v); else fixed.push(...l); } if (!fixed.length && !flex.length) return [];
+  const tall = Math.max(20, ...fixed.map(b => b.H || 0), ...flex.map(v => v[v.length - 1][0].H || 0)); for (let i = 0; i < fixed.length; i++) if (fixed[i].kind === 'wells') fixed.splice(i, 1, ...resolveWells([fixed[i]], tall, P, maxLen));
+  const leaf = P.leaf === 'a5' ? [150, 212] : P.leaf === 'a6' ? [107, 150] : null, orders = [(a, b) => b.w * b.len - a.w * a.len, (a, b) => Math.max(b.w, b.len) - Math.max(a.w, a.len) || b.w * b.len - a.w * a.len, (a, b) => b.H - a.H || b.w * b.len - a.w * a.len];
+  /* one attempt: g = {x, y: the room inside, o: the order, v: which form every pile and line takes} */
+  const attempt = (g, keep) => {
+    if (leaf && !(g.x >= leaf[1] && g.y >= leaf[0] || g.x >= leaf[0] && g.y >= leaf[1])) return null; let rest = [...fixed, ...flex.flatMap((l, i) => l[g.v[i]])].sort(orders[g.o]); const trays = []; let ribs = 0;
+    for (const b of rest) ribs += (b.w + b.len) * d * Math.min(b.H, 30) * 0.7;
+    for (const full of [true, false]) { trays.length = 0; let left = rest.slice(), ok = true; const c = full ? 0 : cf; for (let t = 0; left.length; t++) {
+      if (full && t || t > 39) { ok = false; break; } const no = left.reduce((a, b) => b.tray && (!a || b.tray < a) ? b.tray : a, 0), open = left.filter(b => !b.tray || b.tray === no), first = open.reduce((a, b) => !a || (b.tray === no && no ? 1 : 0) > (a.tray === no && no ? 1 : 0) || (!!b.tray === !!a.tray && b.H > a.H) ? b : a, null); if (!first) { ok = false; break; }
+      const cand = [first, ...open.filter(b => b !== first).sort((a, b) => (b.tray ? 1 : 0) - (a.tray ? 1 : 0))].filter(b => b.tray || b.H <= first.H + 0.01), pos = packField(g.x - 2 * c + d, g.y - c + d, cand.map(b => [b.w + d, b.len + d, b.turn])); if (!pos[0]) { ok = false; break; }
+      const in_ = []; cand.forEach((b, i) => { if (pos[i]) in_.push([b, pos[i][0] + c, pos[i][1], pos[i][2]]); }); const got = new Set(in_.map(q => q[0])); left = left.filter(b => !got.has(b)); trays.push({no, h: Math.max(...in_.map(q => q[0].H)), l: in_});
+    } if (ok) break; if (!full) return null; }
+    const A = (g.x + 2 * w) * (g.y + w + wF), n = trays.length, h = trays.reduce((s, t) => s + t.h + P.topClear + P.lidT + 1.5, 0), r = Math.max(g.x / g.y, g.y / g.x); return {s: (A * (P.lidT + P.floor + (n - 1) * 1.5) + 2 * (g.x + g.y) * w * h + ribs) * (g.y > g.x + 4 ? 1.05 : 1) + n * 9000 + Math.max(0, r - 1.9) * 3e4 + (h > 150 ? (h - 150) * 700 : 0), trays: keep ? trays : null, g};      // wide rather than deep: a short way to slide
+  };
+  let seed = 7; const rnd = n => { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x9e3779b9 >>> 0; let t = Math.imul(seed ^ seed >>> 13, 3266489917); t ^= t >>> 16; return Math.floor((t >>> 0) / 4294967296 * n); }, minX = Math.min(mx, 60), minY = Math.min(my, 50), good = [], take = q => { if (!q || good.some(o => Math.abs(o.s - q.s) < 1)) return; good.push(q); good.sort((a, b) => a.s - b.s); if (good.length > 6) good.pop(); };
+  for (let k = 0; k < 420; k++) take(attempt({x: minX + rnd(mx - minX + 1), y: minY + rnd(my - minY + 1), o: rnd(3), v: flex.map(l => rnd(l.length))}));
+  for (let k = 0; k < 900 && good.length; k++) { const g = good[rnd(good.length)].g, q = {x: g.x, y: g.y, o: g.o, v: g.v.slice()}, z = rnd(flex.length ? 10 : 6), st = [1, 2, 4, 8, 16, 30][rnd(6)]; if (!rnd(9)) { q.x = clamp(g.y, minX, mx); q.y = clamp(g.x, minY, my); } else if (z < 2) q.x = clamp(q.x - st, minX, mx); else if (z < 4) q.y = clamp(q.y - st, minY, my); else if (z < 5) { q.x = clamp(q.x + st, minX, mx); q.y = clamp(q.y - st, minY, my); } else if (z < 6) { q.x = clamp(q.x - st, minX, mx); q.y = clamp(q.y + st, minY, my); q.o = rnd(3); } else { const i = rnd(flex.length); q.v[i] = clamp(q.v[i] + (rnd(2) ? 1 : -1) * (1 + rnd(3)), 0, flex[i].length - 1); if (rnd(2)) q.x = clamp(q.x + st * (rnd(2) ? 1 : -1), minX, mx); } take(attempt(q)); }
+  if (!good.length) return []; let win = attempt(good[0].g, true); for (let more = true; more;) { more = false; for (const [a, b] of [[1, 0], [0, 1]]) { const q = attempt({...win.g, x: win.g.x - a, y: win.g.y - b}, true); if (q && q.trays.length <= win.trays.length && q.s < win.s) { win = q; more = true; } } }
+  const {x: Xi, y: Yi} = win.g, heavy = t => t.l.reduce((s, [b]) => s + b.w * b.len * b.H * (b.kind === 'pile' ? 1 : 0.3), 0), list = win.trays.sort((a, b) => a.no && b.no ? a.no - b.no : a.no ? -1 : b.no ? 1 : heavy(b) - heavy(a)), one = list.length === 1, high = list.map(t => t.h + P.topClear + 2.4), piles = n => { const r = runs(high, n); return n >= list.length || r.every(([a, b]) => b - a < 2 || sumOf(high, a, b) <= 185) ? r : piles(n + 1); }, stacks = piles(Math.max(1, Math.ceil(sumOf(high, 0, high.length) / 178))).map(([a, b]) => list.slice(a, b)); let no = 0;      // more than 18 cm of trays make two boxes, each with its own lid
+  return stacks.map((l, k) => {
+    let z = 0; const trays = l.map((t, i) => { const T = trayOf(t, Xi, Yi, P, i > 0, !one, i === l.length - 1 && leaf ? 1.6 : 0); T.z = +z.toFixed(3); z += T.Hbox - P.lidT; T.no = no++; T.title = trayTitle(T, T.no, P); return T; }), B = {...trays[0], trays, stackN: trays.length, index: k, title: (P.title || '') + (stacks.length > 1 && P.title ? ' ' + (k + 1) : ''), rows: [...new Set(l.flatMap(t => t.l.map(q => q[0].row)).filter(r => r !== undefined))], key: 'trays' + k, high: +(z + P.lidT).toFixed(2)};
+    B.fitsPlate = trays.every(t => t.fitsPlate); B.summary = trays.flatMap(t => summarize(t)); return B; });
+}
+/* a tray from its rectangles: they grow into gaps too small to use, and what is left is listed as spare */
+function trayOf(t, Xi, Yi, P, tongue, many, more) {
+  const w = P.wall, wF = LATCH.wF, d = P.divider, GROW = 13, R = t.l.map(([b, x, y, r]) => ({b, r, at: [x, y], a: [x, y, x + (r ? b.len : b.w), y + (r ? b.w : b.len)]})), hit = (p, q, m) => p[0] < q[2] + m - 1e-6 && p[2] > q[0] - m + 1e-6 && p[1] < q[3] + m - 1e-6 && p[3] > q[1] - m + 1e-6;
+  for (const q of R) for (const [k, s] of [[2, 1], [0, -1], [3, 1], [1, -1]]) { const end = k === 2 ? Xi : k === 3 ? Yi : 0, reach = q.a.slice(); reach[k] = end; let to = end; for (const o of R) if (o !== q && hit(reach, o.a, d)) to = s > 0 ? Math.min(to, o.a[k - 2] - d) : Math.max(to, o.a[k + 2] + d); if (s * (to - q.a[k]) > 0.01 && Math.abs(to - q.a[k]) <= GROW) q.a[k] = to; }
+  const Hin = Math.max(...t.l.map(q => q[0].H)) + P.topClear + more, hts = boxHeights(Hin, P, 'stack', tongue), X = +(Xi + 2 * w).toFixed(3), Y = +(Yi + w + wF).toFixed(3), blocks = R.map(({b, r, a, at}) => { const [x0, y0, x1, y1] = a.map(v => +v.toFixed(3)); return {...b, x0: +(x0 + w).toFixed(3), x1: +(x1 + w).toFixed(3), y0: +(y0 + wF).toFixed(3), y1: +(y1 + wF).toFixed(3), rot: r ? 1 : 0, ox: +(at[0] + w).toFixed(3), oy: +(at[1] + wF).toFixed(3)}; }).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  let free = [[0, 0, Xi, Yi]]; for (const q of R) { const a = [q.a[0] - d, q.a[1] - d, q.a[2] + d, q.a[3] + d]; free = free.flatMap(f => { if (!hit(f, a, 0)) return [f]; const o = []; if (a[0] > f[0]) o.push([f[0], f[1], a[0], f[3]]); if (a[2] < f[2]) o.push([a[2], f[1], f[2], f[3]]); if (a[1] > f[1]) o.push([f[0], f[1], f[2], a[1]]); if (a[3] < f[3]) o.push([f[0], a[3], f[2], f[3]]); return o; }).filter(f => f[2] - f[0] > 13 && f[3] - f[1] > 13); }
+  const spare = []; for (const f of free.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))) if (!spare.some(q => hit(f, q, 0))) spare.push(f); for (const f of spare) blocks.push({kind: 'spare', x0: +(f[0] + w).toFixed(3), y0: +(f[1] + wF).toFixed(3), x1: +(f[2] + w).toFixed(3), y1: +(f[3] + wF).toFixed(3), H: 0, open: true});
+  const B = {kind: 'stack', free: true, cols: blocks.map(b => ({x0: b.x0, x1: b.x1, w: b.x1 - b.x0, blocks: [b]})), Xi, Yi, X, Y, H: Hin, d, w, wF, ...hts, wallTop: Math.min(hts.zf + Math.max(P.ribFrac * Hin, 6), hts.zl - 0.6), tongue, gf: false, R: P.cornerR, lip: false, cut: many ? trayCut(P) : 0}; B.fitsPlate = X <= P.plate.x && Y <= P.plate.y && B.Hbox <= P.plate.z; return B;
+}
+function trayTitle(T, i, P) {
+  const own = P.boxTitles && P.boxTitles['t' + i]; if (own !== undefined && own !== null) return String(own); const by = new Map(); for (const c of T.cols) for (const b of c.blocks) if (b.name) by.set(b.name, (by.get(b.name) || 0) + (b.x1 - b.x0) * (b.y1 - b.y0)); let s = ''; for (const [n] of [...by].sort((a, b) => b[1] - a[1])) { const q = s ? s + ' + ' + n : n; if (s && q.length > 18) break; s = q; } return s;
+}
 
 /* the whole plan: boxes in order, each with its blocks; trays become stacks */
 function planBoxes(P0) {
-  const P = P0;
+  const P = P0; if (P.grouping === 'trays') return planTrays(P);
   const maxLen = Math.min(P.plate.x, P.plate.y) - 2 * P.margin - 2 * P.wall - 4;
   const groups = new Map();
   const groupOf = (row, ri) => {
     if (row.mode === 'tray') return 'tray' + ri;
     if (row.box && row.box !== 'auto') return 'B' + row.box;
     if (P.grouping === 'one') return 'ALL';
+    if (ANY.has(row.mode)) { const h = Math.max(...anyBlocks(row, ri, P, maxLen).map(b => b.H)); return h <= 48 ? 'TSM' : h <= 84 ? 'L' : 'H'; }
     if (row.mode === 'flat') {   // lying-flat pockets join the short box when they fit its height
       const m = miniDims(row.cls, P, row), k = clamp(Math.round(+row.stack || 2), 1, 6);
       if (k * m.Hb + k * m.thick + (k - 1) * CARD + 1.0 <= 36) return 'TSM';
@@ -311,7 +411,7 @@ function planBoxes(P0) {
     return HEIGHT_GROUP[row.cls];
   };
   P.rows.forEach((row, ri) => {
-    if (!(+row.count > 0) || !SIZE_CLASSES[row.cls]) return;
+    if (!(+row.count > 0) || !SIZE_CLASSES[row.cls] && !ANY.has(row.mode)) return;
     const key = groupOf(row, ri);
     if (!groups.has(key)) groups.set(key, {key, rows: [], blocks: [], stack: row.mode === 'tray'});
     const g = groups.get(key); g.rows.push(ri); g.blocks.push(...rowBlocks(row, ri, P, maxLen));
@@ -360,7 +460,8 @@ function planWithFill(P) {
 }
 
 function blockLabel(b, P) {
-  if (b.name && b.kind !== 'trough' && b.kind !== 'wells') return b.name;
+  if (b.name && b.kind !== 'trough' && b.kind !== 'wells') return b.name + (b.part >= 0 ? ' ' + String.fromCharCode(65 + b.part) : '');
+  if (b.any) return b.kind === 'pocket' ? '' : '×' + b.n;
   const k = b.m ? b.m.key : '';
   switch (b.kind) {
     case 'single': return k + '×' + b.n;
@@ -377,4 +478,10 @@ function summarize(B) {
   for (const c of B.cols) for (const b of c.blocks) s.push({kind: b.kind, n: b.n, cap: b.cap, nd: b.nd, holds: b.holds, nw: b.nw, per: b.per,
     cls: b.cls, D: b.m && b.m.D, name: b.name, w: +(b.x1 - b.x0).toFixed(1), len: +(b.y1 - b.y0).toFixed(1)});
   return s;
+}
+/* a set that comes from the Terrain Maker: its rows, with this user's own plate, colours and clearances */
+const SET_KEEP = ['colours', 'plate', 'margin', 'clearT', 'clearW', 'lidClear', 'latchBump', 'troughClear', 'wellClear', 'relief', 'reliefN', 'thickScale', 'prev', 'pla', 'tolV'], TRAY_SET = {wall: 2.2, grooveD: 1.2};
+function setParams(own, set) {
+  const P = JSON.parse(JSON.stringify(DEFAULTS)), o = own || {}; for (const k of SET_KEEP) if (o[k] !== undefined) P[k] = JSON.parse(JSON.stringify(o[k])); const A = o.art || {};
+  return Object.assign(P, TRAY_SET, {title: set.title || '', boxTitles: {}, rows: (set.rows || []).filter(r => r && (ANY.has(r.mode) || SIZE_CLASSES[r.cls])), grouping: 'trays', lid: 'slide', autoBases: true, leaf: set.leaf || undefined, plan: set.plan || undefined, art: {...P.art, ...(A.style ? {style: A.style} : {}), ...(A.depth ? {depth: A.depth} : {}), logo: true, wordmark: true, title: true, map: false, plan: true}});
 }

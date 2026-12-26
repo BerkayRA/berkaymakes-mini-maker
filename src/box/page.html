@@ -78,6 +78,7 @@
             <details class="pnl" open data-chip="Contents"><summary><h2 data-t>What goes in the box</h2></summary><div class="in">
               <ul class="warn" id="warns"></ul>
               <div class="handoff" id="handoff" hidden></div>
+              <div class="seg wide" id="grouping" role="group" aria-label="How it is divided"><button type="button" data-v="height" data-t>Boxes</button><button type="button" data-v="one" data-t>One box</button><button type="button" data-v="trays" data-t>Trays</button></div><p class="note" id="groupNote"></p>
               <div class="rows" id="rows"></div>
               <div class="row"><button type="button" id="addRow">{{i:plus}}<span data-t>Add a row</span></button><button type="button" class="ghost" id="addPack">{{i:mini}}<span data-t>From my minis</span></button></div>
               <div class="legend" id="legend"></div>
@@ -90,7 +91,7 @@
               <div class="seg wide" id="baseStore"><button type="button" data-v="trough" data-t>On edge in troughs</button><button type="button" data-v="wells" data-t>Stacked in round wells</button></div></div>
               <p class="note" data-t>For a shared set or a separate base box, add a Bases row and give it its own box number.</p>
             </div></details>
-            <details class="pnl" open data-chip="Size"><summary><h2 data-t>Fit to a size</h2></summary><div class="in">
+            <details class="pnl" open data-chip="Size" id="fillPnl"><summary><h2 data-t>Fit to a size</h2></summary><div class="in">
               <label class="chk"><input type="checkbox" id="fillOn"><span data-t>Fill a box of a given outer size: the row marked Fill gets as many minis as fit</span></label>
               <div class="three" id="fillOpts"><label class="fld"><span data-t>Width (mm)</span><input type="number" id="fillX" min="40" max="256" step="1"></label><label class="fld"><span data-t>Depth (mm)</span><input type="number" id="fillY" min="40" max="256" step="1"></label><label class="fld"><span data-t>Height (mm)</span><input type="number" id="fillZ" min="20" max="256" step="1"></label></div>
             </div></details>
@@ -103,7 +104,8 @@
             </div></details>
             <details class="pnl" open data-chip="Art"><summary><h2 data-t>Lid art</h2></summary><div class="in">
               <label class="fld"><span data-t>Title of this box</span><input type="text" id="title" maxlength="24" autocomplete="off" spellcheck="false"></label>
-              <div class="two"><label class="chk"><input type="checkbox" id="artLogo"><span data-t>Face logo</span></label><label class="chk"><input type="checkbox" id="artWm"><span data-t>Wordmark</span></label><label class="chk"><input type="checkbox" id="artTitle"><span data-t>Title</span></label><label class="chk"><input type="checkbox" id="artMap"><span data-t>Compartment map</span></label></div>
+              <label class="fld" id="frontNameF" hidden><span id="frontNameL">Name on the front of tray 1</span><input type="text" id="frontName" maxlength="24" autocomplete="off" spellcheck="false"></label>
+              <div class="two"><label class="chk"><input type="checkbox" id="artLogo"><span data-t>Face logo</span></label><label class="chk"><input type="checkbox" id="artWm"><span data-t>Wordmark</span></label><label class="chk"><input type="checkbox" id="artTitle"><span data-t>Title</span></label><label class="chk"><input type="checkbox" id="artMap"><span data-t>Compartment map</span></label><label class="chk" id="artPlanL" hidden><input type="checkbox" id="artPlan"><span data-t>Plan of the dungeon</span></label></div>
               <label class="chk"><input type="checkbox" id="frontTitle"><span data-t>Also deboss the title on the box front</span></label>
               <div class="seg wide" id="artStyle"><button type="button" data-v="inlay" data-t>Two-colour inlay</button><button type="button" data-v="deboss" data-t>One colour, debossed</button></div>
               <div class="swrow"><span data-t>Box</span><div class="sw" id="cBox"></div></div>
@@ -111,6 +113,7 @@
               <div class="swrow"><span data-t>Inlay</span><div class="sw" id="cArt"></div></div>
             </div></details>
             <details class="pnl" open data-chip="Stacking"><summary><h2 data-t>Stacking</h2></summary><div class="in">
+              <div id="trayOpts" class="stack tight" hidden><label class="chk"><input type="checkbox" id="lightFloor"><span data-t>Slots in the floors of the upper trays: less plastic, and you can push things up from below</span></label><label class="chk"><input type="checkbox" id="floorText"><span data-t>Names on the floors of the compartments</span></label></div>
               <label class="chk"><input type="checkbox" id="stackLip"><span data-t>Stacking lip: boxes key into each other (sliding lid or no lid)</span></label>
               <label class="chk"><input type="checkbox" id="gridfinity"><span data-t>Gridfinity bottom (42 mm grid)</span></label>
               <label class="chk"><input type="checkbox" id="gfMagnets"><span data-t>Gridfinity magnet holes (6 × 2 mm)</span></label>

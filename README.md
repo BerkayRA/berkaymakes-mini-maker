@@ -14,7 +14,7 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | Showcase | Pictures, turntable videos and making-of films for posts, stories and listings, and round tokens for online tables |
 | Cards and Labels | Mini cards, box labels, price tags, paper minis, a catalogue, and painting guides that show which paints a mini needs, in which order, and where; all as PDF |
 | Workshop | Filament spools, prices, orders, a stock that shows what is ready and what runs low, a till for market days that works without internet, a print log with notes on how each test came out, and sets for a capsule machine that are checked against the real inside of the capsule |
-| Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |
+| Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes. Trays that slide onto each other hold tiles, walls, cards, dice or a whole dungeon, with its plan on the lid and a booklet to print |
 
 An old iPad or iPhone (iOS 9 and later) gets **Forge Classic** at the same address: a small drawing board that hands its minis over with a QR code.
 

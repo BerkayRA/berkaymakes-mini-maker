@@ -3,8 +3,8 @@ const KEY = 'lmbox.v2', clone = o => JSON.parse(JSON.stringify(o)), form = () =>
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const say = t => { $('status').textContent = t; };
 const CLASS_NAME = {tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan'};
-const MODE_NAME = {single: 'Single slots', bulk: 'Bulk slots', ready: 'On their bases', flat: 'Lying flat', tray: 'Stacking trays', bases: 'Bases'};
-const MODE_NOTE = {single: 'One slot for each mini.', bulk: 'Same minis packed together, held by a follower.', ready: 'Minis standing on their bases, ready to play.', flat: 'Lying on their bases in a pocket.', tray: 'One big mini per tray, trays stack.', bases: 'Only bases.'};
+const MODE_NAME = {single: 'Single slots', bulk: 'Bulk slots', ready: 'On their bases', flat: 'Lying flat', tray: 'Stacking trays', bases: 'Bases', pile: 'Flat, in a pile', line: 'Standing in rows', pocket: 'Open pocket'};
+const MODE_NOTE = {single: 'One slot for each mini.', bulk: 'Same minis packed together, held by a follower.', ready: 'Minis standing on their bases, ready to play.', flat: 'Lying on their bases in a pocket.', tray: 'One big mini per tray, trays stack.', bases: 'Only bases.', pile: 'Tiles, cards, tokens, keychains: flat things on top of each other.', line: 'Things that stand side by side, such as walls and furniture.', pocket: 'Room for dice, clips or anything small.'};
 
 const PRESETS = {
   'Party box': {title: 'PARTY', autoBases: true, baseStore: 'trough', boxTitles: {}, rows: [
@@ -17,6 +17,9 @@ const PRESETS = {
   'Class Heroes 150, wells': {title: 'HEROES', autoBases: false, boxTitles: {}, rows: [{cls: 'medium', mode: 'bulk', count: 150, perSlot: 15, W: 30, box: '1'}, {cls: 'medium', mode: 'bases', count: 20, store: 'wells', box: '1'}]},
   'Base box 100': {title: 'BASES', autoBases: false, boxTitles: {}, rows: [{cls: 'medium', mode: 'bases', count: 100, store: 'trough', box: '1'}]},
   'Base box 100, wells': {title: 'BASES', autoBases: false, boxTitles: {}, rows: [{cls: 'medium', mode: 'bases', count: 100, store: 'wells', perWell: 10, box: '1'}]},
+  'Game night': {title: 'GAME NIGHT', grouping: 'trays', autoBases: true, boxTitles: {}, rows: [
+    {cls: 'medium', mode: 'ready', count: 6, name: 'HEROES'}, {cls: 'medium', mode: 'bulk', count: 12, perSlot: 12, name: 'MONSTERS'},
+    {mode: 'pocket', count: 2, W: 46, L: 62, H: 26, name: 'DICE'}, {mode: 'pile', count: 60, W: 63.5, L: 88.5, T: 0.32, name: 'CARDS'}, {mode: 'pile', count: 30, W: 26, L: 26, T: 3, name: 'TOKENS'}, {mode: 'pocket', count: 1, W: 22, L: 190, H: 14, name: 'PENCILS'}]},
   'Dragon trays': {title: 'DRAGONS', autoBases: false, boxTitles: {}, rows: [{cls: 'huge', mode: 'tray', count: 3, name: 'DRAGON'}]}};
 let S;
 const fresh = () => Object.assign(clone(DEFAULTS), clone(PRESETS['Party box']));
@@ -40,19 +43,20 @@ const persist = () => { lsSet(KEY, JSON.stringify(S)); };
 const P = () => ({...S, locale: LANG});
 
 /* ---- the boxes on screen ---- */
-const state = {boxes: [], cur: 0, filled: null}, BUILT = new Map(), cur = () => state.boxes[state.cur];
+const state = {boxes: [], cur: 0, tray: 0, filled: null}, BUILT = new Map(), cur = () => state.boxes[state.cur], trays = () => (cur() || {}).trays || null;      // trays: of a set whose trays slide onto each other
 const sigOf = B => { const p = P(); for (const k of ['colours', 'prev', 'rows', 'title', 'boxTitles', 'kept']) delete p[k]; return JSON.stringify([B, p]); };
 let timer = 0;
 function schedule(now) { persist(); clearTimeout(timer); timer = setTimeout(rebuild, now ? 0 : 160); }
 function rebuild() {
   clearTimeout(timer); let res; try { res = planWithFill(P()); } catch (e) { console.error(e); toast(e.message); return; }
-  state.boxes = res.boxes; state.filled = res.filled; if (state.cur >= state.boxes.length) state.cur = 0;
-  const bt = $('boxTabs'); bt.hidden = state.boxes.length < 2; bt.innerHTML = state.boxes.map((b, i) => `<button type="button" role="tab" data-box="${i}" aria-selected="${i === state.cur}">${i + 1}${b.title ? ' · ' + esc(b.title) : ''}${b.kind === 'stack' && b.stackN > 1 ? ' ×' + b.stackN : ''}</button>`).join('');
+  state.boxes = res.boxes; state.filled = res.filled; if (state.cur >= state.boxes.length) state.cur = 0; const tr = trays(); if (state.tray >= (tr ? tr.length : 1)) state.tray = 0;
+  const bt = $('boxTabs'); if (tr) { const many = state.boxes.length > 1; bt.hidden = tr.length < 2 && !many; bt.innerHTML = state.boxes.flatMap((B, k) => B.trays.map((b, i) => `<button type="button" role="tab" data-in="${k}" data-tray="${i}" aria-selected="${k === state.cur && i === state.tray}">${many ? k + 1 + '.' : ''}${i + 1}${b.title ? ' · ' + esc(b.title) : ''}</button>`)).join(''); } else { bt.hidden = state.boxes.length < 2; bt.innerHTML = state.boxes.map((b, i) => `<button type="button" role="tab" data-box="${i}" aria-selected="${i === state.cur}">${i + 1}${b.title ? ' · ' + esc(b.title) : ''}${b.kind === 'stack' && b.stackN > 1 ? ' ×' + b.stackN : ''}</button>`).join(''); }
+  if (document.activeElement !== $('frontName')) $('frontName').value = tr ? tr[state.tray].title : '';
   if (document.activeElement !== $('title')) $('title').value = currentTitle(); histMark(); fitBar(); showBox();
 }
 function showBox() {
-  for (const b of $('boxTabs').children) b.setAttribute('aria-selected', String(+b.dataset.box === state.cur));
-  const B = cur(); $('plan').innerHTML = ''; planInto($('plan'), B); $('legend').innerHTML = legend(B); $('dl').disabled = !B; facts(); pump();
+  const B = cur(), tr = trays(), F = tr ? tr[state.tray] : B; for (const b of $('boxTabs').children) b.setAttribute('aria-selected', String(tr ? +b.dataset.tray === state.tray && +b.dataset.in === state.cur : +b.dataset.box === state.cur));
+  $('plan').innerHTML = ''; planInto($('plan'), F); $('legend').innerHTML = legend(F); $('frontNameL').textContent = T('Name on the front of tray {0}', state.tray + 1); $('dl').disabled = !B; facts(); pump();
 }
 
 /* ---- the engine: one job at a time, always the newest ---- */
@@ -85,25 +89,26 @@ const spoolOf = c => { const h = filHex(c).toLowerCase(); return (SHOP.list || [
 function facts() {
   const B = cur(), r = result(), out = [], f = (a, v, hot) => out.push(`<span class="fact${hot ? ' hot' : ''}">${esc(T(a))} <b>${esc(v)}</b></span>`), w = [];
   if (!B) { $('stats').innerHTML = `<span class="fact">${esc(T('Add rows to start.'))}</span>`; $('warns').innerHTML = ''; $('parts').innerHTML = ''; return; }
-  const H = B.kind === 'stack' ? B.Hbox + (B.stackN - 1) * (B.trayMid.Hbox - S.lidT) : B.Hbox;
-  f('Outside', loc(`${B.X.toFixed(0)} × ${B.Y.toFixed(0)} × ${H.toFixed(0)}`) + ' mm'); if (B.kind === 'stack') f('Trays', String(B.stackN));
+  const H = B.trays ? B.high : B.kind === 'stack' ? B.Hbox + (B.stackN - 1) * (B.trayMid.Hbox - S.lidT) : B.Hbox;
+  f('Outside', loc(`${B.X.toFixed(0)} × ${B.Y.toFixed(0)} × ${H.toFixed(0)}`) + ' mm'); if (state.boxes.length > 1 && B.trays) f('Box', `${state.cur + 1} / ${state.boxes.length}`); if (B.kind === 'stack') f('Trays', String(B.stackN));
   f(B.fitsPlate ? 'Fits the plate' : 'Too big for the plate', B.fitsPlate ? '✓' : `${S.plate.x} × ${S.plate.y}`, !B.fitsPlate);
-  const holds = B.cols.flatMap(c => c.blocks).reduce((s, b) => { if (b.kind === 'trough') s.b += b.n; else if (b.kind === 'wells') s.b += b.holds; else if (b.kind === 'bulk') { s.m += b.cap; } else if (b.n) { s.m += b.n; } return s; }, {m: 0, b: 0}), mult = B.kind === 'stack' ? B.stackN : 1;
-  if (holds.m) f('Minis', String(holds.m * mult)); if (holds.b) f('Bases', String(holds.b * mult)); if (state.filled && B.rows.includes(state.filled.row)) f('The fill row got', String(state.filled.count));
+  const holds = (B.trays || [B]).flatMap(t => t.cols).flatMap(c => c.blocks).reduce((s, b) => { if (b.any) { if (b.kind !== 'pocket') s.a += b.n; } else if (b.kind === 'trough') s.b += b.n; else if (b.kind === 'wells') s.b += b.holds; else if (b.kind === 'bulk') { s.m += b.cap; } else if (b.n) { s.m += b.n; } return s; }, {m: 0, b: 0, a: 0}), mult = B.kind === 'stack' && !B.trays ? B.stackN : 1;
+  if (holds.m) f('Minis', String(holds.m * mult)); if (holds.b) f('Bases', String(holds.b * mult)); if (holds.a) f('Pieces', String(holds.a * mult)); if (state.filled && B.rows.includes(state.filled.row)) f('The fill row got', String(state.filled.count));
   if (r) { const e = r.est, h = Math.floor(e.minutes / 60), mi = Math.round(e.minutes % 60); f('Filament', `${Math.round(e.grams)} g`); f('Time', `~ ${h ? h + ' h ' : ''}${mi} min`); if (r.plates.length > 1) f('Plates', String(r.plates.length));
     const s = spoolOf(S.colours.box), kg = s && s.price > 0 ? +s.price : SHOP.calc ? +SHOP.calc.kg || 0 : 0; if (kg) { const c = SHOP.calc && SHOP.calc.cur || 'TRY', v = (e.grams / 1000 * kg).toFixed(0); f('Plastic', c === 'TRY' ? loc(v) + CUR.TRY : (CUR[c] || '') + loc(v)); } }
   $('stats').innerHTML = out.join('');
   if (!B.fitsPlate) w.push('This box does not fit the plate: move rows to another box number or lower the counts.');
   if (B.X > 235.5 && B.fitsPlate) w.push('Wider than 235.5 mm: print it with the main nozzle only, not as a two-nozzle job.');
+  if (B.trays) { const left = S.rows.filter((r, i) => +r.count > 0 && !state.boxes.some(b => b.rows.includes(i))); if (left.length) w.push('One row is too large for these trays: turn it into two rows, or print on a larger plate.'); }
   if (S.divider < 0.8) w.push('Ribs thinner than 0.8 mm are fragile with a 0.4 mm nozzle.');
   const bad = BUILT.get(sigOf(B)); if (bad && bad.error) w.push(bad.error); if (r) for (const p of r.parts) if (!/NoError|ok/i.test(p.status)) w.push(`${p.name}: ${p.status}`);
   $('warns').innerHTML = w.map(x => `<li>${esc(T(x))}</li>`).join('');
   $('parts').innerHTML = r ? r.parts.map((p, i) => `<button type="button" data-part="${i}">${esc(partName(p))}</button>`).join('') : '';
 }
-const partName = p => { const m = /^(separator|trough-follower|follower|divider)-(.+)$/.exec(p.name); return (m ? T(m[1]) + '-' + m[2] : T(p.name)) + (p.count > 1 ? ' ×' + p.count : ''); };
+const partName = p => { const m = /^(separator|trough-follower|follower|divider|tray)-(.+)$/.exec(p.name); return (m ? T(m[1]) + '-' + m[2] : T(p.name)) + (p.count > 1 ? ' ×' + p.count : ''); };
 
 /* ---- the plan from above, to scale; a tap on a compartment finds its row ---- */
-const PLAN_FILL = {single: '.20', bulk: '.36', ready: '.30', flat: '.24'};
+const PLAN_FILL = {single: '.20', bulk: '.36', ready: '.30', flat: '.24', pile: '.34', line: '.22', pocket: '.12'};
 function planInto(svg, B, thumb) {
   if (!B) { svg.setAttribute('viewBox', '0 0 100 40'); return; }
   const pad = thumb ? 1 : 6, y = v => B.Y - v, C = 'currentColor', n2 = v => +v.toFixed(2); svg.setAttribute('viewBox', `${-pad} ${-pad} ${n2(B.X + 2 * pad)} ${n2(B.Y + 2 * pad)}`);
@@ -118,6 +123,7 @@ function planInto(svg, B, thumb) {
     if (b.kind === 'ready') for (let i = 0; i < b.n; i++) s += O(y(b.y0 + i * (b.pitch + b.d) + b.pitch / 2), b.m.D / 2);
     if (b.kind === 'wells') for (let i = 0; i < b.nw; i++) s += O(y(b.y0 + (b.m.D + b.wc) / 2 + 0.6 + i * b.pitch), (b.m.D + b.wc) / 2);
     if (b.kind === 'flat') s += O(y((b.y0 + b.y1) / 2), (b.m.D + 0.8) / 2);
+    if (b.kind === 'line') for (const [, px, py, pw, pd, q] of linePieces(b)) { const a = q ? pd : pw, c = q ? pw : pd; s += `<rect x="${n2(px - a / 2)}" y="${n2(y(py) - c / 2)}" width="${n2(a)}" height="${n2(c)}" rx="0.8" fill="${C}" fill-opacity=".16" stroke="${C}" stroke-opacity=".4" stroke-width="${lw * 0.7}"/>`; }
     if (!thumb) { const lab = b.kind === 'spare' ? T('spare') : blockLabel(b, S), up = h > w * 1.7 && w < 26, W = up ? h : w, Hh = up ? w : h, fs = Math.max(2.4, Math.min(6, W / Math.max(3, lab.length) * 1.55, Hh * 0.42)), cx = n2(x + w / 2), cy = n2(yy + h / 2);
       if (lab && Hh > 5) s += `<text x="${cx}" y="${cy}"${up ? ` transform="rotate(-90 ${cx} ${cy})"` : ''} font-size="${n2(fs)}" text-anchor="middle" dominant-baseline="central" fill="${C}" font-family="Germania One, Georgia, serif" stroke="var(--bg)" stroke-width="${n2(fs * .22)}" paint-order="stroke">${esc(lab)}</text>`; }
     s += '</g>';
@@ -131,18 +137,27 @@ function flashRow(i) { const c = $('rows').children[i]; if (!c) return; if (form
 
 /* ---- rows ---- */
 const opt = (v, label, sel) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(label)}</option>`;
+function anyRowHTML(r, i) {                             // things that are no minis: only what one can measure
+  const F = (f, label, attrs, val, ph) => `<label><span>${esc(T(label))}</span><input ${attrs} data-i="${i}" data-f="${f}" value="${val ?? ''}" placeholder="${ph ?? ''}"></label>`, z = anySizes(r), N = 'type="number" inputmode="decimal" min="1" max="240" step="0.5"', own = r.each && r.each.length === z.n, many = own ? T('mixed') : '';
+  let more = r.mode === 'line' ? F('W', 'Width', N, own ? '' : z.W, many) + F('L', 'Depth', N, own ? '' : z.L, many) + F('H', 'Height', N, z.H) : F('W', 'Width', N, z.W) + F('L', 'Depth', N, z.L) + (r.mode === 'pile' ? F('T', 'Thickness', 'type="number" inputmode="decimal" min="0.2" max="60" step="0.1"', own ? '' : z.T, many) : F('H', 'Height', N, z.H));
+  more += `<label><span>${esc(T(S.grouping === 'trays' ? 'Tray' : 'Box'))}</span><select data-i="${i}" data-f="box">${opt('auto', T('Auto'), r.box || 'auto')}${[1, 2, 3, 4, 5, 6].map(n => opt(String(n), String(n), r.box)).join('')}</select></label>`;
+  if (r.mode === 'pile' && S.grouping !== 'trays') more += F('per', 'Per pile', 'type="number" inputmode="numeric" min="1" max="200" step="1"', r.per, T('Auto'));
+  return `<div class="rowc anyrow" data-r="${i}"><div class="top"><select data-i="${i}" data-f="mode" aria-label="${esc(T('Storage'))}" title="${esc(T(MODE_NOTE[r.mode]))}">${MODES.map(md => opt(md, T(MODE_NAME[md]), r.mode)).join('')}</select><button type="button" class="x" data-del="${i}" aria-label="${esc(T('Remove row'))}">${ic('x', 's')}</button></div>
+    ${rowPics(r)}${rowMid(r, i)}<div class="adv n${(more.match(/<label>/g) || []).length}">${more}</div>${r.mode === 'line' ? `<label class="chk"><input type="checkbox" data-i="${i}" data-f="rib"${r.rib ? ' checked' : ''}><span>${esc(T('Low ribs between the rows'))}</span></label>` : ''}</div>`;
+}
+const rowPics = r => { const who = (r.who || []).map(([k, q]) => ({it: PACK.by.get(k), q})).filter(x => x.it && x.it.px); return who.length ? `<div class="rowpics">${who.slice(0, 14).map(x => `<span title="${esc(x.it.n)}"><canvas data-k="${esc(x.it.k)}"></canvas>${x.q > 1 ? `<i>${x.q}</i>` : ''}</span>`).join('')}${who.length > 14 ? `<em>+${who.length - 14}</em>` : ''}</div>` : ''; };
+const rowMid = (r, i) => `<div class="mid"><span class="stepper"><button type="button" data-step="-1" data-i="${i}" aria-label="${esc(T('One fewer'))}">${ic('minus', 's')}</button><input type="number" inputmode="numeric" min="0" max="999" step="1" data-i="${i}" data-f="count" value="${+r.count || 0}" aria-label="${esc(T('How many'))}"><button type="button" data-step="1" data-i="${i}" aria-label="${esc(T('One more'))}">${ic('plus', 's')}</button></span><input type="text" maxlength="18" data-i="${i}" data-f="name" value="${esc(r.name || '')}" placeholder="${esc(T('Name'))}" aria-label="${esc(T('Name'))}" autocomplete="off" spellcheck="false"></div>`;
 function rowHTML(r, i) {
+  if (ANY.has(r.mode)) return anyRowHTML(r, i);
   const m = miniDims(r.cls, S, {D: r.D}), mode = r.mode, F = (f, label, attrs, val, ph) => `<label><span>${esc(T(label))}</span><input ${attrs} data-i="${i}" data-f="${f}" value="${val ?? ''}" placeholder="${ph ?? ''}"></label>`;
   let more = ''; if (mode !== 'bases') more += F('W', 'Width', 'type="number" inputmode="decimal" min="5" max="240" step="0.5"', r.W, m.defW) + F('H', 'Height', 'type="number" inputmode="decimal" min="5" max="240" step="0.5"', r.H, m.defH) + (mode === 'ready' ? '' : F('T', 'Thickness', 'type="number" inputmode="decimal" min="1" max="20" step="0.1"', r.T, miniDims(r.cls, S, {}).thick));
-  more += `<label><span>${esc(T('Box'))}</span><select data-i="${i}" data-f="box" aria-label="${esc(T('Box no.'))}">${opt('auto', T('Auto'), r.box || 'auto')}${[1, 2, 3, 4, 5, 6].map(n => opt(String(n), String(n), r.box)).join('')}</select></label>`;
+  more += `<label><span>${esc(T(S.grouping === 'trays' ? 'Tray' : 'Box'))}</span><select data-i="${i}" data-f="box" aria-label="${esc(T(S.grouping === 'trays' ? 'Tray' : 'Box no.'))}">${opt('auto', T('Auto'), r.box || 'auto')}${[1, 2, 3, 4, 5, 6].map(n => opt(String(n), String(n), r.box)).join('')}</select></label>`;
   if (r.D || mode === 'bases' || mode === 'ready' || mode === 'flat' || mode === 'tray') more += F('D', 'Base Ø', 'type="number" inputmode="decimal" min="10" max="150" step="1"', r.D, SIZE_CLASSES[r.cls].D);
   if (mode === 'bulk') more += F('perSlot', 'Per slot', 'type="number" inputmode="numeric" min="1" max="60" step="1"', r.perSlot ?? 10, 10) + F('dividers', 'Dividers', 'type="number" inputmode="numeric" min="0" max="12" step="1"', r.dividers ?? 0, 0) + (r.dividers > 0 ? F('labels', 'Divider labels', 'type="text" maxlength="80"', esc(r.labels || ''), 'A, B, C') : '');
   if (mode === 'flat') more += F('stack', 'Per pocket', 'type="number" inputmode="numeric" min="1" max="6" step="1"', r.stack ?? 2, 2);
   if (mode === 'bases') more += `<label><span>${esc(T('Storage'))}</span><select data-i="${i}" data-f="store">${opt('trough', T('Trough'), r.store || S.baseStore)}${opt('wells', T('Wells'), r.store || S.baseStore)}</select></label>` + ((r.store || S.baseStore) === 'wells' ? F('perWell', 'Per well', 'type="number" inputmode="numeric" min="1" max="40" step="1"', r.perWell, T('Auto')) : '');
-  const who = (r.who || []).map(([k, q]) => ({it: PACK.by.get(k), q})).filter(x => x.it);
   return `<div class="rowc" data-r="${i}"><div class="top"><select data-i="${i}" data-f="cls" aria-label="${esc(T('Size'))}">${CLASS_ORDER.map(c => opt(c, T(CLASS_NAME[c]), r.cls)).join('')}</select><select data-i="${i}" data-f="mode" aria-label="${esc(T('Storage'))}" title="${esc(T(MODE_NOTE[mode]))}">${MODES.map(md => opt(md, T(MODE_NAME[md]), mode)).join('')}</select><button type="button" class="x" data-del="${i}" aria-label="${esc(T('Remove row'))}">${ic('x', 's')}</button></div>
-    ${who.length ? `<div class="rowpics">${who.slice(0, 14).map(x => `<span title="${esc(x.it.n)}"><canvas data-k="${esc(x.it.k)}"></canvas>${x.q > 1 ? `<i>${x.q}</i>` : ''}</span>`).join('')}${who.length > 14 ? `<em>+${who.length - 14}</em>` : ''}</div>` : ''}
-    <div class="mid"><span class="stepper"><button type="button" data-step="-1" data-i="${i}" aria-label="${esc(T('One fewer'))}">${ic('minus', 's')}</button><input type="number" inputmode="numeric" min="0" max="999" step="1" data-i="${i}" data-f="count" value="${+r.count || 0}" aria-label="${esc(T('How many'))}"><button type="button" data-step="1" data-i="${i}" aria-label="${esc(T('One more'))}">${ic('plus', 's')}</button></span><input type="text" maxlength="18" data-i="${i}" data-f="name" value="${esc(r.name || '')}" placeholder="${esc(T('Name'))}" aria-label="${esc(T('Name'))}" autocomplete="off" spellcheck="false"></div>
+    ${rowPics(r)}${rowMid(r, i)}
     <div class="adv n${(more.match(/<label>/g) || []).length}">${more}</div>${S.fill.on ? `<label class="chk"><input type="radio" name="fillrow" data-i="${i}" data-f="fill"${r.fill ? ' checked' : ''}><span>${esc(T('Fill the box with these'))}</span></label>` : ''}</div>`;
 }
 function renderRows() { $('rows').innerHTML = S.rows.map(rowHTML).join('') || `<p class="note">${esc(T('Add rows to start.'))}</p>`; for (const c of $('rows').querySelectorAll('canvas[data-k]')) miniPic(c, PACK.by.get(c.dataset.k)); }
@@ -150,13 +165,13 @@ function renderRows() { $('rows').innerHTML = S.rows.map(rowHTML).join('') || `<
 /* ---- the other controls ---- */
 const LIDS = [['slide', 'Sliding lid', '<path d="M5 14h28v12H5zM9 8h28v5H9z"/><path d="M15 10.5h6"/>'], ['snap', 'Clasp lid', '<path d="M5 13h30v13H5zM4 7h32v5H4z"/><path d="M17 10.5h6v7h-6z"/>'], ['chest', 'Chest, clasps', '<path d="M5 15h25v11H5z"/><path d="M29.5 13.5 9.5 5l1.4-3.4L31 10z"/><path d="m10 5.500-3.500 3.500"/><circle cx="32" cy="13.500" r="1.700"/>'],
   ['chestBolt', 'Chest, bolt', '<path d="M5 15h25v11H5z"/><path d="M29.500 13.500 9.500 5l1.400-3.400L31 10z"/><path d="M2 5.500 7.500 7.800"/><circle cx="32" cy="13.500" r="1.700"/>'], ['twist', 'Twist lock', '<path d="M5 15h25v11H5z"/><path d="M29.500 13.500 9.500 5l1.400-3.400L31 10z"/><circle cx="7" cy="5.500" r="2.400"/><circle cx="32" cy="13.500" r="1.700"/>'], ['bolts', 'Twin bolts', '<path d="M7 13h26v13H7zM6 7h28v5H6z"/><path d="M2 9.500h5M33 9.500h5"/>'], ['none', 'No lid', '<path d="M5 12v14h30V12M13 12v14M20 12v14M27 12v14"/>']];
-const SEGS = ['baseStore', 'artStyle', 'relief'];
-const CHECKS = {autoBases: ['autoBases'], latch: ['latch'], frontTitle: ['frontTitle'], stackLip: ['stackLip'], gridfinity: ['gridfinity'], gfMagnets: ['gfMagnets'], thickScale: ['thickScale'], artLogo: ['art', 'logo'], artWm: ['art', 'wordmark'], artTitle: ['art', 'title'], artMap: ['art', 'map'], fillOn: ['fill', 'on']};
+const SEGS = ['baseStore', 'artStyle', 'relief', 'grouping'];
+const CHECKS = {autoBases: ['autoBases'], latch: ['latch'], frontTitle: ['frontTitle'], stackLip: ['stackLip'], gridfinity: ['gridfinity'], gfMagnets: ['gfMagnets'], thickScale: ['thickScale'], artLogo: ['art', 'logo'], artWm: ['art', 'wordmark'], artTitle: ['art', 'title'], artMap: ['art', 'map'], artPlan: ['art', 'plan'], lightFloor: ['lightFloor'], floorText: ['floorText'], fillOn: ['fill', 'on']};
 const NUMS = {fillX: ['fill', 'x'], fillY: ['fill', 'y'], fillZ: ['fill', 'z']};
 const ADV = [['Mini slots', [['clearT', 'Slot thickness clearance', 0.05, 0.1, 1], ['clearW', 'Slot side clearance', 0.05, 0, 3], ['bulkGap', 'Bulk gap per mini', 0.05, 0, 1], ['bulkSlack', 'Bulk slack', 0.1, 0, 5], ['folReach', 'Follower pawl reach', 0.05, 0.4, 0.95], ['topClear', 'Headroom', 0.1, 0.2, 5]]],
   ['Bases', [['troughClear', 'Trough clearance', 0.1, 0.2, 3], ['wellClear', 'Well clearance', 0.1, 0.2, 3]]],
   ['Lid', [['lidT', 'Sliding lid thickness', 0.2, 1.8, 4], ['lidClear', 'Lid sliding clearance', 0.05, 0.2, 1], ['latchBump', 'Latch bump height', 0.1, 0.4, 1.4], ['pipClear', 'Print-in-place clearance', 0.05, 0.15, 0.6], ['stackClear', 'Stacking clearance', 0.05, 0, 0.8], ['magFit', 'Press-fit clearance', 0.05, 0, 0.5]]],
-  ['Walls', [['wall', 'Outer wall', 0.05, 1.2, 3], ['divider', 'Ribs and dividers', 0.05, 0.6, 2.5], ['floor', 'Floor', 0.2, 0.8, 3], ['ribFrac', 'Rib height share', 0.05, 0.3, 1], ['cornerR', 'Corner radius', 0.5, 0.5, 10]]]];
+  ['Walls', [['wall', 'Outer wall', 0.05, 1.2, 3], ['divider', 'Ribs and dividers', 0.05, 0.6, 2.5], ['floor', 'Floor', 0.2, 0.8, 3], ['ribFrac', 'Rib height share', 0.05, 0.3, 1], ['cornerR', 'Corner radius', 0.5, 0.5, 10], ['grooveD', 'Depth of the lid groove', 0.1, 0.6, 1.6]]]];
 function renderAdv() {
   $('adv').innerHTML = ADV.map(([h, l]) => `<b>${esc(T(h))}</b>` + l.map(([k, n, st, a, b]) => `<label${S[k] !== DEFAULTS[k] ? ' class="own"' : ''}><span>${esc(T(n))}</span><input type="number" inputmode="decimal" data-adv="${k}" step="${st}" min="${a}" max="${b}" value="${S[k]}" title="${esc(T('Normally {0}', DEFAULTS[k]))}"></label>`).join('')).join('') +
     `<b>${esc(T('Print plate (mm)'))}</b>` + ['x', 'y', 'z'].map(a => `<label><span>${a.toUpperCase()}</span><input type="number" inputmode="numeric" data-plate="${a}" step="1" min="80" max="400" value="${S.plate[a]}"></label>`).join('') + `<label><span>${esc(T('Plate margin'))}</span><input type="number" inputmode="numeric" data-adv="margin" step="1" min="0" max="20" value="${S.margin}"></label>`;
@@ -176,38 +191,46 @@ const LID_INFO = {
   none: ['An open box: no lid.', 'Açık kutu: kapak yok.']};
 function renderAll() {
   for (const k of SEGS) for (const b of $(k).querySelectorAll('button')) b.setAttribute('aria-pressed', String((k === 'artStyle' ? S.art.style : S[k]) === b.dataset.v));
-  $('lid').innerHTML = LIDS.map(([v, n, d]) => `<button type="button" data-lid="${v}" aria-pressed="${S.lid === v}"><svg viewBox="0 0 40 28" aria-hidden="true">${d}</svg><span>${esc(T(n))}</span></button>`).join('');
+  const tr = S.grouping === 'trays', lidK = tr ? 'slide' : S.lid; root.classList.toggle('trays', tr); $('trayOpts').hidden = !tr; $('frontNameF').hidden = !tr; $('groupNote').textContent = T({height: 'One box for each height. A row can also get a box number of its own.', one: 'Everything in one box.', trays: 'Trays of one size that slide onto each other and click shut, with one lid on top.'}[S.grouping] || ''); $('artPlanL').hidden = !S.plan;
+  $('lid').innerHTML = LIDS.map(([v, n, d]) => `<button type="button" data-lid="${v}"${tr && v !== 'slide' ? ' disabled' : ''} aria-pressed="${lidK === v}"><svg viewBox="0 0 40 28" aria-hidden="true">${d}</svg><span>${esc(T(n))}</span></button>`).join('');
   for (const [id, path] of Object.entries(CHECKS)) $(id).checked = !!getP(path); for (const [id, path] of Object.entries(NUMS)) $(id).value = getP(path);
-  $('title').value = currentTitle(); $('slideOpts').hidden = S.lid !== 'slide'; $('lidInfo').textContent = (LID_INFO[S.lid] || LID_INFO.slide)[LANG === 'tr' ? 1 : 0] + (S.lid !== 'slide' && S.lid !== 'none' ? ' ' + T(FRONT_CLOSURES.has(S.lid) ? 'Boxes with this lid stack flat, and the front carries the closure instead of a title.' : 'Boxes with this lid stack flat.') : ''); $('fillOpts').hidden = !S.fill.on; $('gfMagnets').closest('label').hidden = !S.gridfinity;
-  $('artStyle').hidden = S.lid === 'none'; $('stackLip').closest('label').classList.toggle('dim', !['slide', 'none'].includes(S.lid)); $('frontTitle').closest('label').classList.toggle('dim', FRONT_CLOSURES.has(S.lid)); $('vGhost').setAttribute('aria-pressed', String(!!S.prev.ghosts));
+  $('title').value = currentTitle(); $('slideOpts').hidden = lidK !== 'slide' || tr; $('lidInfo').textContent = tr ? T('Every tray is the lid of the one below. Lift its tab with a fingernail and slide it off to the front.') : (LID_INFO[S.lid] || LID_INFO.slide)[LANG === 'tr' ? 1 : 0] + (S.lid !== 'slide' && S.lid !== 'none' ? ' ' + T(FRONT_CLOSURES.has(S.lid) ? 'Boxes with this lid stack flat, and the front carries the closure instead of a title.' : 'Boxes with this lid stack flat.') : ''); $('fillOpts').hidden = !S.fill.on; 
+  $('artStyle').hidden = lidK === 'none'; for (const id of ['stackLip', 'gridfinity', 'gfMagnets']) $(id).closest('label').hidden = tr; $('gfMagnets').closest('label').hidden = tr || !S.gridfinity; $('fillPnl').hidden = tr; $('stackLip').closest('label').classList.toggle('dim', !['slide', 'none'].includes(S.lid)); $('frontTitle').closest('label').classList.toggle('dim', FRONT_CLOSURES.has(S.lid)); $('vGhost').setAttribute('aria-pressed', String(!!S.prev.ghosts));
   swatches('cBox', 'box'); swatches('cLid', 'lid'); swatches('cArt', 'art'); renderRows(); renderAdv(); packPanel();
 }
+/* trays are larger and heavier than a box: thicker walls and a deeper groove hold them */
+function traysOn() { if (S.wall < TRAY_SET.wall) S.wall = TRAY_SET.wall; if (S.grooveD < TRAY_SET.grooveD) S.grooveD = TRAY_SET.grooveD; }
 const num = (v, d) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : d; };
-function currentTitle() { const b = cur(); if (!b) return S.title; const t = S.boxTitles[state.cur]; return t !== undefined ? t : b.title; }
+function currentTitle() { if (S.grouping === 'trays') return S.title; const b = cur(); if (!b) return S.title; const t = S.boxTitles[state.cur]; return t !== undefined ? t : b.title; }
 document.addEventListener('input', e => {
   const t = e.target; if (t.closest('.veil')) return;
   if (t.dataset.i !== undefined) {
     const r = S.rows[+t.dataset.i], f = t.dataset.f; if (!r) return;
-    if (f === 'fill') { S.rows.forEach(x => delete x.fill); r.fill = true; }
-    else if (['count', 'perSlot', 'dividers', 'stack', 'perWell'].includes(f)) { if (t.value === '') delete r[f]; else r[f] = Math.max(0, Math.round(num(t.value, 0))); }
-    else if (['W', 'H', 'T', 'D'].includes(f)) { if (t.value === '') delete r[f]; else r[f] = num(t.value, undefined); }
-    else r[f] = t.value;
+    if (ANY.has(r.mode) && ['count', 'W', 'L', 'T'].includes(f)) for (const k of ['each', 'who', 'lay', 'tags', 'bits']) if (k !== 'who' || f === 'count') delete r[k];      // sizes typed by hand hold for all pieces
+    if (f === 'fill') { S.rows.forEach(x => delete x.fill); r.fill = true; } else if (f === 'rib') r.rib = t.checked ? 1 : 0;
+    else if (['count', 'perSlot', 'dividers', 'stack', 'perWell', 'per'].includes(f)) { if (t.value === '') delete r[f]; else r[f] = Math.max(0, Math.round(num(t.value, 0))); }
+    else if (['W', 'H', 'T', 'D', 'L'].includes(f)) { if (t.value === '') delete r[f]; else r[f] = num(t.value, undefined); }
+    else if (f === 'mode') modeSet(r, t.value); else r[f] = t.value;
     if (f === 'cls') { for (const k of ['W', 'H', 'T', 'D', 'who']) delete r[k]; }
     if (['mode', 'cls', 'store'].includes(f)) renderRows();
   }
   else if (t.dataset.adv) S[t.dataset.adv] = num(t.value, DEFAULTS[t.dataset.adv]); else if (t.dataset.plate) S.plate[t.dataset.plate] = num(t.value, 256);
   else if (CHECKS[t.id]) { setP(CHECKS[t.id], t.checked); if (t.id === 'fillOn' && t.checked && !S.rows.some(r => r.fill) && S.rows[0]) S.rows[0].fill = true; if (['fillOn', 'gridfinity'].includes(t.id)) renderAll(); }
   else if (NUMS[t.id]) setP(NUMS[t.id], num(t.value, getP(NUMS[t.id])));
-  else if (t.id === 'title') { S.boxTitles[state.cur] = t.value; if (state.cur === 0) S.title = t.value; } else return;
+  else if (t.id === 'title') { if (S.grouping === 'trays') S.title = t.value; else { S.boxTitles[state.cur] = t.value; if (state.cur === 0) S.title = t.value; } } else if (t.id === 'frontName') S.boxTitles['t' + trays()[state.tray].no] = t.value; else return;
   schedule();
 });
+/* another way to keep a row; what the sizes mean changes with it */
+const ANY_NEW = {pile: {W: 50, L: 50, T: 4, count: 10}, line: {W: 25, L: 18, H: 40, count: 6, rib: 1}, pocket: {W: 40, L: 40, H: 22, count: 1}};
+function modeSet(r, m) { const was = ANY.has(r.mode), now = ANY.has(m); if (was || now) for (const k of ['W', 'L', 'H', 'T', 'D', 'each', 'who', 'lay', 'tags', 'bits', 'rib', 'per']) delete r[k]; r.mode = m; if (now) Object.assign(r, ANY_NEW[m], was ? {count: r.count} : {}); else if (!SIZE_CLASSES[r.cls]) { r.cls = 'medium'; r.count = Math.max(1, +r.count || 4); } }
 document.addEventListener('change', e => { if (e.target.dataset.f === 'dividers' || e.target.dataset.f === 'count') renderRows(); if (e.target.dataset.adv) renderAdv(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, seg = b.closest('.seg');
-  if (seg && SEGS.includes(seg.id)) { if (seg.id === 'artStyle') S.art.style = d.v; else S[seg.id] = d.v; renderAll(); schedule(true); }
+  if (seg && SEGS.includes(seg.id)) { if (seg.id === 'artStyle') S.art.style = d.v; else S[seg.id] = d.v; if (seg.id === 'grouping') { state.tray = 0; if (d.v === 'trays') traysOn(); else if (S.wall === TRAY_SET.wall && S.grooveD === TRAY_SET.grooveD) { S.wall = DEFAULTS.wall; S.grooveD = DEFAULTS.grooveD; } } renderAll(); schedule(true); }
   else if (d.lid) { S.lid = d.lid; renderAll(); schedule(true); } else if (d.sw) { S.colours[d.sw] = d.v; renderAll(); vColour(); facts(); persist(); histMark(); }
   else if (d.del !== undefined) { S.rows.splice(+d.del, 1); renderRows(); schedule(true); toast(T('Row removed.'), {label: T('Undo'), action: undo, id: 'row'}); }
   else if (d.step) { const r = S.rows[+d.i]; r.count = Math.max(0, Math.min(999, (+r.count || 0) + +d.step)); b.parentElement.querySelector('input').value = r.count; schedule(); }
+  else if (d.tray !== undefined) { state.cur = +d.in; state.tray = +d.tray; if (V.mode !== 'plan' && V.mode !== 'open') vMode('open'); $('frontName').value = trays()[state.tray].title; showBox(); }
   else if (d.box !== undefined) { state.cur = +d.box; $('title').value = currentTitle(); showBox(); } else if (d.part !== undefined) partSave(+d.part);
   else if (d.apply) applyMeasured(d.apply); else if (d.pack) packRows(d.pack);
 });
@@ -223,20 +246,20 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('opener').hidden
   if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); keep(); return; } if (typing) return; if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); } else if (!e.ctrlKey && !e.metaKey && !e.altKey && '123'.includes(k)) vMode(['open', 'shut', 'plate'][+k - 1]); });
 
 /* ---- my boxes, ready-made ones, settings files, codes and links ---- */
-function use(o, msg) { S = normalize(o); state.cur = 0; renderAll(); schedule(true); $('opener').hidden = true; if (msg) toast(msg, {label: T('Undo'), action: undo, id: 'use'}); }
-async function keep() { const l = await kvGet('boxes', []), t = S.title || T('Box'), i = l.findIndex(b => b.id === S.kept); if (i < 0) S.kept = newId(); const o = {id: S.kept, n: t, s: {...clone(S), prev: undefined}, u: Date.now()}, ks = new Set(S.rows.flatMap(r => (r.who || []).map(w => w[0]))), pk = PACK.items.filter(i => ks.has(i.k)).map(({u8, ...i}) => i); if (pk.length) o.pack = pk; if (i < 0) l.push(o); else l[i] = o; await kvSet('boxes', l); persist(); HIST.now = JSON.stringify({...S, prev: 0}); toast(T(i < 0 ? '“{0}” is kept under Open.' : '“{0}” is updated.', t)); }
+function use(o, msg) { S = normalize(o); state.cur = state.tray = 0; if (S.grouping === 'trays') traysOn(); renderAll(); schedule(true); $('opener').hidden = true; if (msg) toast(msg, {label: T('Undo'), action: undo, id: 'use'}); }
+async function keep() { const l = await kvGet('boxes', []), t = S.title || T('Box'), i = l.findIndex(b => b.id === S.kept); if (i < 0) S.kept = newId(); const o = {id: S.kept, n: t, s: {...clone(S), prev: undefined}, u: Date.now()}, ks = new Set(S.rows.flatMap(r => [...(r.who || []).map(w => w[0]), ...(r.lay || []).flat().map(q => q[0])])), pk = PACK.items.filter(i => ks.has(i.k)).map(({u8, tex, ...i}) => i); if (pk.length) o.pack = pk; if (i < 0) l.push(o); else l[i] = o; await kvSet('boxes', l); persist(); HIST.now = JSON.stringify({...S, prev: 0}); toast(T(i < 0 ? '“{0}” is kept under Open.' : '“{0}” is updated.', t)); }
 $('keepBtn').onclick = keep;
 async function opener() {
   const box = $('openList'); box.innerHTML = ''; $('opener').hidden = false; const mine = (await kvGet('boxes', [])).slice().sort((a, b) => b.u - a.u), sec = (h, l) => { if (!l.length) return; const t = document.createElement('h3'); t.textContent = T(h); const g = document.createElement('div'); g.className = 'boxgrid'; for (const c of l) g.append(c); box.append(t, g); };
-  const card = (n, s, run, del) => { const c = document.createElement('div'); c.className = 'boxcard'; const b = document.createElement('button'); b.type = 'button'; let B = null, k = 0; try { const l = planBoxes({...normalize(s), locale: LANG}); B = l[0]; k = l.length; } catch (e) {} const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); planInto(v, B, true);
-    const i = document.createElement('span'); i.innerHTML = `<b>${esc(n)}</b><small>${B ? `${B.X.toFixed(0)} × ${B.Y.toFixed(0)} × ${B.Hbox.toFixed(0)} mm${k > 1 ? ' · ' + esc(T('{0} boxes', k)) : ''}` : ''}</small>`; b.append(v, i); b.onclick = run; c.append(b); if (del) { const x = document.createElement('button'); x.type = 'button'; x.className = 'ghost icon del'; x.innerHTML = ic('trash', 's'); x.setAttribute('aria-label', T('Delete')); x.onclick = del; c.append(x); } return c; };
+  const card = (n, s, run, del) => { const c = document.createElement('div'); c.className = 'boxcard'; const b = document.createElement('button'); b.type = 'button'; let B = null, k = 0; try { const l = planBoxes({...normalize(s), locale: LANG}); B = l[0]; k = l.length; } catch (e) {} const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); planInto(v, B && B.trays ? B.trays[0] : B, true);
+    const i = document.createElement('span'); i.innerHTML = `<b>${esc(n)}</b><small>${B ? `${B.X.toFixed(0)} × ${B.Y.toFixed(0)} × ${(B.high || B.Hbox).toFixed(0)} mm${B.trays && B.trays.length > 1 ? ' · ' + esc(T('{0} trays', B.trays.length)) : ''}${k > 1 ? ' · ' + esc(T('{0} boxes', k)) : ''}` : ''}</small>`; b.append(v, i); b.onclick = run; c.append(b); if (del) { const x = document.createElement('button'); x.type = 'button'; x.className = 'ghost icon del'; x.innerHTML = ic('trash', 's'); x.setAttribute('aria-label', T('Delete')); x.onclick = del; c.append(x); } return c; };
   sec('My boxes', mine.map(m => card(m.n, m.s, () => { if (m.pack) { packTake({items: m.pack}); kvSet('boxlist', {t: Date.now(), items: m.pack}); } use({...m.s, kept: m.id, prev: S.prev}, T('“{0}” is open.', m.n)); }, async () => { const l = await kvGet('boxes', []), i = l.findIndex(b => b.id === m.id), old = l.splice(i, 1)[0]; await kvSet('boxes', l); opener(); toast(T('“{0}” is deleted.', m.n), {label: T('Undo'), id: 'del', action: async () => { const q = await kvGet('boxes', []); q.push(old); await kvSet('boxes', q); if (!$('opener').hidden) opener(); }}); })));
-  sec('Ready-made', Object.entries(PRESETS).map(([n, p]) => card(T(n), {...DEFAULTS, ...clone(p)}, () => use({...S, ...clone(p), kept: undefined}, T('“{0}” is open.', T(n))))));
+  sec('Ready-made', Object.entries(PRESETS).map(([n, p]) => card(T(n), {...DEFAULTS, ...clone(p)}, () => use({...S, grouping: 'height', plan: undefined, leaf: undefined, ...(S.grouping === 'trays' && p.grouping !== 'trays' ? {wall: DEFAULTS.wall, grooveD: DEFAULTS.grooveD} : {}), ...clone(p), kept: undefined}, T('“{0}” is open.', T(n))))));
 }
 $('openBtn').onclick = opener; $('opener').addEventListener('click', e => { if (e.target === $('opener') || e.target.closest('[data-x]')) $('opener').hidden = true; });
 $('reset').onclick = () => use({prev: S.prev}, T('Everything is back to the start.'));
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
-function slim() { const f = normalize(fresh()), o = {v: S.v, tolV: S.tolV}; for (const k of Object.keys(S)) if (!['prev', 'kept'].includes(k) && JSON.stringify(S[k]) !== JSON.stringify(f[k])) o[k] = k === 'rows' ? S.rows.map(({who, ...r}) => r) : S[k]; return o; }
+function slim() { const f = normalize(fresh()), o = {v: S.v, tolV: S.tolV}; for (const k of Object.keys(S)) if (!['prev', 'kept'].includes(k) && JSON.stringify(S[k]) !== JSON.stringify(f[k])) o[k] = k === 'rows' ? S.rows.map(({who, lay, ...r}) => r) : S[k]; return o; }
 const HOME = location.protocol === 'file:' ? 'https://berkayra.github.io/berkaymakes-mini-maker/box/' : location.origin + location.pathname;
 $('copyLink').onclick = async () => { const url = HOME + '#s=' + b64u(JSON.stringify(slim())); if (navigator.share && !FINE) { try { await navigator.share({title: S.title || 'Box', url}); return; } catch (e) { if (e && e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); toast(T('Link copied. It opens this box on any device.')); } catch (e) { $('code').value = url; opener(); } };
 function readCode(t) { t = String(t || '').trim(); const m = /[#&]s=([\w-]+)/.exec(t); const o = JSON.parse(t[0] === '{' ? t : unb64u(m ? m[1] : t)); if (!o || typeof o !== 'object' || (o.rows && !Array.isArray(o.rows))) throw new Error('code'); return o; }
@@ -283,9 +306,13 @@ $('measFile').onchange = e => { measure([...e.target.files]); e.target.value = '
 /* ---- minis sent over from the Mini Maker, the Gallery or the Plate Planner: real sizes, real pictures ---- */
 const PACK = {items: [], by: new Map(), how: 'auto'};
 const unB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
-function packTake(v) { PACK.items = (v && Array.isArray(v.items) ? v.items : []).filter(i => i && i.W > 0 && i.H > 0 && i.w > 0 && i.h > 0 && SIZE_CLASSES[i.cls]); PACK.by = new Map(PACK.items.map(i => [i.k, i])); }
+function packTake(v) { PACK.items = (v && Array.isArray(v.items) ? v.items : []).filter(i => i && i.W > 0 && i.H > 0 && i.w > 0 && i.h > 0 && (SIZE_CLASSES[i.cls] || i.px || i.vx)); PACK.by = new Map(PACK.items.map(i => [i.k, i])); }
 function miniPic(c, it) { if (!it) return; c.width = it.W; c.height = it.H; const g = c.getContext('2d'), m = g.createImageData(it.W, it.H), px = it.u8 || (it.u8 = unB64(it.px)), pal = it.pal.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))); for (let i = 0; i < px.length; i++) if (px[i]) { const q = pal[px[i] - 1] || [0, 0, 0]; m.data.set([q[0], q[1], q[2], 255], i * 4); } g.putImageData(m, 0, 0); }
-const PACKS = [['auto', 'Best fit'], ['single', 'Slots'], ['ready', 'On bases'], ['flat', 'Flat']], packOn = () => PACK.items.length && S.rows.some(r => r.who && r.who.some(([k]) => PACK.by.has(k)));
+/* a set from the Terrain Maker: rows, name and plan of a dungeon, in trays */
+function setTake(o) {
+  const P = setParams(S, o); if (!P.rows.length) return false; S = normalize(P); if (!S.prev.ghosts) S.prev.ghosts = true; delete S.kept; state.cur = state.tray = 0; renderAll(); schedule(true); return true;
+}
+const PACKS = [['auto', 'Best fit'], ['single', 'Slots'], ['ready', 'On bases'], ['flat', 'Flat']], packOn = () => PACK.items.length && !S.plan && S.grouping !== 'trays' && S.rows.some(r => r.who && r.who.some(([k]) => PACK.by.has(k)));
 /* a short name for the lid: what comes before a comma or a bracket, cut between words */
 const brief = n => { let t = String(n).split(/[,(:]/)[0].trim() || String(n).trim(); if (t.length > 16) { const c = t.slice(0, 17), i = c.lastIndexOf(' '); t = i > 5 ? c.slice(0, i) : c.slice(0, 16); } return t.toLocaleUpperCase(LANG === 'tr' ? 'tr-TR' : 'en-US'); };
 function packPanel() { const h = $('handoff'), n = PACK.items.reduce((s, i) => s + i.q, 0); h.hidden = !packOn(); if (h.hidden) return; h.innerHTML = `<div class="row nowrap"><b class="grow">${esc(T('{0} minis from the Mini Maker', n))}</b><button type="button" class="ghost" id="packAgain">${esc(T('Change'))}</button></div><div class="seg wide">${PACKS.map(([k, t]) => `<button type="button" data-pack="${k}" aria-pressed="${PACK.how === k}">${esc(T(t))}</button>`).join('')}</div>`; $('packAgain').onclick = () => $('fromMinis').click(); }
@@ -300,7 +327,7 @@ function packRows(how, first) {
     l.sort((a, b) => b.w - a.w); const groups = [[]]; for (const i of l) { const g = groups[groups.length - 1]; if (g.length && i.w < 0.74 * g[0].w && g.reduce((s, x) => s + x.q, 0) >= 2) groups.push([i]); else g.push(i); }      // wide minis and slim ones get their own slots
     for (const g of groups) row(g, mode, mode === 'flat' ? {stack: g.reduce((s, i) => s + i.q, 0) > 1 ? 2 : 1} : {});
   }
-  const std = ['PARTY', 'HEROES', 'BASES', 'DRAGONS', 'MINIS', 'MİNİLER', '']; S.rows = rows; S.boxTitles = {}; if (std.includes(S.title)) S.title = LANG === 'tr' ? 'MİNİLER' : 'MINIS'; S.autoBases = how !== 'ready'; delete S.kept; state.cur = 0; if (!S.prev.ghosts) S.prev.ghosts = true;
+  if (S.grouping === 'trays') { S.grouping = 'height'; S.wall = DEFAULTS.wall; S.grooveD = DEFAULTS.grooveD; } delete S.plan; delete S.leaf; const std = ['PARTY', 'GAME NIGHT', 'HEROES', 'BASES', 'DRAGONS', 'MINIS', 'MİNİLER', '']; S.rows = rows; S.boxTitles = {}; if (std.includes(S.title)) S.title = LANG === 'tr' ? 'MİNİLER' : 'MINIS'; S.autoBases = how !== 'ready'; delete S.kept; state.cur = 0; if (!S.prev.ghosts) S.prev.ghosts = true;
   renderAll(); schedule(true); if (first) toast(T('{0} minis are in the box, at their real sizes.', PACK.items.reduce((s, i) => s + i.q, 0)), {label: T('Undo'), action: undo, id: 'use'});
 }
 const ALONE = !!window.BOX_ALONE, FOLDER = window.FORGE_FOLDER || null;      // an offline file, and the files beside it

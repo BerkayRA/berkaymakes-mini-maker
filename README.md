@@ -8,11 +8,11 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | --- | --- |
 | Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview; or put the head of one mini on the body of another |
 | Photo to mini | Turn a photo of a pet or a toy, or a child's drawing on paper, into pixel art with an outline: the figure is cut out on your device, and you choose the size and the colours |
-| Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, and a base with a plain or textured top (cobbles, planks, grass, lava, water and more), a name around it or a slim strip instead; or make it a keychain, a fridge magnet, a numbered token or a condition ring that slips over a base |
+| Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, and a base with a plain or textured top (cobbles, planks, grass, lava, water and more), a name around it or a slim strip instead; or make it a keychain, a fridge magnet, a numbered token or a condition ring that slips over a base; or print it in one colour, with its lines as grooves, to paint it yourself |
 | Plate Planner | Put many minis on one plate, grouped so the fewest spools are open; send a whole list as a link |
-| Terrain Maker | Paint floors, walls and doors on a 25.4 mm grid, or roll a random dungeon that is furnished with chests, tables, pillars, fires and trees; stand your minis on it and walk around it in 3D, by day or by torchlight; make a film in which the camera flies through the opening doors and past the minis, for a story or a post; print it as tiles on an exact 1 inch grid that hold together with clips, with locking edges or with magnets, and walls, low or 2 inches high, that click onto their edges; in several colours, or in one colour with the stone, wood and water carved in as real recesses; or make a set of loose tiles; save it with walls, doors and lights for an online table |
+| Terrain Maker | Paint floors, walls and doors on a 25.4 mm grid, or roll a random dungeon that is furnished with chests, tables, pillars, fires and trees; stand your minis on it and walk around it in 3D, by day or by torchlight; make a film in which the camera flies through the opening doors and past the minis, for a story or a post; print it as tiles on an exact 1 inch grid that hold together with clips, with locking edges or with magnets, and walls, low or 2 inches high, that click onto their edges; in several colours, or in one colour with the stone, wood and water carved in as real recesses and a painting guide that shows every step; or make a set of loose tiles; save it with walls, doors and lights for an online table |
 | Showcase | Pictures, turntable videos and making-of films for posts, stories and listings, and round tokens for online tables |
-| Cards and Labels | Mini cards, box labels, price tags, paper minis and a catalogue as PDF |
+| Cards and Labels | Mini cards, box labels, price tags, paper minis, a catalogue, and painting guides that show which paints a mini needs, in which order, and where; all as PDF |
 | Workshop | Filament spools, prices, orders, a stock that shows what is ready and what runs low, a till for market days that works without internet, a print log with notes on how each test came out, and sets for a capsule machine that are checked against the real inside of the capsule |
 | Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |
 
@@ -30,3 +30,5 @@ node tools/build.mjs
 ```
 
 [src/README.md](src/README.md) explains how the parts fit together.
+
+The names and colours of the paints come from [miniature-paints](https://github.com/Arcturus5404/miniature-paints) by Rick Fleuren (MIT licence, a copy is in `src/licences/`). The names belong to their makers; the Forge has no connection with them.

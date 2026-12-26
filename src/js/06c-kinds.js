@@ -1,7 +1,7 @@
 /* ================= what a drawing becomes: a mini on its base, a keychain, a fridge magnet or a flat token ================= */
 const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token', ring:'Ring'}, FLAT = {token:1, ring:1};      // FLAT: lies on the table
 /* these belong to one mini; a mini that was kept without them gets these */
-const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0, mono:0}; Object.assign(S, OWN0);
+const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0, mono:0, monoC:null}; Object.assign(S, OWN0);
 /* colours that are not in the drawing (for the base, the letters, a rim) stand behind the drawing's own in S.pal and S.colors */
 const xcList = () => (S.xc || '').split(',').filter(h => /^#[0-9a-f]{6}$/i.test(h));
 function xcSync(g, live) {
@@ -10,7 +10,7 @@ function xcSync(g, live) {
   if (live) { S.colors.length = n; S.colors.push(...ex); const at = h => S.colors.indexOf(h); S.baseC = at(b) >= 0 ? at(b) : S.slab; S.wmC = at(w) >= 0 ? at(w) : S.slab; }
 }
 function xcUse(hex) {                               // the number of this colour, added when it is new; colours nobody uses any more leave
-  const i = S.colors.findIndex(h => h.toLowerCase() === hex.toLowerCase()); if (i >= 0) return i; const used = [S.colors[S.baseC], S.colors[S.wmC], S.topA, S.topB, S.tokRim, S.bnC, S.rgC].filter(Boolean).map(h => h.toLowerCase());
+  const i = S.colors.findIndex(h => h.toLowerCase() === hex.toLowerCase()); if (i >= 0) return i; const used = [S.colors[S.baseC], S.colors[S.wmC], S.topA, S.topB, S.tokRim, S.bnC, S.rgC, S.monoC].filter(Boolean).map(h => h.toLowerCase());
   S.xc = xcList().filter(h => used.includes(h.toLowerCase())).concat(hex).join(','); xcSync(S.grid, true); return S.colors.findIndex(h => h.toLowerCase() === hex.toLowerCase());
 }
 const kindOf = () => KINDS[S.kind] ? S.kind : 'mini';

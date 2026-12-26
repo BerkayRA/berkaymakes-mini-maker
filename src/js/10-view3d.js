@@ -37,7 +37,7 @@ function draw3() {
   V.cam.position.set(c.x + R * Math.cos(V.phi) * Math.cos(V.theta), c.y + R * Math.cos(V.phi) * Math.sin(V.theta), c.z + R * Math.sin(V.phi));
   V.cam.lookAt(c); V.r.render(V.scene, V.cam);
 }
-function mat(ci) { let m = V.mats.get(ci); if (!m) { m = new THREE.MeshStandardMaterial({roughness:0.62, metalness:0.02, flatShading:true}); V.mats.set(ci, m); } m.color.set(S.colors[ci]); return m; }
+function mat(ci) { let m = V.mats.get(ci); if (!m) { m = new THREE.MeshStandardMaterial({roughness:0.62, metalness:0.02, flatShading:true}); V.mats.set(ci, m); } m.color.set(monoSeen(S.colors[ci])); return m; }
 function show3(M, keepView) {
   if (!V.ok) return;
   while (V.root.children.length) { const o = V.root.children.pop(); o.traverse(n => { if (n.geometry) n.geometry.dispose(); }); }

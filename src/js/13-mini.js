@@ -49,7 +49,7 @@ function renderUI() {
   $('backFile').hidden = S.backMode !== 'svg'; thumbDraw();
   drawFit();
   document.querySelectorAll('#backSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === S.backMode));
-  document.querySelectorAll('#reliefSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.relief));
+  document.querySelectorAll('#reliefSeg button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === (S.mono ? 'stepped' : S.relief)); b.disabled = !!S.mono; });
   document.querySelectorAll('#sinkSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === S.sink));
   if (document.activeElement !== $('sinkMax')) $('sinkMax').value = S.sinkMax;
   $('blackKeep').checked = !!S.blackKeep; $('x2dOn').checked = !!S.x2d; $('recessOn').checked = !!S.recess; $('edgeIn').disabled = $('sinkClear').disabled = !!S.blackKeep;
@@ -59,19 +59,19 @@ function renderUI() {
   $('hRange').value = S.hMed; $('hNum').value = S.hMed; $('baseD').value = S.baseD; $('factor').value = S.factor;
   $('aSlab').value = S.adv.slab; $('aFirst').value = S.adv.first; $('aNext').value = S.adv.next; $('aSingle').value = S.adv.single; $('aBack').value = S.adv.back;
   $('clear').value = S.clear; $('thickScale').checked = S.thickScale; $('wmOn').checked = S.wm; $('wmBox').style.display = S.wm ? '' : 'none'; $('wmSize').value = S.wmSize; $('wmSizeV').textContent = S.wmSize + '%';
-  swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); });
+  swatches($('slabSw'), S.slab, i => { S.slab = i; fixOrder(); rebuild(); }); $('monoOn').checked = !!S.mono; $('monoBox').hidden = !S.mono; if (S.mono) swatches($('monoSw'), monoIdx(), i => { S.monoC = i === S.slab ? null : S.colors[i]; rebuild(); }, true);
   swatches($('baseSw'), S.baseC, i => { S.baseC = i; if (S.wm && contrast(S.colors[S.wmC], S.colors[i]) < 1.6) S.wmC = bestInk(null); rebuild(); }, true);
   swatches($('wmSw'), S.wmC, i => { S.wmC = i; rebuild(); }); topUI(); nameUI(); { const P = MODEL ? MODEL.P : params(); kindUI(P); capUI(P); }
   const P = MODEL && MODEL.P, tot = G.frontCount.reduce((a, b) => a + b, 0) || 1;
   $('pal').innerHTML = S.pal.map((orig, i) => {
     const k = S.order.indexOf(i), rel = P && P.reliefIdx.includes(i);
-    const role = i === S.slab ? T('Base layer') + (P ? ` · ${loc(fx(P.backD))}–${loc(fx(P.T))} mm` : '') : rel ? (S.relief === 'stepped' ? T('Level {0}', P.levels.indexOf(i) + 1) + ' · ' : T('Relief') + ' · ') + T('top at {0} mm', fx(P.tops[i])) : G.backCount[i] ? T('Back only') : i >= (G.nArt || 99) ? T('Not in the drawing') : T('Unused');
-    const mv = S.relief === 'stepped' && rel ? `<div class="mv"><button type="button" data-up="${i}" aria-label="${T('Move {0} down a level', orig)}" title="${T('Lower')}">↓</button><button type="button" data-dn="${i}" aria-label="${T('Move {0} up a level', orig)}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
+    const role = i === S.slab ? T('Base layer') + (P ? ` · ${loc(fx(P.backD))}–${loc(fx(P.T))} mm` : '') : rel ? (isSteps() ? T('Level {0}', P.levels.indexOf(i) + 1) + ' · ' : T('Relief') + ' · ') + T('top at {0} mm', fx(P.tops[i])) : G.backCount[i] ? T('Back only') : i >= (G.nArt || 99) ? T('Not in the drawing') : T('Unused');
+    const mv = isSteps() && rel ? `<div class="mv"><button type="button" data-up="${i}" aria-label="${T('Move {0} down a level', orig)}" title="${T('Lower')}">↓</button><button type="button" data-dn="${i}" aria-label="${T('Move {0} up a level', orig)}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
     return `<div class="p"><input type="color" data-c="${i}" value="${S.colors[i]}" aria-label="${T('Recolour {0}', orig)}"><div class="nm">${S.colors[i] === orig ? orig : `${S.colors[i]} <small style="display:inline">(${T('was {0}', orig)})</small>`}<small>${role} · ${LANG === 'tr' ? '%' + loc(fx(100 * G.frontCount[i] / tot, 1)) : fx(100 * G.frontCount[i] / tot, 1) + '%'} ${T('of front')}</small></div>${mv}</div>`;
   }).join('') + (P && P.rN ? (() => {        // the raised outline: base-colour pixels marked in the pixel editor
-    const ownLvl = S.relief === 'stepped' && S.raiseLevel === 'own', k = P.levels.indexOf('R');
-    const role = (S.relief === 'single' ? T('Raised') : ownLvl ? T('Level {0}', k + 1) : T('With level {0}', 1)) + ' · ' + T('top at {0} mm', fx(P.raiseTop));
-    const opt = S.relief === 'stepped' ? `<label class="chk rlopt"><input type="checkbox" data-rl="1"${ownLvl ? '' : ' checked'}> ${T('Same step as the lowest colour')}</label>`
+    const ownLvl = isSteps() && S.raiseLevel === 'own', k = P.levels.indexOf('R');
+    const role = (!isSteps() ? T('Raised') : ownLvl ? T('Level {0}', k + 1) : T('With level {0}', 1)) + ' · ' + T('top at {0} mm', fx(P.raiseTop));
+    const opt = isSteps() ? `<label class="chk rlopt"><input type="checkbox" data-rl="1"${ownLvl ? '' : ' checked'}> ${T('Same step as the lowest colour')}</label>`
       : `<label class="chk rlopt"><input type="checkbox" data-rlow="1"${S.raiseLower ? ' checked' : ''}> ${T('0.4 mm lower than the colours')}</label>`;
     const mv = ownLvl ? `<div class="mv"><button type="button" data-up="R" aria-label="${T('Move the raised outline down a level')}" title="${T('Lower')}">↓</button><button type="button" data-dn="R" aria-label="${T('Move the raised outline up a level')}" title="${T('Higher')}">↑</button></div>` : '<div></div>';
     return `<div class="p praised"><span class="rsw" style="background:${S.colors[S.slab]}"><i></i></span><div class="nm">${T('Raised outline')}<small>${role} · ${T('{0} px', P.rN)}</small>${opt}</div>${mv}</div>`; })() : '');
@@ -146,7 +146,7 @@ $('factor').onchange = e => { S.factor = Math.max(0.2, Math.min(8, +e.target.val
 for (const [id, key] of [['aSlab', 'slab'], ['aFirst', 'first'], ['aNext', 'next'], ['aSingle', 'single'], ['aBack', 'back']])
   $(id).onchange = e => { const v = +e.target.value; if (v > 0) { S.adv[key] = v; rebuild(); } };
 $('clear').onchange = e => { S.clear = Math.max(0, Math.min(0.5, +e.target.value || 0)); rebuild(); };
-$('thickScale').onchange = e => { S.thickScale = e.target.checked; rebuild(); };
+$('monoOn').onchange = e => { S.mono = e.target.checked ? 1 : 0; rebuild(true); }; $('monoGuide').onclick = () => pgFor(docSnap()); $('thickScale').onchange = e => { S.thickScale = e.target.checked; rebuild(); };
 /* the ten tops, each drawn in this mini's colours */
 let topSig = '';
 function topUI() {
@@ -156,7 +156,7 @@ function topUI() {
 }
 $('topKinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.topK = b.dataset.k; S.topA = S.topB = null; rebuild(); }; $('topHSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.topH = +b.dataset.h; rebuild(); } };
 $('capSel').onchange = async e => { let v = e.target.value; if (v === 'own') { v = await ask({title:T('Room inside the capsule'), text:T('The diameter of the largest ball that fits inside, in millimetres. Keep about 1 mm free all round.'), field:T('Diameter (mm)'), value:String(S.capD || 40), ok:T('Use it')}); v = v === null || v === undefined || v === false ? S.capD : parseFloat(String(v).replace(',', '.')); } S.capD = Math.max(0, Math.min(300, +v || 0)); miniRemember(); renderUI(); }; $('capFit').onclick = capFit;
-$('bsSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.bsK = b.dataset.b; rebuild(true); } }; $('tlW').onchange = e => { S.tlW = Math.max(1, Math.min(9, Math.round(+e.target.value) || 1)); rebuild(true); }; $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.kind = b.dataset.k; rebuild(true); } }; $('keyD').onchange = e => { S.keyD = Math.max(2, Math.min(10, +e.target.value || 4)); rebuild(); }; $('keyX').oninput = e => { S.keyX = +e.target.value; $('keyXV').textContent = loc(fx(S.keyX)) + ' mm'; rebuild(); };
+$('bsSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.bsK = b.dataset.b; rebuild(true); } }; $('tlW').onchange = e => { S.tlW = Math.max(1, Math.min(9, Math.round(+e.target.value) || 1)); rebuild(true); }; $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.kind = b.dataset.k; monoFit(); rebuild(true); } }; $('keyD').onchange = e => { S.keyD = Math.max(2, Math.min(10, +e.target.value || 4)); rebuild(); }; $('keyX').oninput = e => { S.keyX = +e.target.value; $('keyXV').textContent = loc(fx(S.keyX)) + ' mm'; rebuild(); };
 $('magSel').onchange = e => { [S.magD, S.magH] = e.target.value.split('x').map(Number); rebuild(true); }; $('tokArt').onclick = e => { const b = e.target.closest('button'); if (b) { S.tokArt = b.dataset.a; rebuild(true); } }; $('tokNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); };
 $('rgK').onclick = e => { const b = e.target.closest('button'); if (b) { S.rgK = b.dataset.r; rebuild(true); } }; $('rgTxt').oninput = e => { S.rgTxt = e.target.value.slice(0, 40); rebuild(); }; $('rgNo').oninput = e => { S.tokNo = Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)); rebuild(); }; $('rgGap').onchange = e => { S.rgGap = Math.max(0, Math.min(2, parseFloat(String(e.target.value).replace(',', '.')) || 0)); rebuild(true); };
 /* the name around the base */
@@ -170,7 +170,7 @@ $('backSeg').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('viewBtns').onclick = e => { const b = e.target.closest('button'); if (!b || !MODEL) return; S.view = b.dataset.v; renderUI(); show3(MODEL, false); };
 $('pixelMode').onchange = e => { S.pixel = e.target.checked; reload(true); };
 let palWas = null;                                  // the colour before the picker opened
-$('pal').addEventListener('input', e => { const i = e.target.dataset.c; if (i === undefined) return; if (!palWas || palWas[0] !== +i) palWas = [+i, S.colors[+i]]; S.colors[+i] = e.target.value; for (const [ci, m] of V.mats || []) m.color.set(S.colors[ci]); draw3(); draw2(); thumbDraw(); });
+$('pal').addEventListener('input', e => { const i = e.target.dataset.c; if (i === undefined) return; if (!palWas || palWas[0] !== +i) palWas = [+i, S.colors[+i]]; S.colors[+i] = e.target.value; for (const [ci, m] of V.mats || []) m.color.set(monoSeen(S.colors[ci])); draw3(); draw2(); thumbDraw(); });
 $('pal').addEventListener('change', e => { if (e.target.dataset.c !== undefined) { miniColour(+e.target.dataset.c, e.target.value, palWas && palWas[0] === +e.target.dataset.c ? palWas[1] : undefined); palWas = null; rebuild(true); }
   if (e.target.dataset.rl) { S.raiseLevel = e.target.checked ? 'lowest' : 'own'; rebuild(true); }
   if (e.target.dataset.rlow) { S.raiseLower = e.target.checked; rebuild(true); } });
@@ -242,7 +242,7 @@ function estimate(M = MODEL) {
   for (const p of M.parts) { const g = partGrams(p, P); by.set(p.ci, (by.get(p.ci) || 0) + g); if (p.role === 'figure') fig += g; else base += g; }
   const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
   if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
-  if (S.relief === 'single') sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
+  if (!isSteps()) sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
   if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; if (S.mono) sw = 0; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
   return {by, fig, base, g:fig + base, swaps:sw, purge, min};
 }

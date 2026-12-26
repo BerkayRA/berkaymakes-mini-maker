@@ -1,12 +1,13 @@
 /* ---------- parameters + model ---------- */
 /* Room for the ground line: the chord of the base's top circle at the figure's back face (the figure's thickness is
    centred on the base), less 0.5 mm each side. The bottom row of the art sits on that face, centred on the tab. */
+const isSteps = () => S.relief === 'stepped' || !!S.mono;       // in one colour every colour needs a height of its own
 function baseHb(D) { return Math.max(3.2, r02(4 * Math.sqrt(D / 25))); }
 function groundRoom(D, ft) { const rt = D / 2 - 0.25 * baseHb(D); return 2 * Math.sqrt(Math.max(0, rt * rt - ft * ft / 4)) - 1; }
 function thicknessFor(f, nRelief, back = true) {      // same rules as params(), for the editor's estimate
   const tf = S.thickScale ? f : Math.min(f, 1), backD = back ? r02(S.adv.back) : 0, T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), 1.2);
   if (!nRelief) return T;
-  return S.relief === 'single' ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + (nRelief - 1) * r02(S.adv.next * tf);
+  return !isSteps() ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + (nRelief - 1) * r02(S.adv.next * tf);
 }
 function params() {
   const G = S.grid, f = S.factor, kind = kindOf(), back = S.backMode !== 'none' && kind !== 'magnet' && !FLAT[kind];
@@ -15,14 +16,14 @@ function params() {
   const backD = back ? r02(S.adv.back) : 0;
   const T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), kind === 'magnet' ? r02((S.magH || 2) + 0.8) : 1.2);
   let rN = 0; if (G.raise) for (let i = 0; i < G.W * G.H; i++) if (G.raise[i] && G.front[i] === S.slab) rN++;
-  const own = S.relief === 'stepped' && rN > 0 && S.raiseLevel === 'own';
+  const own = isSteps() && rN > 0 && S.raiseLevel === 'own';
   const levels = S.order.filter(i => i === 'R' ? own : i !== S.slab && G.frontCount[i] > 0);   // 'R' = the raised outline's own step
   const reliefIdx = levels.filter(i => i !== 'R');
-  const stepTop = k => S.relief === 'single' ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + k * r02(S.adv.next * tf);
+  const flat1 = !isSteps(), stepTop = k => flat1 ? T + r02(S.adv.single * tf) : T + r02(S.adv.first * tf) + k * r02(S.adv.next * tf);
   const tops = {};
-  levels.forEach((ci, k) => { if (ci !== 'R') tops[ci] = stepTop(S.relief === 'single' ? 0 : k); });
+  levels.forEach((ci, k) => { if (ci !== 'R') tops[ci] = stepTop(flat1 ? 0 : k); });
   let raiseTop = 0;
-  if (rN) raiseTop = S.relief === 'single' ? Math.max(T + 0.2, stepTop(0) - (S.raiseLower ? 0.4 : 0))
+  if (rN) raiseTop = flat1 ? Math.max(T + 0.2, stepTop(0) - (S.raiseLower ? 0.4 : 0))
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
   const sinkD = 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
@@ -113,8 +114,19 @@ function detailCheck(G, P) {
   scan(W, H, (y, x) => F[y * W + x]); scan(H, W, (x, y) => F[y * W + x]);
   return {thin: thinComp.size, gaps};
 }
-/* one colour (S.mono): every part in the colour of the slab; shapes are told apart by their height alone, and words underneath are cut in instead of filled */
-function oneColour(M) { const by = new Map(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci:S.slab, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
+/* one colour (S.mono): every part in the colour of the slab, or in S.monoC; shapes are told apart by their height alone, and words underneath are cut in instead of filled */
+const monoFit = () => { if (S.mono && (S.kind === 'token' || S.kind === 'ring')) S.mono = 0; };      // these two are flat inlays: in one colour nothing would be left of them
+const monoSeen = h => S.mono && lum(h) < 0.02 ? '#26262a' : h;                                         // on the screen only: a black print shows its shape
+function monoIdx() { const i = S.monoC ? S.colors.findIndex(h => h.toLowerCase() === S.monoC.toLowerCase()) : -1; return i < 0 ? S.slab : i; }
+/* the thin lines on the back of a print in one colour. They are cut in, so that the drawing can be seen and the paint finds its edges; the rim of the figure stays on the bed, and so does everything beside a spot of one to three pixels */
+function backLines(G, bl, not) {
+  const W = G.W, H = G.H, N = W * H, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && G.front[y * W + x] >= 0, l = new Uint8Array(N), thick = new Uint8Array(N); for (let i = 0; i < N; i++) if (G.front[i] >= 0 && !(not && not[i]) && bl(i) === S.slab) l[i] = 1;
+  for (let y = 0; y + 2 < H; y++) for (let x = 0; x + 2 < W; x++) { let all = true; for (let j = 0; all && j < 3; j++) for (let i = 0; i < 3; i++) if (!l[(y + j) * W + x + i]) { all = false; break; } if (all) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) thick[(y + j) * W + x + i] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!l[i]) continue; let rim = !!thick[i]; for (let b = -1; !rim && b <= 1; b++) for (let a = -1; a <= 1; a++) if (!on(x + a, y + b)) { rim = true; break; } if (rim) thick[i] = 1; } for (let i = 0; i < N; i++) if (thick[i]) l[i] = 0;
+  const seen = new Uint8Array(N); for (let s = 0; s < N; s++) { if (seen[s] || G.front[s] < 0 || l[s]) continue; const c = [s]; seen[s] = 1; for (let k = 0; k < c.length; k++) { const q = c[k], x = q % W; for (const r of [x ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (r >= 0 && r < N && !seen[r] && G.front[r] >= 0 && !l[r]) { seen[r] = 1; c.push(r); } } if (c.length < 4) for (const q of c) for (const r of [q - 1, q + 1, q - W, q + W]) if (r >= 0 && r < N) l[r] = 0; }
+  return l;
+}
+function oneColour(M) { const by = new Map(), ci = monoIdx(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
 const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
 function buildModelIn() {
   const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P);
@@ -148,8 +160,9 @@ function buildModelIn() {
   else add('figure', S.slab, body(mask(inS), P.backD, P.T));
   if (P.mag) P.backD = 0; else if (P.backD > 0) {
     const bl = i => ring && ring[i] ? S.slab : S.backMode === 'mirror' ? G.front[i] : (G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
-    const cols = new Set(); for (let i = 0; i < G.W * G.H; i++) if (inS(i)) cols.add(bl(i));
-    for (const ci of cols) add('figure', ci, body(mask(i => inS(i) && bl(i) === ci), 0, P.backD));
+    if (S.mono) { const L = backLines(G, bl, ring), z = Math.min(P.backD, 0.4); add('figure', S.slab, body(mask(i => inS(i) && !L[i]), 0, z)); if (P.backD > z) add('figure', S.slab, body(mask(inS), z, P.backD)); }
+    else { const cols = new Set(); for (let i = 0; i < G.W * G.H; i++) if (inS(i)) cols.add(bl(i));
+      for (const ci of cols) add('figure', ci, body(mask(i => inS(i) && bl(i) === ci), 0, P.backD)); }
   }
   // clean colour edges: a colour is pulled back where it touches another colour (a hairline black seam between them, never
   // thinner than one nozzle line); along black it keeps its full size unless "keep full size along black" is off, which

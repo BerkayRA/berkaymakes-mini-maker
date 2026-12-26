@@ -24,7 +24,7 @@ function tmSet(cells, l) {                          // changes some squares and 
   const m = TM.m, a = [...m.c], hit = new Set(); let n = 0; for (const [X, Y] of cells) { if (X < 0 || Y < 0 || X >= m.w || Y >= m.h || a[Y * m.w + X] === l) continue; a[Y * m.w + X] = l; n++; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) hit.add((Y + j) * 100 + X + i); } if (!n) return false; m.c = a.join('');
   const x = TM.px.getContext('2d'); for (const q of hit) { const X = q % 100, Y = Math.floor(q / 100); if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && X !== 99) tmSquare(m, x, X, Y); } TM.plan = null; tmDraw(); return true;
 }
-function tmFit() { const s = $('tmStage'), m = TM.m, w = s.clientWidth, h = s.clientHeight; if (!w || !h) return; const k = Math.min((w - 36) / (m.w * SQP), (h - 36) / (m.h * SQP)); TM.v = {k, x:(w - m.w * SQP * k) / 2, y:(h - m.h * SQP * k) / 2}; tmDraw(); }
+function tmFit() { const s = $('tmStage'), m = TM.m, w = s.clientWidth, h = s.clientHeight; if (w < 60 || h < 60) return; const k = Math.min((w - 36) / (m.w * SQP), (h - 36) / (m.h * SQP)); TM.v = {k, x:(w - m.w * SQP * k) / 2, y:(h - m.h * SQP * k) / 2}; tmDraw(); }
 /* walls and doors from above */
 const wCol = (m, v) => (m.wc || {})[v] || SCEN_C[v][1];
 function tmEdges(x, ox, oy, q, m) {

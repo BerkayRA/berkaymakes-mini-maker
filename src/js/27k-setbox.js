@@ -14,9 +14,10 @@ function sbLayers(m, own) {
 }
 /* a picture for the box's preview: what the Box Maker calls an item */
 const sbItem = (k, n, d, o) => { const g = gridOf(d), px = new Uint8Array(g.W * g.H); for (let i = 0; i < px.length; i++) px[i] = g.front[i] + 1; return Object.assign({k, n, W:g.W, H:g.H, pal:g.pal, px:galB64(px)}, o); };
-function sbVox(k, m) {                               // a 3D piece in cells of one pixel
-  const v = withMini(f3Doc(k, f3Of(m, k), {cols:tmCols(m), mono:m.mono || ''}), () => { const x = vxCodes(), code = {}, one = S.mono ? monoIdx() + 1 : 0; for (const l in x) code[l] = one || x[l] + 1; return {s:vxSolid(k, code), pal:S.colors.map(h => monoSeen(h))}; }), {W, D, H, L} = v.s, w = Math.ceil(W / 2), d = Math.ceil(D / 2), h = Math.ceil(H / 2), o = new Uint8Array(w * d * h), use = []; for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const c = L[(z * D + y) * W + x], i = ((z >> 1) * d + d - 1 - (y >> 1)) * w + (x >> 1); if (c && !o[i]) { let n = use.indexOf(c); if (n < 0) n = use.push(c) - 1; o[i] = n + 1; } }
-  return {k:'s' + k, n:T(FURN[k].n), W:w, D:d, H:h, pal:use.map(c => v.pal[c - 1]), vx:galB64(o), w:r2(W * VX / 2), d:r2(D * VX / 2), h:r2(vxMake(k).H)};
+const sbVox = (k, m) => voxItem(f3Doc(k, f3Of(m, k), {cols:tmCols(m), mono:m.mono || ''}), k, 's' + k);
+function voxItem(doc, k, key) {                      // a 3D piece in cells of one pixel
+  const v = withMini(doc, () => { const x = vxCodes(), code = {}, one = S.mono ? monoIdx() + 1 : 0; for (const l in x) code[l] = one || x[l] + 1; return {s:vxSolid(k, code), pal:S.colors.map(h => monoSeen(h))}; }), {W, D, H, L} = v.s, w = Math.ceil(W / 2), d = Math.ceil(D / 2), h = Math.ceil(H / 2), o = new Uint8Array(w * d * h), use = []; for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const c = L[(z * D + y) * W + x], i = ((z >> 1) * d + d - 1 - (y >> 1)) * w + (x >> 1); if (c && !o[i]) { let n = use.indexOf(c); if (n < 0) n = use.push(c) - 1; o[i] = n + 1; } }
+  return {k:key, n:T(FURN[k].n), W:w, D:d, H:h, pal:use.map(c => v.pal[c - 1]), vx:galB64(o), w:r2(W * VX / 2), d:r2(D * VX / 2), h:r2(vxMake(k).H)};
 }
 /* everything that belongs to a map: {rows, items, title, plan} for the Box Maker, and lists for the booklet */
 async function sbCollect(m, o, step = () => {}) {

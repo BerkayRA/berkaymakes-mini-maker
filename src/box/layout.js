@@ -7,8 +7,8 @@ const SIZE_CLASSES = {
   gargantuan: {key: 'G', f: 4,   D: 100, W: 170}};
 const CLASS_ORDER = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
 const HEIGHT_GROUP = {tiny: 'TSM', small: 'TSM', medium: 'TSM', large: 'L', huge: 'H', gargantuan: 'G'};
-const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases', 'pile', 'line', 'pocket'];
-const ANY = new Set(['pile', 'line', 'pocket']);   // rows for things that are no minis; their sizes are their own
+const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases', 'pile', 'line', 'rack', 'cells', 'pocket'];
+const ANY = new Set(['pile', 'line', 'rack', 'cells', 'pocket']);   // rows for things that are no minis; their sizes are their own
 const FIL = {black: '#1c1c1c', white: '#f2f2f2', silver: '#a7adb3', yellow: '#f4c430', green: '#3fa34d', 'dark green': '#1f5130',
   gold: '#c9a227', blue: '#2a5bd7', brown: '#7a4a2a', violet: '#7b4bb7', red: '#c8322b', skin: '#e8b48f'};
 
@@ -188,13 +188,13 @@ function packColumns(blocks, L, d) {
   return cols;
 }
 
-/* ---------- things that are no minis: flat in piles, standing in lines, or loose in a pocket ----------
-   pile: W x L, each T thick; line: W wide, L deep, H high; pocket: the room itself, W x L x H.
+/* ---------- things that are no minis: flat in piles, standing in lines, round ones on edge in a rack, each in a place of its own, or loose in a pocket ----------
+   pile: W x L, each T thick; line: W wide, L deep, H high; rack: D across, each T thick, hole: rings; cells: W x L x H each, row.per of them side by side, row.tags: names for their floors; pocket: the room itself, W x L x H.
    row.each gives every piece its own size: the thickness in a pile, [width, depth] in a line. row.rib: ribs between the lines */
 const PLAY = 0.5, LGAP = 0.6, sizeIn = (v, d, a = 4, b = 240) => +v > 0 ? clamp(+v, a, b) : d;
 function anySizes(row) {
   const n = Math.min(600, Math.max(0, Math.round(+row.count || 0))), W = sizeIn(row.W, 40), L = sizeIn(row.L, 40), H = sizeIn(row.H, 20, 1), T = sizeIn(row.T, 4, 0.2, 60), own = Array.isArray(row.each) && row.each.length === n ? row.each : null;
-  return {n, W, L, H, T, each: row.mode === 'pile' ? own || Array(n).fill(T) : row.mode === 'line' ? own || Array.from({length: n}, () => [W, L]) : null};
+  return {n, W, L, H, T, D: sizeIn(row.D, 25, 8, 130), hole: sizeIn(row.hole, 0, 1, 120), each: row.mode === 'pile' || row.mode === 'rack' ? own || Array(n).fill(T) : row.mode === 'line' ? own || Array.from({length: n}, () => [W, L]) : null};
 }
 const anyBase = (row, ri, P) => ({row: ri, cls: 'medium', m: miniDims('medium', P), d: P.divider, name: (row.name || '').trim(), any: true, turn: true});
 /* a list cut into at most n runs, one after the other, with the largest sum as small as possible: [[from, to], ...] */
@@ -216,10 +216,29 @@ function lineBlocks(row, ri, P, cap, n) {
 }
 /* the pieces of a line as they stand in the box: [number in the row, middle x, middle y, width, depth, 1 = turned] */
 const linePieces = b => b.lines.flatMap(l => l.l.map(([i, x, w, d]) => { const u = x + w / 2, v = l.y + l.d / 2; return b.rot ? [i, b.ox + v, b.oy + u, w, d, 1] : [i, b.ox + u, b.oy + v, w, d, 0]; }));
+/* round things on edge, like chips: room to leaf through them, and slopes on both sides so that they stand in the middle */
+const RACKC = 0.8, LEAF = 3.5;
+function rackBlocks(row, ri, P, n) {
+  const z = anySizes(row); return runs(z.each, n).map(([a, b], i, all) => ({...anyBase(row, ri, P), kind: 'rack', n: b - a, from: a, part: all.length > 1 ? i : -1, ts: z.each.slice(a, b), D: z.D, hole: z.hole, w: +(z.D + RACKC).toFixed(2), len: +(sumOf(z.each, a, b) * 1.03 + LEAF).toFixed(2), H: +(z.D + 0.3).toFixed(2)}));
+}
+/* how far the slopes of a rack reach, so that they just miss the round edge */
+const rackA = b => { const r = b.D / 2; return +(b.w / 2 + r - Math.SQRT2 * (r + 0.15)).toFixed(3); };
+/* the pieces of a rack: [number in the row, middle along the rack, thickness] */
+const rackPieces = b => { let y = 1; return b.ts.map((t, i) => { const o = [b.from + i, +(y + t / 2).toFixed(3), t]; y += t * 1.03; return o; }); };
+/* a place for every piece, nx side by side, the ribs between them low enough for fingers */
+function cellBlocks(row, ri, P, nx) {
+  const z = anySizes(row), per = clamp(Math.round(+row.per || z.n), 1, z.n), out = [], u = z.W + 2 * PLAY, v = z.L + 2 * PLAY, rib = P.divider;
+  for (let a = 0; a < z.n; a += per) { const n = Math.min(per, z.n - a), ny = Math.ceil(per / nx); out.push({...anyBase(row, ri, P), kind: 'cells', n, from: a, part: z.n > per ? out.length : -1, nx, ny, u, v, rib, tags: Array.isArray(row.tags) ? row.tags.slice(a, a + n) : undefined, w: +(nx * (u + rib) - rib).toFixed(2), len: +(ny * (v + rib) - rib).toFixed(2), H: z.H}); } return out;
+}
+const cellForms = row => { const z = anySizes(row), per = clamp(Math.round(+row.per || z.n), 1, Math.max(1, z.n)), l = []; for (let nx = 1; nx <= per; nx++) if (nx * Math.ceil(per / nx) - per <= Math.max(1, 0.2 * per)) l.push(nx); return l; };
+/* where they lie: [number in the row, middle x, middle y, 1 = turned]; the first one is at the back on the left */
+const cellPieces = b => Array.from({length: b.n}, (_, i) => { const c = i % b.nx, r = Math.floor(i / b.nx); return b.rot ? [b.from + i, b.ox + r * (b.v + b.rib) + b.v / 2, b.oy + (b.nx - 1 - c) * (b.u + b.rib) + b.u / 2, 1] : [b.from + i, b.ox + c * (b.u + b.rib) + b.u / 2, b.oy + (b.ny - 1 - r) * (b.v + b.rib) + b.v / 2, 0]; });
 function pocketBlocks(row, ri, P) { const z = anySizes(row), base = anyBase(row, ri, P); return Array.from({length: Math.min(40, z.n)}, (_, i) => ({...base, kind: 'pocket', n: 1, part: z.n > 1 ? i : -1, w: z.W, len: z.L, H: z.H})); }
 /* in a box of columns: piles up to 40 mm high, lines about as deep as they are wide */
 function anyBlocks(row, ri, P, maxLen) {
   const z = anySizes(row); if (!z.n) return []; if (row.mode === 'pocket') return pocketBlocks(row, ri, P);
+  if (row.mode === 'rack') { for (let n = 1; n <= z.n; n++) { const l = rackBlocks(row, ri, P, n); if (Math.max(...l.map(b => b.len)) <= Math.min(maxLen, 130) || n === z.n) return l; } }
+  if (row.mode === 'cells') { let best = null; for (const nx of cellForms(row)) { const l = cellBlocks(row, ri, P, nx), b = l[0]; if (b.len > maxLen || b.w > maxLen) continue; const s = b.w * b.len * (1 + 0.1 * Math.abs(Math.log(b.w / b.len))); if (!best || s < best[0]) best = [s, l]; } return best ? best[1] : []; }
   if (row.mode === 'pile') { const per = Math.round(+row.per || 0); if (per > 0) { const out = []; for (let a = 0; a < z.n; a += per) out.push(a); const b = pileBlocks(row, ri, P, 1)[0]; return out.map((a, i) => { const e = Math.min(z.n, a + per); return {...b, n: e - a, from: a, part: out.length > 1 ? i : -1, H: +(sumOf(z.each, a, e) + 0.4).toFixed(2)}; }); } return pileBlocks(row, ri, P, Math.max(1, Math.ceil(sumOf(z.each, 0, z.n) / 40))); }
   let best = null; const long = Math.max(...z.each.map(e => e[0])); for (let k = 1; k <= 8; k++) { const cap = k * (long + LGAP); if (k > 1 && cap > maxLen) break; for (const n of [1, 2, 3, 4]) { const l = lineBlocks(row, ri, P, cap, n); if (l.some(b => b.len > maxLen)) continue; const s = l.reduce((q, b) => q + b.w * b.len, 0) * (1 + 0.12 * Math.abs(Math.log(l[0].w / l[0].len))) * (1 + 0.1 * (l.length - 1)); if (!best || s < best[0]) best = [s, l]; break; } } return best ? best[1] : [];
 }
@@ -333,7 +352,7 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
   return B;
 }
 const fileTag = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
-const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, line: 3, pile: 3, pocket: 4, wells: 4, trough: 5}[b.kind] ?? 6);
+const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, line: 3, pile: 3, rack: 3, cells: 3, pocket: 4, wells: 4, trough: 5}[b.kind] ?? 6);
 
 /* ---------- trays: everything in trays of one size that slide onto each other, with one lid on top ----------
    Every compartment is a rectangle that may lie anywhere (and, when it holds no minis, turned). The upper trays have a slanted foot, so their floor is a little smaller */
@@ -348,13 +367,20 @@ function packField(W, H, items) {
 }
 const TRAYS = new Map();
 function planTrays(P) {
-  const key = JSON.stringify([P.rows, P.wall, P.divider, P.lidT, P.lidClear, P.grooveD, P.floor, P.topClear, P.plate, P.margin, P.autoBases, P.baseStore, P.follower, P.folV, P.clearW, P.clearT, P.bulkGap, P.bulkSlack, P.troughClear, P.wellClear, P.relief, P.reliefN, P.thickScale, P.leaf, P.title, P.boxTitles, P.stackLip]); let v = TRAYS.get(key); if (!v) { v = trayPlan(P); if (TRAYS.size > 12) TRAYS.clear(); TRAYS.set(key, v); } return v.map(b => ({...b}));
+  const key = JSON.stringify([P.rows, P.wall, P.divider, P.lidT, P.lidClear, P.grooveD, P.floor, P.topClear, P.plate, P.margin, P.autoBases, P.baseStore, P.follower, P.folV, P.clearW, P.clearT, P.bulkGap, P.bulkSlack, P.troughClear, P.wellClear, P.relief, P.reliefN, P.thickScale, P.leaf, P.title, P.boxTitles, P.stackLip, P.trayMax]); let v = TRAYS.get(key); if (!v) { v = trayPlanIn(P); if (TRAYS.size > 12) TRAYS.clear(); TRAYS.set(key, v); } return v.map(b => ({...b}));
 }
-function trayPlan(P) {
-  const w = P.wall, wF = LATCH.wF, d = P.divider, cf = trayCut(P), mx = /* two nozzles of an X2D reach 235.5 mm together */ Math.floor(Math.min(P.plate.x - 2 * P.margin, P.plate.x === 256 ? 235 : 999) - 2 * w), my = Math.floor(P.plate.y - 2 * P.margin - w - wF), most = Math.max(mx, my), fixed = [], flex = [], maxLen = Math.min(mx, my) - 2 * cf, byD = new Map();
+/* with a largest size for the trays: as asked for, or a little more until everything finds a place */
+function trayPlanIn(P) {
+  const m = P.trayMax, all = P.rows.map((r, i) => +r.count > 0 && (SIZE_CLASSES[r.cls] || ANY.has(r.mode)) ? i : -1).filter(i => i >= 0); if (!Array.isArray(m) || !(m[0] > 0 && m[1] > 0)) return trayPlan(P);
+  for (let k = 0; k < 9; k++) { const x = m[0] + 12 * k, y = m[1] + 12 * k; if (x >= P.plate.x - 2 * P.margin && y >= P.plate.y - 2 * P.margin) break; const v = trayPlan(P, [x, y]), have = new Set(v.flatMap(b => b.rows)); if (v.length && all.every(i => have.has(i))) return v; } return trayPlan(P);
+}
+function trayPlan(P, lim) {
+  const w = P.wall, wF = LATCH.wF, d = P.divider, cf = trayCut(P), mx = /* two nozzles of an X2D reach 235.5 mm together */ Math.floor(Math.min(P.plate.x - 2 * P.margin, P.plate.x === 256 ? 235 : 999, lim ? lim[0] : 999) - 2 * w), my = Math.floor(Math.min(P.plate.y - 2 * P.margin, lim ? lim[1] : 999) - w - wF), most = Math.max(mx, my), fixed = [], flex = [], maxLen = Math.min(mx, my) - 2 * cf, byD = new Map();
   P.rows.forEach((row, ri) => {
     if (!(+row.count > 0) || !SIZE_CLASSES[row.cls] && !ANY.has(row.mode)) return; const t = +row.box > 0 ? +row.box : 0, put = l => l.map(b => ({...b, tray: t})), fits = l => l.every(b => (b.turn || b.kind === 'wells' ? Math.min(b.w, b.len) <= Math.min(mx, my) - 2 * cf && Math.max(b.w, b.len) <= most - 2 * cf : b.w <= mx - 2 * cf && b.len <= my - cf));
     if (row.mode === 'pile') { const z = anySizes(row), l = []; let was = 0; for (let n = 1; n <= Math.min(14, z.n); n++) { const q = pileBlocks(row, ri, P, n); if (q.length !== was && Math.max(...q.map(b => b.H)) <= 110) l.push(put(q)); was = q.length; } if (l.length && fits(l[0])) flex.push(l); }
+    else if (row.mode === 'rack') { const z = anySizes(row), l = []; let was = 0; for (let n = 1; n <= Math.min(8, z.n); n++) { const q = rackBlocks(row, ri, P, n); if (q.length !== was && fits(q)) l.push(put(q)); was = q.length; } if (l.length) flex.push(l); }
+    else if (row.mode === 'cells') { const l = cellForms(row).map(nx => cellBlocks(row, ri, P, nx)).filter(fits).map(put); if (l.length > 1) flex.push(l); else if (l.length) fixed.push(...l[0]); }
     else if (row.mode === 'line') { const z = anySizes(row), long = Math.max(...z.each.map(e => e[0])), all = z.each.reduce((s, e) => s + e[0] + LGAP, 0), l = [], seen = new Set(); for (let c = long; ; c += Math.max(12, (most - long) / 9)) { for (let n = 1, good = 0; n <= Math.min(30, z.n) && good < 4; n++) { const q = lineBlocks(row, ri, P, Math.min(c, all), n), k = q.map(b => b.w + '|' + b.len).join(); if (!fits(q)) continue; good++; if (!seen.has(k)) { seen.add(k); l.push(put(q)); } } if (c >= Math.min(all, most)) break; } if (l.length) flex.push(l); }
     else { const l = rowBlocks(row.mode === 'tray' ? {...row, mode: 'flat', stack: 1} : row, ri, P, maxLen); if (!fits(l)) return; const v = []; for (const n of [1, 2, 3, 4]) { const q = l.flatMap(b => splitBlock(b, n)); if (!v.some(o => o.length === q.length)) v.push(put(q)); } if (v.length > 1) flex.push(v); else fixed.push(...put(l)); if (P.autoBases) for (const b of l) if (b.kind === 'single' || b.kind === 'bulk') { const e = byD.get(b.m.D) || {cls: b.cls, n: 0, top: 0}; e.n += b.n; e.top = Math.max(e.top, b.m.top || 0); byD.set(b.m.D, e); } }
   });
@@ -376,7 +402,7 @@ function trayPlan(P) {
   for (let k = 0; k < 420; k++) take(attempt({x: minX + rnd(mx - minX + 1), y: minY + rnd(my - minY + 1), o: rnd(3), v: flex.map(l => rnd(l.length))}));
   for (let k = 0; k < 900 && good.length; k++) { const g = good[rnd(good.length)].g, q = {x: g.x, y: g.y, o: g.o, v: g.v.slice()}, z = rnd(flex.length ? 10 : 6), st = [1, 2, 4, 8, 16, 30][rnd(6)]; if (!rnd(9)) { q.x = clamp(g.y, minX, mx); q.y = clamp(g.x, minY, my); } else if (z < 2) q.x = clamp(q.x - st, minX, mx); else if (z < 4) q.y = clamp(q.y - st, minY, my); else if (z < 5) { q.x = clamp(q.x + st, minX, mx); q.y = clamp(q.y - st, minY, my); } else if (z < 6) { q.x = clamp(q.x - st, minX, mx); q.y = clamp(q.y + st, minY, my); q.o = rnd(3); } else { const i = rnd(flex.length); q.v[i] = clamp(q.v[i] + (rnd(2) ? 1 : -1) * (1 + rnd(3)), 0, flex[i].length - 1); if (rnd(2)) q.x = clamp(q.x + st * (rnd(2) ? 1 : -1), minX, mx); } take(attempt(q)); }
   if (!good.length) return []; let win = attempt(good[0].g, true); for (let more = true; more;) { more = false; for (const [a, b] of [[1, 0], [0, 1]]) { const q = attempt({...win.g, x: win.g.x - a, y: win.g.y - b}, true); if (q && q.trays.length <= win.trays.length && q.s < win.s) { win = q; more = true; } } }
-  const {x: Xi, y: Yi} = win.g, heavy = t => t.l.reduce((s, [b]) => s + b.w * b.len * b.H * (b.kind === 'pile' ? 1 : 0.3), 0), list = win.trays.sort((a, b) => a.no && b.no ? a.no - b.no : a.no ? -1 : b.no ? 1 : heavy(b) - heavy(a)), one = list.length === 1, high = list.map(t => t.h + P.topClear + 2.4), piles = n => { const r = runs(high, n); return n >= list.length || r.every(([a, b]) => b - a < 2 || sumOf(high, a, b) <= 185) ? r : piles(n + 1); }, stacks = piles(Math.max(1, Math.ceil(sumOf(high, 0, high.length) / 178))).map(([a, b]) => list.slice(a, b)); let no = 0;      // more than 18 cm of trays make two boxes, each with its own lid
+  const {x: Xi, y: Yi} = win.g, heavy = t => t.l.reduce((s, [b]) => s + b.w * b.len * b.H * (b.kind === 'pile' ? 1 : 0.3), 0), upper_ = t => t.l.some(([b]) => (P.rows[b.row] || {}).up) ? 1 : 0, list = win.trays.sort((a, b) => a.no && b.no ? a.no - b.no : a.no ? -1 : b.no ? 1 : upper_(a) - upper_(b) || heavy(b) - heavy(a)), one = list.length === 1, high = list.map(t => t.h + P.topClear + 2.4), piles = n => { const r = runs(high, n); return n >= list.length || r.every(([a, b]) => b - a < 2 || sumOf(high, a, b) <= 185) ? r : piles(n + 1); }, stacks = piles(Math.max(1, Math.ceil(sumOf(high, 0, high.length) / 178))).map(([a, b]) => list.slice(a, b)); let no = 0;      // more than 18 cm of trays make two boxes, each with its own lid
   return stacks.map((l, k) => {
     let z = 0; const trays = l.map((t, i) => { const T = trayOf(t, Xi, Yi, P, i > 0, !one, i === l.length - 1 && leaf ? 1.6 : 0); T.z = +z.toFixed(3); z += T.Hbox - P.lidT; T.no = no++; T.title = trayTitle(T, T.no, P); return T; }), B = {...trays[0], trays, stackN: trays.length, index: k, title: (P.title || '') + (stacks.length > 1 && P.title ? ' ' + (k + 1) : ''), rows: [...new Set(l.flatMap(t => t.l.map(q => q[0].row)).filter(r => r !== undefined))], key: 'trays' + k, high: +(z + P.lidT).toFixed(2)};
     B.fitsPlate = trays.every(t => t.fitsPlate); B.summary = trays.flatMap(t => summarize(t)); return B; });

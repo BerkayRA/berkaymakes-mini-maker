@@ -17,6 +17,10 @@
     <section class="panel setcard"><h2>Passwords</h2>
       <div id="setLocks" class="stack tight"></div>
     </section>
+    <section class="panel setcard" id="setCust" hidden><h2>Customer passwords</h2>
+      <p class="note">Each customer gets a password of their own for the print files, and you can end one without changing the others. Names stay on this device and in your backup.</p>
+      <div id="custBox" class="stack tight"></div>
+    </section>
     <section class="panel setcard"><h2>Backup</h2>
       <p class="note">Your minis, palettes and settings live only on this device. A backup file moves them to another one.</p>
       <div class="row"><button type="button" id="bkSave">{{i:down}}<span>Save a backup</span></button><label class="btn">{{i:up}}<span>Restore a backup</span><input type="file" id="bkLoad" accept=".json,application/json"></label></div>

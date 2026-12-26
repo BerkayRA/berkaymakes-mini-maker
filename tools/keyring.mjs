@@ -16,8 +16,9 @@ export const open = async (key, box) => new Uint8Array(await wc.subtle.decrypt({
 export const raw = u => wc.subtle.importKey('raw', u, 'AES-GCM', true, ['encrypt', 'decrypt']);
 export async function keys() {
   const R = JSON.parse(fs.readFileSync(RING, 'utf8')), out = { R };
-  if (process.env.LMM_PW) { const g = await derive(process.env.LMM_PW, R.g.s, R.g.i); if (new TextDecoder().decode(await open(g, R.g)) !== 'berkaymakes-ok') throw new Error('wrong password'); out.g = g; if (R.gx) out.x = await raw(await open(g, R.gx)); }
-  if (!out.x && process.env.LMM_XPW && R.x) out.x = await raw(await open(await derive(process.env.LMM_XPW, R.x.s, R.x.i), R.x));
+  if (process.env.LMM_PW) { const g = await derive(process.env.LMM_PW, R.g.s, R.g.i); if (new TextDecoder().decode(await open(g, R.g)) !== 'berkaymakes-ok') throw new Error('wrong password'); out.g = g; if (R.gx) out.p = await raw(await open(g, R.gx)); }
+  if (!out.p && process.env.LMM_XPW && R.x) out.p = await raw(await open(await derive(process.env.LMM_XPW, R.x.s, R.x.i), R.x));
+  if (out.p) out.x = R.f ? await raw(await open(out.p, R.f)) : out.p;      // the key of the file itself: f holds it for the two passwords, c for each customer
   return out;
 }
 // file format: "LMM1", 12-byte iv, AES-GCM over gzip; "LMM2" is the same without the gzip, for data that is packed already

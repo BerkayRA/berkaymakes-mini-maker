@@ -9,7 +9,7 @@ function settingsDraw() {
   if (OPEN) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T('This is your own offline copy: nothing in it needs a password, so keep the file to yourself.'); box.append(p); }
   else { if (!window.FORGE_LEAN) line('Gallery', !!LOCK_KEY, 'gallery', 'The BerkayMakes collections, their earlier versions and the Archive'); line('Print files', !!XKEY, 'print', 'STL, 3MF and Bambu Studio projects');
     if (LOCK_KEY || XKEY) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic('lock') + `<span>${esc(T('Forget the passwords on this device'))}</span>`; b.onclick = () => { lockForget(); settingsDraw(); toast(T('Locked.')); }; box.append(b); } }
-  offDraw();
+  offDraw(); cuDraw();
 }
 onShow.settings = settingsDraw; document.addEventListener('forge-lock', () => { if (VIEW === 'settings') settingsDraw(); });
 $('bkSave').onclick = backupSave; $('bkLoad').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fileImport(f); };

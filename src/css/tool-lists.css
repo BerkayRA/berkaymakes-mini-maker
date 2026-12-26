@@ -1,0 +1,6 @@
+/* ---- lists of minis that arrive or leave as a link ---- */
+.dlg.lists{width:min(620px,100%)}
+.lpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.lpic{display:grid;gap:4px;justify-items:center;text-align:center;font-size:.86em;line-height:1.2;color:var(--mute)}.lpic .lp{display:grid;place-items:end center;width:100%;height:96px;padding:6px;border-radius:10px;background:var(--stage)}.lpic .lp img{max-width:100%;object-fit:contain}
+.lpic .ln{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lpic b{color:var(--ink)}.lpic.more{align-content:center;min-height:96px}
+.f-phone .dlg.full.lists{height:auto}

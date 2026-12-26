@@ -15,7 +15,7 @@ function toast(t, o = {}) {
   $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   if (!o.sticky) setTimeout(kill, o.action ? 6000 : 2200); return kill;
 }
-/* ask({title, text, ok, cancel, danger, field, value, body}) resolves to true/false, or the typed text when there is a field */
+/* ask({title, text, ok, cancel, danger, field, value, body, more}) resolves to true/false, to 'more' for the third button, or the typed text when there is a field */
 function ask(o) {
   return new Promise(res => { const box = $('askBox'); box.innerHTML = '';
     const h = document.createElement('h2'); h.textContent = o.title; box.append(h);
@@ -24,11 +24,20 @@ function ask(o) {
     if (o.body) box.append(o.body);
     const r = document.createElement('div'); r.className = 'row act';
     const no = document.createElement('button'); no.type = 'button'; no.textContent = o.cancel || T('Cancel'); const yes = document.createElement('button'); yes.type = 'button'; yes.className = o.danger ? 'primary danger-b' : 'primary'; yes.textContent = o.ok || T('OK');
-    if (!o.only) r.append(no); r.append(yes); box.append(r);
+    if (!o.only) r.append(no); if (o.more) { const m = document.createElement('button'); m.type = 'button'; m.textContent = o.more; m.onclick = () => done('more'); r.append(m); } r.append(yes); box.append(r);
     const done = v => { $('ask').hidden = true; removeEventListener('keydown', key, true); box.innerHTML = ''; res(v); };
     const key = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); done(inp ? null : false); } else if (e.key === 'Enter' && (inp ? document.activeElement === inp : e.target === yes)) { e.preventDefault(); e.stopImmediatePropagation(); done(inp ? inp.value.trim() : true); } };
     no.onclick = () => done(inp ? null : false); yes.onclick = () => done(inp ? inp.value.trim() : true); $('ask').onclick = e => { if (e.target === $('ask')) done(inp ? null : false); };
     addEventListener('keydown', key, true); $('ask').hidden = false; setTimeout(() => { (inp || yes).focus(); if (inp) inp.select(); }, 30); });
+}
+
+/* a larger dialog with a body that scrolls: {v, body, note, row, close}; Escape, the cross and a click outside close it */
+function dlg$(o) {
+  const v = document.createElement('div'); v.className = 'veil'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', o.title); const was = document.activeElement;
+  v.innerHTML = `<div class="dlg full ${o.cls || ''}"><div class="row nowrap"><h2 class="grow">${esc(o.title)}</h2><button type="button" class="ghost icon" data-x aria-label="${esc(T('Close'))}">${ic('x')}</button></div><div class="dbody scroll"></div><div class="row act"><span class="note grow" data-n></span></div></div>`;
+  const row = v.querySelector('.act'), close = () => { if (!v.isConnected) return; removeEventListener('keydown', key, true); v.remove(); if (o.onClose) o.onClose(); try { was.focus({preventScroll:true}); } catch (e) {} }, top = () => { const l = [...document.querySelectorAll('.veil:not([hidden])')]; return !['ask', 'lock', 'cmd'].some(id => !$(id).hidden) && l[l.length - 1] === v; }, key = e => { if (e.key === 'Escape' && top()) { e.stopImmediatePropagation(); close(); } };
+  v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-x]')) close(); }); addEventListener('keydown', key, true); document.body.append(v);
+  const d = {v, body:v.querySelector('.dbody'), note:v.querySelector('[data-n]'), row, close, btn(label, icon, run, cls = '') { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = (icon ? ic(icon) : '') + `<span>${esc(T(label))}</span>`; b.onclick = run; row.append(b); return b; }}; return d;
 }
 
 /* ---- moving a control to another place and back (one set of controls serves every layout) ---- */

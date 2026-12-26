@@ -138,6 +138,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             out = o;
         } };
         var bits = function (n) { while (bn < n) {
+            if (ip > src.length + 4)
+                throw new Error('bad data');
             bb |= src[ip++] << bn;
             bn += 8;
         } var v = bb & ((1 << n) - 1); bb >>>= n; bn -= n; return v; };
@@ -170,11 +172,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         while (!last) {
             last = bits(1);
             var t = bits(2);
+            if (t === 3)
+                throw new Error('bad data');
             if (t === 0) {
                 bb = 0;
                 bn = 0;
                 var n = src[ip] | src[ip + 1] << 8;
                 ip += 4;
+                if (ip + n > src.length)
+                    throw new Error('bad data');
                 need(n);
                 out.set(src.subarray(ip, ip + n), op);
                 op += n;

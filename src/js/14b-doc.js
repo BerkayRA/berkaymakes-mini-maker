@@ -84,10 +84,17 @@ function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIE
       const s = document.createElement('span'); s.textContent = T(n); b.append(c, s); b.onclick = () => setPage(k); box.append(b); } }, 180); }
 
 /* ---- files: a .forge project holds one mini with its print settings ---- */
+const hexOK = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+function setClean(s) {                              // settings that come from a file or a link: only known names, each with the kind of value it should have
+  if (!s || typeof s !== 'object') return null; const o = {};
+  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, 80) : v; }
+  if (s.adv && typeof s.adv === 'object') { o.adv = {}; for (const k of Object.keys(S.adv)) if (typeof s.adv[k] === 'number' && s.adv[k] > 0 && s.adv[k] < 50) o.adv[k] = s.adv[k]; }
+  if (s.col && typeof s.col === 'object') { const c = s.col; o.col = {slab:hexOK(c.slab) ? c.slab : undefined, base:hexOK(c.base) ? c.base : undefined, wm:hexOK(c.wm) ? c.wm : undefined}; if (Array.isArray(c.order)) o.col.order = c.order.filter(x => x === 'R' || hexOK(x)); } else o.col = null; if (o.hMed === undefined) o.hMed = REF_H; o.mirror = !!s.mirror; return o;
+}
 const b64in = v => typeof v === 'string' ? galUnB64(v) : v ? Uint8Array.from(v) : null;
 const docPack = d => ({name:d.name, W:d.W, H:d.H, cls:d.cls, pal:d.pal, f:galB64(d.f), b:d.b ? galB64(d.b) : null, s:d.s || null, star:d.star || undefined, t:d.t, u:d.u});
 const docUnpack = o => { if (!o || !(o.W > 0 && o.H > 0 && o.W <= 512 && o.H <= 512) || !Array.isArray(o.pal)) return null; const f = b64in(o.f); if (!f || f.length !== o.W * o.H) return null;
-  return {id:newId(), name:String(o.name || 'mini').slice(0, 60), W:o.W, H:o.H, cls:SIZES[o.cls] ? o.cls : 'medium', pal:o.pal.filter(c => /^#[0-9a-f]{6}$/i.test(c)), f, b:b64in(o.b), s:o.s || null, star:!!o.star, t:o.t || Date.now(), u:o.u || Date.now()}; };
+  return {id:newId(), name:String(o.name || 'mini').slice(0, 60), W:o.W, H:o.H, cls:SIZES[o.cls] ? o.cls : 'medium', pal:o.pal.filter(c => /^#[0-9a-f]{6}$/i.test(c)), f, b:(b => b && b.length === o.W * o.H ? b : null)(b64in(o.b)), s:setClean(o.s), star:!!o.star, t:o.t || Date.now(), u:o.u || Date.now()}; };
 async function fileImport(file) {
   let j; try { j = JSON.parse(await file.text()); } catch (e) { toast(T('That file could not be read.')); return; }
   if (j && j.kind === 'backup') return backupLoad(j);
@@ -119,7 +126,7 @@ function linkRead(u) {
   return {id:'link', name, W, H, cls, pal, f, b, s:null, t:Date.now(), u:Date.now()};
 }
 async function linkFor(d) { const raw = linkBytes(d); if (!raw) return null; const z = deflateSmall(raw), use = z.length < raw.length; return LINK_BASE + '#m=' + (use ? 'd' : 'r') + b64u(use ? z : raw); }
-function openHash(h) { if (h === 'files') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} archFiles(); return true; } if (h === 'pack') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} boxPack(); return true; } const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
+function openHash(h) { if (h === 'files') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} archFiles(); return true; } if (h === 'pack') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} boxPack(); return true; } if (listHash(h)) return true; const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
   try { const u = unb64u(m[2]), d = linkRead(m[1] === 'd' ? inflateRaw(u) : u); if (!d) throw 0; try { history.replaceState(null, '', '#mini'); } catch (e) {} docOpen(d, 'mini'); return true; } catch (e) { toast(T('That link does not hold a mini.')); return false; } }
 async function shareLink(d) {
   const url = await linkFor(d); if (!url) { toast(T('Draw something first.')); return; }

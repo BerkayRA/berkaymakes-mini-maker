@@ -10,7 +10,7 @@ async function deflateRaw(u) {
 function inflateRaw(src) {
   let out = new Uint8Array(Math.max(1 << 16, src.length * 4)), op = 0, ip = 0, bb = 0, bn = 0;
   const need = n => { if (op + n > out.length) { const o = new Uint8Array(Math.max(out.length * 2, op + n)); o.set(out); out = o; } };
-  const bits = n => { while (bn < n) { bb |= src[ip++] << bn; bn += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bn -= n; return v; };
+  const bits = n => { while (bn < n) { if (ip > src.length + 4) throw new Error('bad data'); bb |= src[ip++] << bn; bn += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bn -= n; return v; };
   const build = lens => { const cnt = new Uint16Array(16), off = new Uint16Array(16), sym = new Uint16Array(lens.length);
     for (const l of lens) cnt[l]++; cnt[0] = 0; for (let i = 1; i < 16; i++) off[i] = off[i - 1] + cnt[i - 1];
     for (let i = 0; i < lens.length; i++) if (lens[i]) sym[off[lens[i]]++] = i; return {cnt, sym}; };
@@ -19,7 +19,7 @@ function inflateRaw(src) {
   const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
   let last = 0, fixL = null, fixD = null;
   while (!last) { last = bits(1); const t = bits(2);
-    if (t === 0) { bb = 0; bn = 0; const n = src[ip] | src[ip + 1] << 8; ip += 4; need(n); out.set(src.subarray(ip, ip + n), op); op += n; ip += n; continue; }
+    if (t === 3) throw new Error('bad data'); if (t === 0) { bb = 0; bn = 0; const n = src[ip] | src[ip + 1] << 8; ip += 4; if (ip + n > src.length) throw new Error('bad data'); need(n); out.set(src.subarray(ip, ip + n), op); op += n; ip += n; continue; }
     let hl, hd;
     if (t === 1) { if (!fixL) { const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); fixL = build(l); fixD = build(new Uint8Array(30).fill(5)); } hl = fixL; hd = fixD; }
     else { const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, ord = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15], cl = new Uint8Array(19);

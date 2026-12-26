@@ -3,6 +3,7 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const TIPS = {
   plMax:['Colours per plate', [], 'Four spools in the AMS, or five with the external spool. Fewer colours mean fewer changes and less purging.'],
   plAdd:['Add minis', [], 'Choose from My minis and the Gallery, with the number of copies.'],
+  plLink:['Send this list', [], 'Puts the whole list into a link or a file, to open it on your phone or another computer.'],
   plSave:['Print files', [], 'One Bambu Studio project per plate for the X2D, with a loading list, in one zip.'],
   galPlate:['Add all to the plate planner', [], 'One copy of every mini shown here goes to the plate planner.'],
   themeAuto:['Auto', [], 'Follows the light or dark setting of your device.'],

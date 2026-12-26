@@ -54,7 +54,7 @@
 .f-pad .deskwide,.f-phone .deskwide{display:none!important}
 html:not(.touch) .touchonly{display:none!important}
 .vbar.tight .end>button:not(.primary):not(.icon)>span,.vbar.tight .end>.btn>span{display:none}.vbar.tight .end>button:not(.primary),.vbar.tight .end>.btn{width:var(--ctl);padding:0;flex:none}
-.vbar.tighter h1,.vbar.tighter .sep,.vbar.tighter [data-act=help]{display:none}.vbar.tiny .primary>span{display:none}.vbar.tiny .primary{width:var(--ctl);padding:0;flex:none}
+.vbar.tighter h1,.vbar.tighter .sep,.vbar.tighter [data-act=help]{display:none}.vbar.tiny .primary>span{display:none}.vbar.tiny .primary{width:var(--ctl);padding:0;flex:none}.vbar.slide>.seg{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.vbar.slide>.seg::-webkit-scrollbar{display:none}.vbar.slide>.end{flex:none}
 .f-phone .ws:not(.ws-draw):not(.ws-mini) .vbar .end{margin-left:auto}
 .f-pad .vbar{gap:6px;padding-left:12px;padding-right:12px}.f-pad .vbar .end>button:not(.primary)>span,.f-pad .vbar .end>.btn>span,.f-pad [data-act=help]{display:none}.f-pad .vbar .end>button:not(.primary),.f-pad .vbar .end>.btn{width:var(--ctl);padding:0}.f-pad .vbar .sep{display:none}.f-pad .docname{flex:1 1 60px;min-width:0}
 @media (max-width:899px){.f-pad .ws-draw .vbar h1{display:none}}

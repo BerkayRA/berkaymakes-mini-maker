@@ -51,12 +51,12 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);borde
 .seg.col{flex-direction:column;display:flex}.seg.col>button{justify-content:flex-start;text-align:left}
 
 /* fields */
-input[type=text],input[type=search],input[type=password],input[type=number],input[type=url],input[type=date],input[type=datetime-local],select,textarea{font:var(--fs)/1.3 var(--body);color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r2);min-height:var(--ctl);padding:4px 10px;width:100%;-webkit-appearance:none;appearance:none}
+input[type=text],input[type=search],input[type=password],input[type=number],input[type=url],input[type=date],input[type=time],input[type=datetime-local],select,textarea{font:var(--fs)/1.3 var(--body);color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r2);min-height:var(--ctl);padding:4px 10px;width:100%;-webkit-appearance:none;appearance:none}
 input[type=number]{font-family:var(--mono);font-weight:500;font-size:calc(var(--fs) - 2px)}
 input::placeholder,textarea::placeholder{color:var(--dim);opacity:1}
 input:disabled,select:disabled{opacity:.45}
 textarea{resize:vertical;min-height:76px;padding:8px 10px}
-@media (pointer:coarse){input[type=text],input[type=search],input[type=password],input[type=number],input[type=url],input[type=date],input[type=datetime-local],select,textarea{font-size:16px}}
+@media (pointer:coarse){input[type=text],input[type=search],input[type=password],input[type=number],input[type=url],input[type=date],input[type=time],input[type=datetime-local],select,textarea{font-size:16px}}
 select{padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23a09379' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:12px}
 select option{background:var(--panel);color:var(--ink)}
 input[type=color]{-webkit-appearance:none;appearance:none;width:calc(var(--ctl) + 4px);height:var(--ctl);padding:3px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--bg2);cursor:pointer;flex:none}

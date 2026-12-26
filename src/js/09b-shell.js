@@ -84,7 +84,7 @@ function applyForm(first) {
   document.dispatchEvent(new Event('forge-form')); fitBars(); requestAnimationFrame(() => { try { edFit(); edDraw(); draw2(); draw3(); } catch (e) {} });
 }
 /* a top bar that runs out of room drops the words of its side buttons and keeps the icons */
-function fitBars() { for (const b of document.querySelectorAll('.ws:not([hidden]) > .vbar')) { b.classList.remove('tight', 'tighter', 'tiny'); const over = () => b.scrollWidth > b.clientWidth + 1; if (over()) b.classList.add('tight'); if (over()) b.classList.add('tighter'); if (over()) b.classList.add('tiny'); } }
+function fitBars() { for (const b of document.querySelectorAll('.ws:not([hidden]) > .vbar')) { b.classList.remove('tight', 'tighter', 'tiny', 'slide'); const over = () => b.scrollWidth > b.clientWidth + 1; if (over()) b.classList.add('tight'); if (over()) b.classList.add('tighter'); if (over()) b.classList.add('tiny'); if (over()) b.classList.add('slide'); } }
 let mvh = +(lsGet('lmm-m-vh') || 0.42);
 function sizeStage() { root.style.setProperty('--mvh', Math.round(Math.max(0.24, Math.min(0.7, mvh)) * Math.max(innerHeight, 480)) + 'px'); }
 addEventListener('resize', () => applyForm());

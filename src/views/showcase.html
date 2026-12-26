@@ -5,6 +5,7 @@
     <div class="end">
       <button type="button" id="scAdd" data-tip="scAdd">{{i:plus}}<span>Add minis</span></button>
       <button type="button" id="scVideo" data-tip="scVideo">{{i:play}}<span>Turntable video</span></button>
+      <button type="button" id="scKit" data-tip="scKit">{{i:spark}}<span>Post kit</span></button>
       <button type="button" class="primary" id="scSave" data-tip="scSave">{{i:share}}<span>Picture</span></button>
     </div>
   </header>
@@ -21,7 +22,7 @@
         <label class="chk" id="scBackRow"><input type="checkbox" id="scBack"><span>Show the back as well</span></label>
         <label class="chk" id="scNameRow"><input type="checkbox" id="scNames"><span>Name under each mini</span></label>
         <button type="button" id="scMap" data-tip="scMap">{{i:terrain}}<span>Stand them in a dungeon</span></button></section>
-      <section class="panel setcard" id="scFilmCard" hidden><h2>Film</h2><div class="seg wide" id="scLen" role="group" aria-label="Length"><button type="button" data-l="short">Short</button><button type="button" data-l="normal">Normal</button><button type="button" data-l="long">Long</button></div><label class="chk" id="scRealRow"><input type="checkbox" id="scReal"><span>Use my real drawing steps</span></label><p class="note" id="scFilmNote"></p></section>
+      <section class="panel setcard" id="scFilmCard" hidden><h2>Film</h2><div class="seg wide" id="scTale" role="group" aria-label="What the film shows"><button type="button" data-t="draw">{{i:pencil}}<span>Drawing</span></button><button type="button" data-t="print">{{i:layers}}<span>Print</span></button><button type="button" data-t="both"><span>Both</span></button></div><div class="seg wide" id="scLen" role="group" aria-label="Length"><button type="button" data-l="short">Short</button><button type="button" data-l="normal">Normal</button><button type="button" data-l="long">Long</button></div><label class="chk" id="scRealRow"><input type="checkbox" id="scReal"><span>Use my real drawing steps</span></label><p class="note" id="scFilmNote"></p></section>
       <section class="panel setcard"><h2>Words</h2>
         <label class="fld"><span>Title</span><input type="text" id="scTitle" maxlength="60" placeholder="For example: Goblin Gang"></label>
         <label class="fld"><span>Line below</span><input type="text" id="scSub" maxlength="90" placeholder="For example: 28 mm minis, no paint needed"></label>

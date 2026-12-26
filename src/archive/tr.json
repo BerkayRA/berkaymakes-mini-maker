@@ -83,5 +83,19 @@
 "Show what changed": "Değişenleri göster",
 "The two sheets look the same, but {0} figures changed.": "İki tablo aynı görünüyor ama {0} figür değişmiş.",
 "The two sheets look the same.": "İki tablo aynı görünüyor.",
-"Back to the suite": "Diğer araçlara dön"
+"Back to the suite": "Diğer araçlara dön",
+"Story of this mini": "Bu minin hikâyesi",
+"Story of a mini": "Bir minin hikâyesi",
+"Choose a mini to see its story.": "Hikâyesini görmek için bir mini seç.",
+"1 look": "1 hâl",
+"{0} looks": "{0} hâl",
+"the first draft": "ilk taslak",
+"Versions in the story": "Hikâyedeki sürümler",
+"Look": "Görünüm",
+"Paper": "Kâğıt",
+"Side": "Yüz",
+"Both": "İkisi de",
+"Dark": "Koyu",
+"experimental": "deneysel",
+"Experimental": "Deneysel"
 }

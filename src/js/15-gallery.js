@@ -1,6 +1,6 @@
 /* ================= Gallery: your own minis (free) and the BerkayMakes collections (with the password) ================= */
 const GAL = {data:null, loading:null, set:'mine', q:'', size:'', star:false, cards:new Map(), chunks:new Map(), ver:{}, list:[], shown:0, io:null, sel:null, dest:null, cmp:null};
-const GAL_WORDS = {'default':'default varsayılan', 'default-wide':'default wide varsayılan geniş', bold:'bold kalın', mixed:'mixed karışık', prime:'prime', 'goblin-gang':'goblin gang çete', creatures:'creatures creature monsters yaratıklar yaratık canavar', dragons:'dragons dragon vintage v14 ejderha ejderhalar klasik serpent serpents yılan', 'dragons-v18':'dragons dragon vintage v18 ejderha ejderhalar klasik serpent serpents yılan', 'vintage-v21':'dragons dragon vintage v21 ejderha ejderhalar klasik serpent serpents yılan', 'vintage-old':'dragons dragon vintage earlier scrapped ejderha ejderhalar klasik eski iptal serpent serpents yılan', 'dragon-sheets':'dragons dragon sheets v46 ejderha ejderhalar sayfa', 'class-dragons':'class classes archetypes archetype dragons dragon v7 v6 v5 v4 v3 v2 v1 sınıf sınıflar ejderha ejderhalar', 'dragon-sheets-old':'dragons dragon sheets earlier scrapped v45 v44 v43 v42 v41 v40 v39 v38 v37 v36 v35 v34 v33 v32 v31 v30 v29 v28 v27 v26 v25 v24 v23 ejderha ejderhalar eski iptal', 'creatures-hl':'creatures creature monsters yaratıklar yaratık canavar huge large devasa büyük', 'creatures-med':'creatures creature monsters yaratıklar yaratık canavar medium orta', phoenix:'phoenix bird anka kuş', 'class-sheets':'class sheets sınıf sayfa human dwarf insan cüce', 'human-heroes':'heroes hero kahraman kahramanlar human insan', 'dec-earlier':'earlier scrapped eski iptal', 'race-heroes':'race races heroes hero class classes commoner commoners dwarf tiefling elf dragonborn orc human ırk kahraman kahramanlar sınıf cüce ejderdoğan ork insan', 'race-heroes-old':'race races heroes hero class classes commoner commoners dwarf tiefling elf dragonborn orc human earlier scrapped ırk kahraman eski iptal', 'nov-minis':'single singles filament recolour recolor dwarf mountaineer rifleman murkfang panther class heroes tekil filament renk', 'nov-earlier':'earlier scrapped creatures copper green yellow chimera lizardfolk class heroes first eski iptal yaratık kahraman', sea:'sea minis deniz kuo-toa kuotoa kuo toa fish balık axolotl aksolotl hermit crab yengeç bean fasulye creature yaratık', 'sea-earlier':'sea minis deniz kuo-toa kuotoa kuo toa fish balık bean fasulye earlier scrapped eski iptal', sculpts:'3d 3b sculpt sculpts model models stl full heykel üç boyutlu kuo-toa kuotoa berserker', custom:'custom özel mine my'};
+const GAL_WORDS = {'default':'default varsayılan', 'default-wide':'default wide varsayılan geniş', bold:'bold kalın', mixed:'mixed karışık', prime:'prime', 'goblin-gang':'goblin gang çete', creatures:'creatures creature monsters yaratıklar yaratık canavar', dragons:'dragons dragon vintage v14 ejderha ejderhalar klasik serpent serpents yılan', 'dragons-v18':'dragons dragon vintage v18 ejderha ejderhalar klasik serpent serpents yılan', vintage:'dragons dragon vintage v19 revised reference ejderha ejderhalar klasik serpent serpents yılan', 'vintage-v20':'dragons dragon vintage v20 experimental deneysel ejderha ejderhalar klasik serpent serpents yılan', 'vintage-v21':'dragons dragon vintage v21 experimental deneysel ejderha ejderhalar klasik serpent serpents yılan', 'vintage-old':'dragons dragon vintage earlier scrapped ejderha ejderhalar klasik eski iptal serpent serpents yılan', 'dragon-sheets':'dragons dragon sheets v46 ejderha ejderhalar sayfa', 'class-dragons':'class classes archetypes archetype dragons dragon v7 v6 v5 v4 v3 v2 v1 sınıf sınıflar ejderha ejderhalar', 'dragon-sheets-old':'dragons dragon sheets earlier scrapped v45 v44 v43 v42 v41 v40 v39 v38 v37 v36 v35 v34 v33 v32 v31 v30 v29 v28 v27 v26 v25 v24 v23 ejderha ejderhalar eski iptal', 'creatures-hl':'creatures creature monsters yaratıklar yaratık canavar huge large devasa büyük', 'creatures-med':'creatures creature monsters yaratıklar yaratık canavar medium orta', phoenix:'phoenix bird anka kuş', 'class-sheets':'class sheets sınıf sayfa human dwarf insan cüce', 'human-heroes':'heroes hero kahraman kahramanlar human insan', 'dec-earlier':'earlier scrapped eski iptal', 'race-heroes':'race races heroes hero class classes commoner commoners dwarf tiefling elf dragonborn orc human ırk kahraman kahramanlar sınıf cüce ejderdoğan ork insan', 'race-heroes-old':'race races heroes hero class classes commoner commoners dwarf tiefling elf dragonborn orc human earlier scrapped ırk kahraman eski iptal', 'nov-minis':'single singles filament recolour recolor dwarf mountaineer rifleman murkfang panther class heroes tekil filament renk', 'nov-earlier':'earlier scrapped creatures copper green yellow chimera lizardfolk class heroes first eski iptal yaratık kahraman', sea:'sea minis deniz kuo-toa kuotoa kuo toa fish balık axolotl aksolotl hermit crab yengeç bean fasulye creature yaratık', 'sea-earlier':'sea minis deniz kuo-toa kuotoa kuo toa fish balık bean fasulye earlier scrapped eski iptal', sculpts:'3d 3b sculpt sculpts model models stl full heykel üç boyutlu kuo-toa kuotoa berserker', custom:'custom özel mine my'};
 const galB64 = u => { let r = ''; for (let i = 0; i < u.length; i += 0x8000) r += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(r); };
 const galUnB64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const galDigit = (str, i) => { const ch = str.charCodeAt(i); return ch === 46 ? 0 : ch - 47; };   // '.' = empty, '0' = colour 1 …
@@ -12,6 +12,7 @@ function galLoad() {
 }
 /* big collections come in parts ("chunks"), loaded only when needed; several parts of one set show a version picker */
 const galChunksOf = set => (GAL.data && GAL.data.chunks || []).filter(c => set === 'all' ? c.a : c.s === set);
+const galWithFavs = () => (GAL.data && GAL.data.chunks || []).filter(c => c.a || [...FAV].some(k => k.startsWith(`s:vintage/${c.l}/`)));      // starred minis of the experimental sets count too
 const galCurChunk = set => { const cs = galChunksOf(set); return cs.find(c => c.id === GAL.ver[set]) || cs[0]; };
 const galChunkNow = id => { const c = GAL.chunks.get(id); return c && c.models || null; };
 function galChunk(id) {
@@ -38,8 +39,8 @@ function galPic(W, H, cell, pal) {
 }
 
 /* ---- collections, grouped ---- */
-const GAL_GROUPS = [['Dragons', ['dragon-sheets', 'class-dragons', 'vintage-v21', 'dragons-v18', 'dragons']], ['Heroes and races', ['characters', 'human-heroes', 'race-heroes', 'class-sheets', 'default', 'default-wide', 'bold', 'mixed', 'new-races', 'race-variants']],
-  ['Creatures', ['creatures', 'creatures-hl', 'creatures-med', 'phoenix', 'sea', 'goblin-gang', 'sheets']], ['Specials', ['prime', 'nov-minis', 'sculpts']]];
+const GAL_GROUPS = [['Dragons', ['vintage', 'dragons-v18', 'dragons', 'dragon-sheets', 'class-dragons']], ['Heroes and races', ['characters', 'human-heroes', 'race-heroes', 'class-sheets', 'default', 'default-wide', 'bold', 'mixed', 'new-races', 'race-variants']],
+  ['Creatures', ['creatures', 'creatures-hl', 'creatures-med', 'phoenix', 'sea', 'goblin-gang', 'sheets']], ['Specials', ['prime', 'nov-minis', 'sculpts']], ['Experimental', ['vintage-v21', 'vintage-v20']]];
 const MINE = {mine:['My minis', 'heart'], drafts:['Put away by itself', 'clock'], favs:['Favourites', 'star']};
 const isMine = k => k in MINE;
 function galSetLabel(k) { if (MINE[k]) return T(MINE[k][0]); const st = GAL.data && GAL.data.sets.find(x => x.k === k); return T(st ? st.l : k === 'all' ? 'Everything' : k); }
@@ -75,7 +76,7 @@ const itMine = d => ({key:'d:' + d.id, kind:'mine', d, set:d.auto ? 'drafts' : '
 function galItems(k = GAL.set) {
   if (k === 'mine' || k === 'drafts') return docsSorted().filter(d => !!d.auto === (k === 'drafts')).map(itMine); if (!GAL.data) return [];
   const out = [], push = m => out.push(itSet(m));
-  if (k === 'all' || k === 'favs') { GAL.data.models.forEach(push); for (const c of galChunksOf('all')) (galChunkNow(c.id) || []).forEach(push); }
+  if (k === 'all' || k === 'favs') { GAL.data.models.forEach(push); for (const c of k === 'favs' ? galWithFavs() : galChunksOf('all')) (galChunkNow(c.id) || []).forEach(push); }
   else if (galChunksOf(k).length) { const c = galCurChunk(k); (galChunkNow(c.id) || []).forEach(push); }
   else for (const m of GAL.data.models) if (m.s === k) push(m);
   if (['all', 'favs', 'sculpts'].includes(k)) for (const s of GAL.data.sculpts || []) out.push({key:'3d:' + s.id, kind:'sculpt', m:s, set:'sculpts', name:s.n});
@@ -89,7 +90,7 @@ function galSearch(q) { const out = []; if (!GAL.data) return out; const see = m
 /* the parts this view needs: start loading the missing ones; true while any is still on its way */
 function galNeed() {
   if (!GAL.data || isMine(GAL.set) && GAL.set !== 'favs') return false;
-  const ids = GAL.set === 'all' || GAL.set === 'favs' ? galChunksOf('all').map(c => c.id) : galChunksOf(GAL.set).length ? [galCurChunk(GAL.set).id] : []; let wait = false;
+  const ids = GAL.set === 'favs' ? galWithFavs().map(c => c.id) : GAL.set === 'all' ? galChunksOf('all').map(c => c.id) : galChunksOf(GAL.set).length ? [galCurChunk(GAL.set).id] : []; let wait = false;
   for (const id of ids) { const c = GAL.chunks.get(id); if (c && (c.models || c.err)) continue; wait = true; if (!c) galChunk(id).then(() => galRender(true), () => galRender(true)); }
   return wait;
 }
@@ -140,13 +141,14 @@ function galDoc(it) {
   const o = orderPalette(L, m.p.slice(), w, h), pal = o.pal.slice(); for (const c of m.p) if (!pal.includes(c)) pal.push(c);           // colours used only on the back
   const W = w + 4, H = h + 2, f = new Uint8Array(W * H), b = new Uint8Array(W * H);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { f[(y + 2) * W + x + 2] = o.labels[y * w + x] + 1; const q = galDigit(MB, y * w + x) - 1; b[(y + 2) * W + x + 2] = o.labels[y * w + (w - 1 - x)] < 0 ? 0 : q < 0 ? 1 : pal.indexOf(m.p[q]) + 1; }
+  for (const i of m.u || []) f[(Math.floor(i / w) + 2) * W + i % w + 2] = RAISED;      // outline details that stand up, as in the file they came from
   return {id:null, name:m.n, W, H, pal, cls:SIZES[m.z] ? m.z : 'medium', f, b, s:null, t:Date.now(), u:Date.now()};
 }
 function galOpen(it, where) { if (it.kind === 'sculpt') { scOpen(it.m); return; } const to = where || GAL.dest || 'draw'; GAL.dest = null; closeSheet(true); docOpen(galDoc(it), to); }
 function galPick(it) { GAL.sel = it; document.querySelectorAll('#galGrid .galcard.sel').forEach(c => c.classList.remove('sel')); const c = GAL.cards.get(it.key + '|' + (it.d ? it.d.u : '')); if (c) c.classList.add('sel'); galInfo(it); }
 
 /* ---- details: big pictures, colours, every action, and a comparison with earlier versions ---- */
-const GAL_FAMILY = [['dragon-sheets', 'dragon-sheets-old'], ['class-dragons'], ['vintage-v21', 'dragons-v18', 'dragons', 'vintage-old'], ['race-heroes', 'race-heroes-old'], ['sea', 'sea-earlier'], ['new-races', 'races-earlier'], ['nov-minis', 'nov-earlier']];
+const GAL_FAMILY = [['dragon-sheets', 'dragon-sheets-old'], ['class-dragons'], ['vintage', 'vintage-v21', 'vintage-v20', 'dragons-v18', 'dragons', 'vintage-old'], ['race-heroes', 'race-heroes-old'], ['sea', 'sea-earlier'], ['new-races', 'races-earlier'], ['nov-minis', 'nov-earlier']];
 const GAL_DO = [];                                    // extra actions added by the other tools: {n, icon, run(doc, item)}
 function galInfo(it) {
   const old = $('galInfo'); if (!it) { if (old) old.hidden = true; return; }

@@ -185,6 +185,7 @@ const isPic = f => isSVG(f) || /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif
 async function openFiles(list) {
   const proj = list.find(f => /\.(forge|json)$/i.test(f.name)); if (proj) return fileImport(proj);
   const pics = list.filter(isPic); if (!pics.length) { toast(T('Drop an SVG or PNG file.')); return; }
+  if (PH.D) return void phTake(pics[0]); if (pics.length === 1 && !(VIEW === 'draw' && E.page === 'back') && await phWants(pics[0])) return void phOpen(pics[0], true);
   if (VIEW === 'draw') { docStash(); if (pics.length > 1) await openPairInEditor(pics); else await openInEditor(pics[0]); E.docId = null; docState(); }
   else { docStash(); await loadPair(pics); go('mini'); }
 }

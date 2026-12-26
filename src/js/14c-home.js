@@ -7,7 +7,7 @@ function homeDraw() {
   $('offBadge').textContent = OFF.ready ? T('Works offline') : T('Version {0}', APP_VERSION); $('offBadge').classList.toggle('ok', !!OFF.ready); heroDraw();
 }
 $('hNew').onclick = () => { drawNew(); go('draw'); }; $('hCont').onclick = () => go('draw'); $('hAllMine').onclick = () => { GAL.set = 'mine'; go('gallery'); };
-$('hOpen').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) { await openFiles(fs); if (VIEW === 'home') go('mini'); } };
+$('hOpen').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) { await openFiles(fs); if (VIEW === 'home' && !PH.D) go('mini'); } };
 /* the picture beside the title: the current mini on its base, with sparks off the forge */
 let heroRaf = 0;
 function heroDraw() {

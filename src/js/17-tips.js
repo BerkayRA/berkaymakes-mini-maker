@@ -38,6 +38,7 @@ const TIPS = {
   front:['Front', [['P']], 'Paint the front of the mini.'],
   back:['Back', [['P']], 'Paint the back, seen from behind. Its outline follows the front.'],
   edAddCol:['Add colour', [], 'Adds a colour slot, up to 8. The mini style uses at most 4, or 5 with Fifth colour on.'],
+  edPhoto:['Photo to mini', [], 'Turns a photo of a pet or a toy, or a child\'s drawing on paper, into pixel art with an outline: the background goes, and you choose the size and the colours.'],
   edOpen:['Open a file', [], 'Opens an SVG or picture into the side that is showing. Pick two files to open the front and back together: the one with "back" in its name becomes the back, or else the second one. A back is lined up with the front\'s outline, and any cells it does not cover are marked to paint.'],
   edName:['Name', [], 'Names this drawing. Saved SVG and PNG files use it, and it carries over to the Mini Maker.'],
   edShare:['Share', [], 'Shares a picture of the drawing (front and back side by side, if the back has colour) to WhatsApp, Messages and other apps. Where sharing is not available it saves the picture instead.'],

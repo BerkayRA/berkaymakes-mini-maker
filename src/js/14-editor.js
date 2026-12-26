@@ -191,9 +191,9 @@ function smallHoles(max = 8, P = E.pages.front) { // transparent pockets not tou
     if (!edge && comp.length <= max) out.push(comp); }
   return out;
 }
-function groundMax(rows) {   // widest ground line (px) the chosen size's base can carry, for a drawing this many rows tall
-  const f = SIZES[E.cls].f, n = Math.max(1, E.pal.length - 1), cell = REF_H * f / rows;
-  return Math.max(8, Math.floor(groundRoom(SIZES[E.cls].base, thicknessFor(f, n)) / cell));
+function groundMax(rows, cls = E.cls, cols = E.pal.length) {   // widest ground line (px) the chosen size's base can carry, for a drawing this many rows tall
+  const f = SIZES[cls].f, n = Math.max(1, cols - 1), cell = REF_H * f / rows;
+  return Math.max(8, Math.floor(groundRoom(SIZES[cls].base, thicknessFor(f, n)) / cell));
 }
 function addGround() {
   commitFloat(); const b = bbox(E.pages.front); if (!b) { edSay('Draw something first.'); return; }
@@ -675,7 +675,7 @@ $('edChecks').onclick = e => { const b = e.target.closest('[data-fix]'); if (!b)
 function drawNew() { docStash(); commitFloat(); Object.assign(S, OWN0); const H2 = ED_ROWS[E.cls] + 2; E.W = Math.round(H2 * 1.1); E.H = H2; E.pages.front = new Uint8Array(E.W * E.H); E.pages.back = null; E.page = 'front'; E.px = E.pages.front; E.sel = null; E.float = null; E.flags = null;
   E.undo = []; E.redo = []; E.docId = null; E.name = ''; E.cur = 1; if (E.tool !== 'pencil') setTool('pencil'); edFit(); edChanged(true); }
 $('edNew').onclick = async () => { const had = E.undo.length && bbox(E.pages.front) && docDirty(); drawNew(); if (had) toast(T('Your last drawing is in My minis.'), {id:'ed'}); };
-$('edOpen').onchange = async e => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (E.page === 'front') { docStash(); E.docId = null; } if (fs.length > 1) openPairInEditor(fs); else if (fs[0]) openInEditor(fs[0]); };
+$('edOpen').onchange = async e => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length === 1 && E.page === 'front' && await phWants(fs[0])) { phOpen(fs[0], true); return; } if (E.page === 'front') { docStash(); E.docId = null; } if (fs.length > 1) openPairInEditor(fs); else if (fs[0]) openInEditor(fs[0]); };
 async function openPairInEditor(list) {
   const {front, back} = pairFiles(list);
   if (E.page === 'back') setPage('front');

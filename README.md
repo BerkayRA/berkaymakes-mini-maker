@@ -7,6 +7,7 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | Tool | What it does |
 | --- | --- |
 | Pixel Editor | Draw the front and the back of a mini, with checks for a 0.4 mm nozzle and a live 3D preview; or put the head of one mini on the body of another |
+| Photo to mini | Turn a photo of a pet or a toy, or a child's drawing on paper, into pixel art with an outline: the figure is cut out on your device, and you choose the size and the colours |
 | Mini Maker | Turn a drawing, an SVG or a pixel-art picture into a layered mini: size, layers, colours, and a base with a plain or textured top (cobbles, planks, grass, lava, water and more), a name around it or a slim strip instead; or make it a keychain, a fridge magnet, a numbered token or a condition ring that slips over a base |
 | Plate Planner | Put many minis on one plate, grouped so the fewest spools are open; send a whole list as a link |
 | Terrain Maker | Paint floors, walls and doors on a 25.4 mm grid, or roll a random dungeon; stand your minis on it and walk around it in 3D, by day or by torchlight; print it as tiles that hold together with clips and walls that click onto their edges; save it with walls, doors and lights for an online table |

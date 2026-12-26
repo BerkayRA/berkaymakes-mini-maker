@@ -2,7 +2,7 @@
 async function decodeImage(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image(); img.src = url; await img.decode();
+    const img = new Image(); img.src = url; try { await img.decode(); } catch (e) { throw new Error(T('This browser cannot read that picture. Save it as JPG or PNG and try again.')); }
     const sc = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
     const W = Math.max(1, Math.round(img.naturalWidth * sc)), H = Math.max(1, Math.round(img.naturalHeight * sc));
     const c = document.createElement('canvas'); c.width = W; c.height = H;

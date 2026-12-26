@@ -205,7 +205,7 @@ async function loadPair(list) {
   const {front, back} = pairFiles(list); if (!front) return;
   await loadFrontFile(front); if (back) { await loadBackFile(back); status(T('{0} is the front and {1} the back.', front.name, back.name)); }
 }
-$('upFront').onchange = e => { const fs = [...(e.target.files || [])]; e.target.value = ''; loadPair(fs); };
+$('upFront').onchange = async e => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length === 1 && await phWants(fs[0])) phOpen(fs[0], true); else loadPair(fs); };
 $('upBack').onchange = async e => { const f = e.target.files && e.target.files[0]; if (f && !isSVG(f)) { e.target.value = ''; importPicture(f, 'back'); return; } const r = await readFile(e.target); if (!r) { if (!S.back.svg) { S.backMode = 'none'; renderUI(); } return; } S.back = {name:r.name, svg:r.text}; S.backMode = 'svg'; await reload(false); drawFromMini(); };
 $('projName').addEventListener('input', e => { S.name = e.target.value; if (LINKED) { E.name = S.name; $('edName').value = S.name; edTouch(); docState(); } });
 $('projName').addEventListener('change', e => { S.name = e.target.value.trim() || nameOf(S.front.name) || 'mini'; e.target.value = S.name; });

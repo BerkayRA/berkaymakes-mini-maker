@@ -129,7 +129,7 @@ function linkRead(u) {
   return {id:'link', name, W, H, cls, pal, f, b, s:null, t:Date.now(), u:Date.now()};
 }
 async function linkFor(d) { const raw = linkBytes(d); if (!raw) return null; const z = deflateSmall(raw), use = z.length < raw.length; return LINK_BASE + '#m=' + (use ? 'd' : 'r') + b64u(use ? z : raw); }
-function openHash(h) { if (h === 'files') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} archFiles(); return true; } if (h === 'pack') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} boxPack(); return true; } if (listHash(h)) return true; if (/^map=[\w-]+$/.test(h || '')) { tmHash(h.slice(4)); return true; } if (/^key=[\w-]{8,24}$/.test(h || '')) { cuHash(h.slice(4)); return true; } const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
+function openHash(h) { if (h === 'files') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} archFiles(); return true; } if (h === 'pack') { try { history.replaceState(null, '', '#' + VIEW); } catch (e) {} boxPack(); return true; } if (listHash(h)) return true; if (/^map=[\w-]+$/.test(h || '')) { tmHash(h.slice(4)); return true; } if (/^shelf=[\w-]+$/.test(h || '')) { shelfHash(h.slice(6)); return true; } if (/^key=[\w-]{8,24}$/.test(h || '')) { cuHash(h.slice(4)); return true; } const m = /^m=([dr])([\w-]+)$/.exec(h || ''); if (!m) return false;
   try { const u = unb64u(m[2]), d = linkRead(m[1] === 'd' ? inflateRaw(u) : u); if (!d) throw 0; try { history.replaceState(null, '', '#mini'); } catch (e) {} docOpen(d, 'mini'); return true; } catch (e) { toast(T('That link does not hold a mini.')); return false; } }
 async function shareLink(d) {
   const url = await linkFor(d); if (!url) { toast(T('Draw something first.')); return; }

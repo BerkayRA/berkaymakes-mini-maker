@@ -156,11 +156,15 @@ async function plPick() { const l = await pickMinis({title:'Add minis', ok:'Add 
 
 /* ---- printing ---- */
 async function plPrinted(p, c) {
-  if (PL.done[p.key]) { delete PL.done[p.key]; plSave(); plDraw(true); return; } const t = PL.done[p.key] = Date.now(); if (c) for (const [id, g] of c.g) { const f = shelfGet(id); if (f) { f.g = Math.max(0, Math.round((f.g - g - c.purge / c.g.size) * 10) / 10); f.open = true; } }
+  if (PL.done[p.key]) { await plUnprint(p, c); return; } const t = PL.done[p.key] = Date.now(); if (c) for (const [id, g] of c.g) { const f = shelfGet(id); if (f) { f.g = Math.max(0, Math.round((f.g - g - c.purge / c.g.size) * 10) / 10); f.open = true; } }
   p.slots.forEach((id, k) => { SHELF.list.forEach(f => { if (f.slot === k + 1 && f.id !== id) f.slot = 0; }); const f = id && shelfGet(id); if (f) f.slot = k + 1; }); shelfSave();
   const by = new Map(); for (const o of p.objs) if (o.role === 'figure' || PL.base === 'own') { const k = o.it.id + (o.role === 'base' ? 'b' : ''); const e = by.get(k) || {n:o.it.d.name + (o.role === 'base' ? ' · ' + T('Base') : ''), z:o.it.d.cls, q:0, d:o.role === 'figure' ? docPack(o.it.d) : undefined}; e.q++; by.set(k, e); }
-  const log = (await kvGet('printed', [])) || []; log.unshift({t, l:[...by.values()], g:c ? Math.round(c.sum + c.purge) : 0, m:c ? Math.round(c.min) : 0}); log.slice(300).forEach(e => e.l.forEach(x => { delete x.d; })); SHOP.log = log.slice(0, 1000); kvSet('printed', SHOP.log); document.dispatchEvent(new Event('forge-printed'));
-  plSave(); const left = PL.plan.plates.filter(q => !PL.done[q.key]).length; if (left) { const n = PL.plan.plates.findIndex(q => !PL.done[q.key]); PL.sel = n; toast(T('Logged. {0} plates to go.', left), {label:T('How did it come out?'), action:() => plateNotes(SHOP.log[0])}); } else toast(T('Everything is printed.'), {label:T('Empty the list'), action:plEmptyNow}); plDraw(true);
+  const log = (await kvGet('printed', [])) || []; log.unshift({t, l:[...by.values()], g:c ? Math.round(c.sum + c.purge) : 0, m:c ? Math.round(c.min) : 0}); log.slice(300).forEach(e => e.l.forEach(x => { delete x.d; })); SHOP.log = log.slice(0, 1000); kvSet('printed', SHOP.log); document.dispatchEvent(new Event('forge-printed')); const st = await stkPrinted(SHOP.log[0]), also = st ? ' ' + T('{0} minis went into the stock.', st) : '';
+  plSave(); const left = PL.plan.plates.filter(q => !PL.done[q.key]).length; if (left) { const n = PL.plan.plates.findIndex(q => !PL.done[q.key]); PL.sel = n; toast(T('Logged. {0} plates to go.', left) + also, {label:T('How did it come out?'), action:() => plateNotes(SHOP.log[0])}); } else toast(T('Everything is printed.') + also, {label:T('Empty the list'), action:plEmptyNow}); plDraw(true);
+}
+/* pressed by mistake: the print leaves the log and the stock again, and the filament goes back on the spools */
+async function plUnprint(p, c) {
+  const t = PL.done[p.key], log = (await kvGet('printed', [])) || [], e = log.find(x => x.t === t); delete PL.done[p.key]; if (e) { SHOP.log = log.filter(x => x !== e); kvSet('printed', SHOP.log); if (c) { for (const [id, g] of c.g) { const f = shelfGet(id); if (f) f.g = Math.round((f.g + g + c.purge / c.g.size) * 10) / 10; } shelfSave(); } await stkPrinted(e, -1); document.dispatchEvent(new Event('forge-printed')); toast(T('Taken back: it is out of the print log again.')); } plSave(); plDraw(true);
 }
 function plEmptyNow() { PL.items = []; PL.done = {}; PL.sel = 0; plChanged(); }
 async function plFiles(which) {

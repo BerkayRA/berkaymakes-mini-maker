@@ -13,7 +13,7 @@ Draw pixel art, see it as a layered 3D tabletop mini while you draw, and get it 
 | Terrain Maker | Paint floors, walls and doors on a 25.4 mm grid, or roll a random dungeon that is furnished with chests, tables, pillars, fires and trees; stand your minis on it and walk around it in 3D, by day or by torchlight; make a film in which the camera flies through the opening doors and past the minis, for a story or a post; print it as tiles on an exact 1 inch grid that hold together with clips, with locking edges or with magnets, and walls, low or 2 inches high, that click onto their edges; in several colours, or in one colour with the stone, wood and water carved in as real recesses; or make a set of loose tiles; save it with walls, doors and lights for an online table |
 | Showcase | Pictures, turntable videos and making-of films for posts, stories and listings, and round tokens for online tables |
 | Cards and Labels | Mini cards, box labels, price tags, paper minis and a catalogue as PDF |
-| Workshop | Filament spools, prices, orders, a print log with notes on how each test came out, and sets for a capsule machine that are checked against the real inside of the capsule |
+| Workshop | Filament spools, prices, orders, a stock that shows what is ready and what runs low, a till for market days that works without internet, a print log with notes on how each test came out, and sets for a capsule machine that are checked against the real inside of the capsule |
 | Box Maker | Carry boxes with slots, wells, trays and seven kinds of lid; minis from the other tools go in at their real sizes |
 
 An old iPad or iPhone (iOS 9 and later) gets **Forge Classic** at the same address: a small drawing board that hands its minis over with a QR code.

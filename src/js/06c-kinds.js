@@ -90,7 +90,7 @@ function tokenPic(px, hex) {
 /* the ring in a flat picture: (x0, y0) = the figure's bottom left corner, y down, k = pixels per mm */
 function ringShape(g, r, x0, y0, k, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x0 + (r.x - r.R) * k, y0 - r.yb * k); g.lineTo(x0 + (r.x - r.R) * k, y0 - r.y * k); g.arc(x0 + r.x * k, y0 - r.y * k, r.R * k, Math.PI, 0); g.lineTo(x0 + (r.x + r.R) * k, y0 - r.yb * k); g.closePath(); g.moveTo(x0 + (r.x + r.r) * k, y0 - r.y * k); g.arc(x0 + r.x * k, y0 - r.y * k, r.r * k, 0, Math.PI * 2, true); g.fill('evenodd'); }
 /* the choices for each kind, in the Base card */
-const MAG_SIZES = [[5, 2], [6, 2], [6, 3], [8, 2], [8, 3], [10, 2], [10, 3], [12, 2], [15, 2]];
+const MAG_SIZES = [[5, 2], [6, 2], [6, 3], [8, 2], [8, 3], [10, 1], [10, 2], [10, 3], [12, 1], [12, 2], [15, 2]];
 function kindUI(P) {
   const k = kindOf(); if (P.tl) { if (document.activeElement !== $('tlW')) $('tlW').value = P.tl.nw; } document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); document.querySelectorAll('#miniDocks [data-for], #miniPhone [data-for]').forEach(e => { e.hidden = !e.dataset.for.split(' ').includes(k); }); $('baseLab').textContent = T(k === 'tile' ? 'Colour of the tile and its joints' : k === 'clips' ? 'Colour of the clips' : 'Base colour'); $('bsSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === (S.bsK || 'round'))); if (k === 'mini') { $('topBox').hidden = $('bnAll').hidden = S.bsK === 'strip'; return; }
   if (k === 'key') { $('keyD').value = S.keyD || 4; $('keyX').value = S.keyX || 0; $('keyXV').textContent = loc(fx(S.keyX || 0)) + ' mm'; const w = P.figW / 2; $('keyX').min = -Math.round(w); $('keyX').max = Math.round(w); }

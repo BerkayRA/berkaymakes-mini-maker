@@ -243,7 +243,7 @@ function estimate(M = MODEL) {
   const layers = (a, b) => Math.max(0, Math.round((b - a) / 0.2)), kb = new Set(), G = S.grid; let sw = 0;
   if (P.backD) { for (let i = 0; i < G.W * G.H; i++) if (G.front[i] >= 0) kb.add(S.backMode === 'mirror' ? G.front[i] : G.back && G.back[i] >= 0 ? G.back[i] : S.slab); sw += layers(0, P.backD) * Math.max(0, kb.size - 1); }
   if (S.relief === 'single') sw += layers(P.T, P.ft) * Math.max(0, P.reliefIdx.length - 1); else sw += P.reliefIdx.reduce((n, c, k) => n + layers(k ? P.tops[P.reliefIdx[k - 1]] : P.T, P.tops[c]) * (P.reliefIdx.length - 1 - k), 0);
-  if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
+  if (P.flat) sw = plateSwaps(M.parts.flatMap(p => p.bodies.map(b => [p.ci, b.z[0], b.z[1]]))).n; else if (S.wm && S.wmC !== S.baseC) sw += 3; if (S.mono) sw = 0; const purge = sw * 0.32, min = 7 + (fig + base) * 3.6 + sw * 0.9;
   return {by, fig, base, g:fig + base, swaps:sw, purge, min};
 }
 /* the print check: what the model says, and what an earlier test print says */

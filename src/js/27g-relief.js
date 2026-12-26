@@ -1,0 +1,13 @@
+/* ================= the ground of a print in one colour, as it looks on the table: one colour everywhere, every recess with its shadow and every edge toward the light a little brighter. The light comes from the front left, as in the 3D view ================= */
+function tmRelief(m, big) {
+  const W = m.w * SQP, H = m.h * SQP, NO = -999, lv = new Int16Array(W * H).fill(NO), rock = new Uint8Array(m.w * m.h);
+  for (let Y = 0; Y < m.h; Y++) for (let X = 0; X < m.w; X++) { const k = terKind(m, X, Y); if (!k) continue; if (k === 'rock') rock[Y * m.w + X] = 1; for (let j = 0; j < SQP; j++) for (let i = 0; i < SQP; i++) lv[(Y * SQP + j) * W + X * SQP + i] = terLv(k, terCode(m, X * SQP + i, Y * SQP + j)); }
+  const small = document.createElement('canvas'), im = new ImageData(W, H), c = rgbOf(m.mono), dark = lum(m.mono) < 0.12; small.width = W; small.height = H; for (let i = 0; i < lv.length; i++) { if (lv[i] === NO) continue; const q = 1 - (MONO_UP - lv[i]) * 0.045; for (let v = 0; v < 3; v++) im.data[i * 4 + v] = Math.round(dark ? c[v] + (255 - c[v]) * 0.07 * q : c[v] * q); im.data[i * 4 + 3] = 255; } small.getContext('2d').putImageData(im, 0, 0);
+  const out = document.createElement('canvas'), shade = document.createElement('canvas'); for (const q of [out, shade]) { q.width = W * big; q.height = H * big; } const x = out.getContext('2d'), s = shade.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(small, 0, 0, out.width, out.height); s.fillStyle = '#000'; x.fillStyle = `rgba(255,255,255,${dark ? 0.2 : 0.34})`;
+  /* how much higher the pixel at i, j is than one of level l: rock stands in the scene itself */
+  const over = (i, j, l, r) => i < 0 || j < 0 || i >= W || j >= H || lv[j * W + i] === NO || rock[Math.floor(j / SQP) * m.w + Math.floor(i / SQP)] !== r ? 0 : (lv[j * W + i] - l) * 0.2, u = 0.42, v = 0.6, line = Math.max(1, Math.round(big * 0.22));
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const l = lv[j * W + i]; if (l === NO) continue; const r = rock[Math.floor(j / SQP) * m.w + Math.floor(i / SQP)], a = over(i - 1, j, l, r), b = over(i, j + 1, l, r), d = a > 0 || b > 0 ? 0 : over(i - 1, j + 1, l, r), X = i * big, Y = j * big;
+    if (a > 0) s.fillRect(X, Y, Math.max(1, Math.round(a * u * big)), big); if (b > 0) { const h = Math.max(1, Math.round(b * v * big)); s.fillRect(X, Y + big - h, big, h); } if (d > 0) { const h = Math.round(d * v * big); s.fillRect(X, Y + big - h, Math.round(d * u * big), h); }
+    if (a < 0) x.fillRect(X, Y, line, big); if (b < 0) x.fillRect(X, Y + big - line, big, line); }
+  x.globalAlpha = dark ? 0.6 : 0.46; x.drawImage(shade, 0, 0); x.globalAlpha = 1; shade.width = 0; return out;
+}

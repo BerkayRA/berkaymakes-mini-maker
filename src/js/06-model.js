@@ -113,7 +113,10 @@ function detailCheck(G, P) {
   scan(W, H, (y, x) => F[y * W + x]); scan(H, W, (x, y) => F[y * W + x]);
   return {thin: thinComp.size, gaps};
 }
-function buildModel() {
+/* one colour (S.mono): every part in the colour of the slab; shapes are told apart by their height alone, and words underneath are cut in instead of filled */
+function oneColour(M) { const by = new Map(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci:S.slab, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
+const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
+function buildModelIn() {
   const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);

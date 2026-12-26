@@ -25,7 +25,7 @@ function bmSlab(lo, hi, z0, z1) {
   for (const [l, o, up] of [[lo, 0, 0], [hi, m, 1]]) { const {flat, t} = capTriangulate(l, m + 4); for (let i = 0; i < t.length; i += 3) { let [a, b, c] = [t[i], t[i + 1], t[i + 2]]; const s = (flat[2 * b] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]) - (flat[2 * c] - flat[2 * a]) * (flat[2 * b + 1] - flat[2 * a + 1]); if (s > 0 !== !!up) [b, c] = [c, b]; idx.push(a + o, b + o, c + o); } } return {pos, idx};
 }
 /* how many a mini needs, for the plates: it depends on the size of its base alone */
-const bmCount = d => { if (!S.bm || !d) return 0; return withMini(d, () => { const P = params(); return P.bm ? P.bm.at.length : 0; }) || 0; };
+const bmCount = d => { if (!S.bm || !d) return 0; return withMini(d, () => { const P = params(), p = P.fly && P.fly.pl; return (P.bm ? P.bm.at.length : 0) + (p && p.B ? p.B.at.length : 0); }) || 0; };
 /* the choice in the Mini Maker and on the plates */
 const bmList = () => `<option value="">${esc(T('None'))}</option>` + BM_SIZES.map(([d, h]) => `<option value="${d}x${h}">Ø ${d} × ${h} mm</option>`).join('');
 function bmUI() { for (const id of ['bmSel', 'plMag']) { const s = $(id); if (!s) continue; if (!s.options.length) s.innerHTML = bmList(); s.value = S.bm; } const n = $('bmNote'); if (n) n.hidden = !S.bm; }

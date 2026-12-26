@@ -37,16 +37,17 @@ function tapToSaveMany(files, say) {
   toast(T('Your files are ready.'), {sticky:true, id:'save', label:T('Save {0} files', files.length), action:async () => { try { await navigator.share({files}); say(T('Saved {0} and {1}.', files[0].name, files[1].name)); } catch (e) { say(T('Saving cancelled.')); } }});
 }
 async function saveMany(list, say = status) {
+  const told = () => say(list.length === 1 ? T('Saved {0}.', list[0].name) : list.length === 2 ? T('Saved {0} and {1}.', list[0].name, list[1].name) : T('Saved {0} files.', list.length));
   if (TOUCH && navigator.share && navigator.canShare && !DL) {
     const files = list.map(f => new File([f.blob], f.name, {type:f.blob.type || MIME[(f.name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream'}));
     let ok = false; try { ok = navigator.canShare({files}); } catch (e) {}
     if (ok) {
-      try { await navigator.share({files}); say(T('Saved {0} and {1}.', list[0].name, list[1].name)); return; }
+      try { await navigator.share({files}); told(); return; }
       catch (e) { if (e && e.name === 'AbortError') { say(T('Saving cancelled.')); return; } if (e && e.name === 'NotAllowedError') { tapToSaveMany(files, say); return; } }
     }
   }
   for (let i = 0; i < list.length; i++) { await save(list[i].name, list[i].blob, () => {}); if (i < list.length - 1) await new Promise(r => setTimeout(r, 400)); }
-  say(T('Saved {0} and {1}.', list[0].name, list[1].name));
+  told();
 }
 /* ---------- sharing (WhatsApp, Messages, Mail…) through the system share sheet; where that is not available the picture is saved ---------- */
 async function shareFile(blob, name, title, say) {

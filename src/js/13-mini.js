@@ -94,7 +94,7 @@ function renderStats() {
   if (P.D) rows.push([`${dot(S.baseC)}${T('Base')}`, P.bd ? T('{0} × {1} mm · {2} mm tall', fx(P.D), fx(P.bd), fx(P.Hb)) : T('Ø {0} mm (top {1}) · {2} mm tall', fx(P.D), fx(2 * P.rt), fx(P.Hb))]);
   if (P.top && S.topK && S.topK !== 'plain') rows.push([`${dot(topCol(TOPS[S.topK].a === 'base' ? 'b' : 'a'))}${T('Top of the base')}`, T('{0}, {1} mm high', T(TOPS[S.topK].n), fx(S.topH || 0.4))]); if (P.D && S.bnOn) { const n = namePlan(P); if (n && !n.bad) rows.push([`${dot(bestInk(S.bnC))}${T('Name on the base')}`, T('{0} mm per pixel', fx(n.u, 2))]); }
   if (S.wm && (P.D || P.tok)) rows.push([`${dot(S.wmC)}${T('Wordmark inlay')}`, T('0–{0} mm, bottom face', fx(BAND))]);
-  if (P.D) rows.push([T('Tab → slot'), `${fx(P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
+  if (P.fly && P.fly.pl) rows.push([`${dot(S.slab)}${T('Platform')}`, T('for a base of Ø {0} mm', fx(P.fly.D, 0))]); if (P.D) rows.push([T('Tab → slot'), `${fx(P.fly ? P.fly.tw : P.tabW, 2)}×${fx(P.T, 2)}×${fx(P.fly ? P.fly.td : P.tabD, 2)} → ${fx(P.slot.w, 2)}×${fx(P.slot.t, 2)}×${fx(P.slot.depth, 2)} mm`]);
   $('stats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${loc(r[1])}</td></tr>`).join('');
   warnsDraw(); ntCard();
 }

@@ -4,3 +4,4 @@
 .pkw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pkw textarea{font-size:14.5px;line-height:1.35;min-height:250px}
 .f-phone .pkd .dbody,.f-pad .pkd .dbody{grid-template-columns:minmax(0,1fr)}.f-phone .pkw{grid-template-columns:minmax(0,1fr)}.f-phone .pkt .pkv{height:190px}.f-phone .pkw textarea{min-height:200px}.f-pad .pkpics{grid-template-columns:repeat(4,minmax(0,1fr))}.f-pad .pkt .pkv{height:200px}
 .pkt input{accent-color:var(--acc)}
+.spd .pkpics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}.spd .pkt .pkv{height:auto;width:100%}.spd .pkt b{font-size:14px;line-height:1.15}.f-phone .spd .pkpics{grid-template-columns:repeat(2,minmax(0,1fr))}

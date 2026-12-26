@@ -1,0 +1,14 @@
+/* the camera that reads codes */
+.cambox{position:relative;overflow:hidden;border-radius:14px;background:#0b0807;height:min(46vh,330px);border:1px solid var(--line2);isolation:isolate}
+.cambox video{position:absolute;max-width:none;object-fit:fill}.cambox.mirror video,.cambox.mirror .camq{transform:scaleX(-1)}
+.camq{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .12s}.camq.on{opacity:1}.camq polygon{fill:rgba(245,100,37,.22);stroke:var(--acc);stroke-width:5;stroke-linejoin:round}
+.camfr{position:absolute;inset:0;margin:auto;height:62%;aspect-ratio:1;max-width:80%;pointer-events:none;--c:#F4ECD2;background:linear-gradient(var(--c),var(--c)) 0 0/26px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 26px,linear-gradient(var(--c),var(--c)) 100% 0/26px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 26px,linear-gradient(var(--c),var(--c)) 0 100%/26px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 26px,linear-gradient(var(--c),var(--c)) 100% 100%/26px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 26px;background-repeat:no-repeat;opacity:.85}
+.cambox.good{border-color:#5fb04a}.cambox.good .camfr{--c:#8fd873}.cambox.bad .camfr{--c:#ff8a5c}
+.camsay{position:absolute;left:10px;right:10px;bottom:10px;display:none;justify-content:center;text-align:center;color:#F4ECD2;font-size:14.5px;line-height:1.3;text-shadow:0 1px 3px #000;pointer-events:none}.camsay.on{display:block}.camsay.good,.camsay.bad{background:rgba(11,8,7,.86);border-radius:10px;padding:8px 12px;font-size:16px;font-weight:600}.camsay b{font:400 18px/1.15 var(--display);margin-right:8px}
+.camwait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:#BFB398;text-align:center;padding:14px;font-size:14.5px;line-height:1.35}.camwait[hidden]{display:none}.camwait .ic{width:34px;height:34px}
+.camlight{position:absolute;right:10px;top:10px}
+.dlg.scand{width:min(560px,100%)}.dlg.scand .dbody{display:grid}.scant{overflow-wrap:anywhere;font-size:15.5px}
+.tilltop{grid-column:1;grid-row:2;min-width:0;display:grid}.tillcam{padding:10px 12px 0 max(12px,env(safe-area-inset-left))}.tillcam .cambox{height:min(34vh,270px)}.tillcam:empty{display:none}
+.f-phone .tillcam .cambox{height:clamp(150px,26vh,216px)}.f-phone .till.scan .tillbar,.f-phone .tillscan span{display:none}.tillsum .mono,.tillh small{white-space:nowrap}.tillh small{overflow:hidden;text-overflow:ellipsis}.tillscan[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#150B06}
+.strow.hit{box-shadow:0 0 0 2px var(--acc);transition:box-shadow .3s}
+@media (max-height:480px) and (orientation:landscape){.f-phone .tillcam .cambox{height:44vh}}

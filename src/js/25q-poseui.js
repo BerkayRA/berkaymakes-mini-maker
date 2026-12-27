@@ -43,4 +43,4 @@ async function poseOpen(o = {}) {
   for (const b of D.v.querySelectorAll('.act button')) { b.title = b.textContent; b.setAttribute('aria-label', b.textContent); }
   if (small()) { box.append(pv); R.append(steps, ctl); } else R.append(steps, ctl, pv); D.body.append(box, R); addEventListener('resize', draw); all(); setTimeout(draw, 60); return st;
 }
-$('edPose').onclick = () => poseOpen(); act$('Drawing', 'New pose', 'rot', () => poseOpen()); GAL_DO.push({n:'New pose', icon:'rot', run:d => poseOpen({d})});
+$('edPose').onclick = () => poseOpen(); act$('Drawing', 'New pose', 'rot', () => poseOpen()); HSETS.push({n:'New pose', d:'Turn the head, an arm or a leg of a mini, front and back at once', icon:'rot', run:() => poseOpen()}); GAL_DO.push({n:'New pose', icon:'rot', run:d => poseOpen({d})});

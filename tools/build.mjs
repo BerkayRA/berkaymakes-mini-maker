@@ -83,6 +83,12 @@ export function classicPage({ inline = false } = {}) {
   h = once(h, '<!--MANIFEST-->', inline ? '' : ' manifest="classic.appcache"'); h = once(h, '<!--HOME-->', inline ? '#' : '../'); h = once(h, '<!--HEADLINKS-->', inline ? '' : '<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
   const i = h.indexOf('/*APP*/'); return h.slice(0, i) + js.replace(/<\/script/g, '<\\/script') + h.slice(i + 7);
 }
+/* ---- customer picks: pick/, a small page that opens from a link and sends a list back ---- */
+export function pickPage() {
+  const js = ["'use strict';", between('src/js/07b-qr.js', 'function deflateSmall', 'const QR_E'), between('src/js/07-zip.js', '/* raw inflate', 'async function gzip'), between('src/js/15c-picks.js', '', '/* end of the shared part */'), rd('src/pick/app.js')].join('\n'), out = esbuild ? esbuild.transformSync('(() => {\n' + js + '\n})();', { target: 'safari11', minifyWhitespace: true, legalComments: 'none', charset: 'utf8' }).code : js;
+  let h = once(rd('src/pick/page.html'), '/*FONTS*/', fontCSS(false, '../', ['germania-one', 'alegreya', 'alegreya-num'])); h = once(h, '/*CSS*/', esbuild ? esbuild.transformSync(rd('src/pick/pick.css'), { loader: 'css', target: 'safari11', minify: true }).code : rd('src/pick/pick.css')); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim()); h = once(h, '<!--HEADLINKS-->', '<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
+  const i = h.indexOf('/*APP*/'); return h.slice(0, i) + out.replace(/<\/script/g, '<\\/script') + h.slice(i + 7);
+}
 const RAILV = ['plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop'];
 const encs = dir => fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.enc')).map(f => dir + '/' + f) : [];
 const DATA = { 'rules.gz': 'src/rules/monsters.json', 'rear.gz': 'src/rear/weights.json' };      // the numbers of the monsters (tools/rules.mjs), and of the network that drafts a back (src/rear)
@@ -96,8 +102,9 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   fs.writeFileSync(path.join(ROOT, 'box/engine.js'), boxEngine()); const box = boxPage(); fs.writeFileSync(path.join(ROOT, 'box/index.html'), box);
   const arc = archivePage({ flags: 'window.FORGE_PARTS=' + JSON.stringify(aparts) }); fs.mkdirSync(path.join(ROOT, 'archive'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'archive/index.html'), arc);
   const old = classicPage(); if (old) { fs.mkdirSync(path.join(ROOT, 'classic'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'classic/index.html'), old); const cf = ['../fonts/classic-alegreya-regular.woff', '../fonts/classic-alegreya-bold.woff', '../fonts/classic-germania-one.woff', '../apple-touch-icon.png', '../favicon.png']; fs.writeFileSync(path.join(ROOT, 'classic/classic.appcache'), `CACHE MANIFEST\n# ${VERSION} ${crypto.createHash('sha256').update(old).digest('hex').slice(0, 10)}\nCACHE:\nindex.html\n${cf.join('\n')}\nNETWORK:\n*\n`); }
+  const pick = pickPage(); fs.mkdirSync(path.join(ROOT, 'pick'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'pick/index.html'), pick);
   const shell = ['./', 'index.html', 'box/index.html', 'box/engine.js', 'box/manifest.webmanifest', 'archive/index.html', 'three.min.js', 'manifest.webmanifest', ...FONTS.map(f => `fonts/${f[1]}.woff2`), 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
   const hash = crypto.createHash('sha256'); for (const f of shell.slice(1)) hash.update(fs.readFileSync(path.join(ROOT, f)));
   fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc', ...Object.keys(DATA)])).replace('__PARTS__', JSON.stringify(tags)));
-  console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'box', (box.length / 1e3).toFixed(0) + ' KB', 'archive', (arc.length / 1e3).toFixed(0) + ' KB', 'classic', old ? (old.length / 1e3).toFixed(0) + ' KB' : '-', 'version', VERSION, 'parts', Object.keys(tags).length);
+  console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'box', (box.length / 1e3).toFixed(0) + ' KB', 'archive', (arc.length / 1e3).toFixed(0) + ' KB', 'classic', old ? (old.length / 1e3).toFixed(0) + ' KB' : '-', 'pick', (pick.length / 1e3).toFixed(0) + ' KB', 'version', VERSION, 'parts', Object.keys(tags).length);
 }

@@ -52,8 +52,8 @@ function gfSet(lines, w, h, most) {
 }
 /* these letters as shapes: their box starts at the top y, each line around the middle x; from behind they are turned round */
 function gfWord(t, x, y, back) { const gs = [], u = t.u; for (const q of t.l) { let a = -q.n * u / 2; y -= (q.up + 5) * u; const base = y; for (const g of q.gl) { if (g.m.some(v => v)) { const A = a; gs.push(...mapGroups(trace(g.m, g.w, 9, 0.02), p => [x + (back ? -1 : 1) * (A + p[0] * u), base + (p[1] - 1) * u])); } a += (g.w + 1) * u; } y -= (q.dn + 1.8) * u; } return gs; }
-/* a shape with these shapes cut out: what lies in their holes comes back */
-function gfCut(g, l) { const o = {outer:g.outer, holes:[...g.holes, ...l.map(q => q.outer)]}, more = []; for (const q of l) for (const h of q.holes) more.push({outer:h, holes:l.filter(k => k !== q && pip(k.outer[0], h)).map(k => k.outer)}); return [o, ...more]; }
+/* a shape with these shapes cut out: what lies in their holes comes back, and what is cut out of that in turn. Every cut belongs to the smallest hole around it */
+function gfCut(g, l) { const o = {outer:g.outer, holes:g.holes.slice()}, isl = l.flatMap(q => q.holes.map(h => ({q, a:Math.abs(area(h)), o:{outer:h, holes:[]}}))).sort((a, b) => a.a - b.a); for (const k of l) { const p = isl.find(i => i.q !== k && pip(k.outer[0], i.o.outer)); (p ? p.o : o).holes.push(k.outer); } return [o, ...isl.map(i => i.o)]; }
 /* ---- sizes ---- */
 function giftParams(P, o) {
   const G = S.grid, T_ = GF_T[S.kind], rel = {}; for (const k of Object.keys(P.tops)) rel[k] = Math.max(0.2, Math.min(0.8, Math.round((P.tops[k] - P.T) / 0.2) * 0.2)); const rim = tokRim(), ink = bestInk(S.rgC), set = (W, H, c, z0, ft, q = {}) => { for (const k of Object.keys(P.tops)) P.tops[k] = r02(z0 + rel[k]); Object.assign(P, {cell:c, T:T_, backD:0, ft:r02(Math.max(ft, ...P.reliefIdx.map(i => P.tops[i]))), figW:W, figH:H, tabCx:W / 2, raiseTop:z0, rN:0, nSunk:0, sinkD:0, ring:null, hull:[[0, 0], [W, 0], [W, H], [0, H]], gf:o}, q); }; Object.assign(o, {rim, ink});

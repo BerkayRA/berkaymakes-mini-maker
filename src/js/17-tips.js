@@ -65,6 +65,7 @@ const TIPS = {
   veDesk:['On your own desk', [], 'An iPhone or iPad shows this piece in its true size on the table in front of you, through the camera.'],
   scDesk:['On your own desk', [], 'An iPhone or iPad shows all minis of the picture in true size on the table in front of you, through the camera.'],
   galAsk:['Let a customer choose', [], 'Pick some minis and send a link. The customer ticks the ones they like on a small page, and their list comes back to you as an order.'],
+  kCoin:['Coin', [], 'Round and in one colour, with the lines of the drawing cut in, and a magnet in the back if you like.'],
   kGift:['For presents and doors', [], 'A pixel ornament with a frame and a banner for the tree, a tag for presents with a name, or a sign for the door handle.'],
   kRing:['Ring', [], 'Goes around the base of a mini: a word all round, or a small sign with your drawing or a number. For conditions, clans and turn order.'],
   toClans:['Gang colours', [], 'The same mini in several clans, each in the colour of one of your spools, ready for the plates.'],

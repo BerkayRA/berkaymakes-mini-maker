@@ -237,7 +237,7 @@ function thumbDraw() {
 /* weight, layer times and heights of the parts, worked out once for each model: {figure, base}: {s: seconds per layer, g: Map colour -> grams, z: [[colour, from, to]]} */
 const PWORK = new WeakMap();
 function partWork(M) {
-  let w = PWORK.get(M); if (w) return w; w = {}; for (const role of ['figure', 'base']) { const o = w[role] = {s:new Float64Array(0), g:new Map(), z:[]}, l = M.parts.filter(p => p.role === role), all = l.flatMap(p => p.bodies); if (!all.length) continue; const r = ptWork(all); o.s = r.s; let i = 0;
+  let w = PWORK.get(M); if (w) return w; w = {}; for (const role of ['figure', 'base']) { const o = w[role] = {s:new Float64Array(0), w:new Float64Array(0), g:new Map(), z:[]}, l = M.parts.filter(p => p.role === role), all = l.flatMap(p => p.bodies); if (!all.length) continue; const r = ptWork(all); o.s = r.s; o.w = r.w; let i = 0;
     for (const p of l) { const seen = new Set(); for (const b of p.bodies) { o.g.set(p.ci, (o.g.get(p.ci) || 0) + r.g[i++]); let [a, c] = b.z || [1e9, -1e9]; if (!b.z) for (let q = 2; q < b.pos.length; q += 3) { if (b.pos[q] < a) a = b.pos[q]; if (b.pos[q] > c) c = b.pos[q]; } const k = Math.round(a * 5) + '|' + Math.round(c * 5); if (!seen.has(k)) { seen.add(k); o.z.push([p.ci, a, c]); } } } }
   PWORK.set(M, w); return w;
 }

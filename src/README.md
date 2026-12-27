@@ -42,6 +42,7 @@
 - `pick/` is the page a customer opens from a link: `15c-picks.js` packs the minis into the link (`pxPack`, `cpWrite`, also built into the page) and reads the answer, `pick/app.js` shows them. It is never kept offline, loads nothing but fonts, and the link holds front pictures only.
 - Ornaments, gift tags and door signs are in `06w-gifts.js`; pixel by numbers, bead and cross-stitch pages in `24i-pixelnumbers.js`.
 - On your own desk: `23h-desk.js` writes a USDZ file in the browser (`usdzPack`) from any 3D view (`deskTris`), or from a drawing as planes of colour that cannot be printed (`deskShow`, also built into `pick/`). Safari opens it with `rel="ar"`. `python3 -m pip install usd-core` checks the files.
+- Waste becomes stock: `21d-mix.js` puts pieces that do not mind their colour (`mix` on an item) on plates that change colours, and works out how much of the purge they catch per layer; the plate file gives them `flush_into_objects`. `06x-coins.js` makes the coins.
 - `sw.js` keeps every page offline. Data files are requested as `name?v=checksum`, so a new version never mixes with older data.
 
 `tools/offline.mjs forge OUT.html` and `tools/offline.mjs box OUT.html` make one self-contained page each that opens without a server. In one folder with `forge-offline.js` they link to each other.

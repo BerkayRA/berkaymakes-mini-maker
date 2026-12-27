@@ -59,6 +59,6 @@ function buildRing(G, P) {
 function flatPic(M, px, hex) {
   if (M.P.stp) return stpPic(M.P, px, hex);
   const P = M.P, k = px / Math.max(P.figW, P.figH), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(P.figW * k)); c.height = Math.max(1, Math.round(P.figH * k)); const x = c.getContext('2d'), l = []; for (const p of M.parts) if (p.role === 'figure') for (const b of p.bodies) if (b.g) l.push([b.z[1], p.ci, b.g]); l.sort((a, b) => a[0] - b[0]);
-  const up = P.kind === 'cutter' || P.kind === 'stamp' || P.kind === 'lamp' ? P.ft : 0;      // pieces of one colour: what stands higher is lighter
-  for (const [z, ci, gs] of l) { const h0 = S.colors[ci], h = hex ? hex(h0) : h0; x.fillStyle = up ? alvMix(h, '#ffffff', z < MO.skin + 0.01 ? 0 : 0.06 + 0.4 * z / up) : h; x.beginPath(); for (const g of gs) for (const r of [g.outer, ...g.holes]) { r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * k, c.height - p[1] * k)); x.closePath(); } x.fill('evenodd'); } return c;
+  const up = P.kind === 'cutter' || P.kind === 'stamp' || P.kind === 'lamp' || P.kind === 'coin' ? P.ft : 0;      // pieces of one colour: what stands higher is lighter
+  const coin = P.kind === 'coin' ? h => { const t = lum(h) < 0.06 ? alvMix(h, '#ffffff', 0.24) : h; return [t, alvMix(t, '#000000', 0.42)]; } : null; for (const [z, ci, gs] of l) { const h0 = S.colors[ci], h = hex ? hex(h0) : h0; x.fillStyle = coin ? coin(h)[z > P.T + 0.01 ? 0 : 1] : up ? alvMix(h, '#ffffff', z < MO.skin + 0.01 ? 0 : 0.06 + 0.4 * z / up) : h; x.beginPath(); for (const g of gs) for (const r of [g.outer, ...g.holes]) { r.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * k, c.height - p[1] * k)); x.closePath(); } x.fill('evenodd'); } return c;
 }

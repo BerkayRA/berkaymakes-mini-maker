@@ -72,6 +72,7 @@ const TIPS = {
   kCoin:['Coin', [], 'Round and in one colour, with the lines of the drawing cut in, and a magnet in the back if you like.'],
   kGift:['For presents and doors', [], 'A pixel ornament with a frame and a banner for the tree, a tag for presents with a name, or a sign for the door handle.'],
   kRing:['Ring', [], 'Goes around the base of a mini: a word all round, or a small sign with your drawing or a number. For conditions, clans and turn order.'],
+  toFew:['Fewer colours', [], 'Joins the colours that look most alike, until one print is enough. You can choose which ones.'],
   toClans:['Gang colours', [], 'The same mini in several clans, each in the colour of one of your spools, ready for the plates.'],
   edSize:['Size up', [], 'Draws this mini again with twice as many pixels, for the next larger size: lines one pixel wide, sharp corners and smooth slants, front and back.'],
   edShade:['Light and shadow', [], 'Gives the colours you choose a lighter and a darker tone from your spools, front and back, always from the same side.'],

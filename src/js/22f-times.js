@@ -49,7 +49,7 @@ function timeDlg(o, got) {
   row.addEventListener('keydown', e => { if (e.key === 'Enter' && !ok.disabled) ok.click(); }); show(); timeTake = take; if (got) take(got); if (!matchMedia('(pointer: coarse)').matches) (w.a >= 60 || !w.a ? h : m).focus();
 }
 function miniTimeAsk(got) { const f = estimate().f; timeDlg({id:'m' + [Math.round(f.m * 10), f.c, Math.round(f.w * 100)].join('_'), f, n:(S.name || T('Mini')) + (SIZES[S.size] ? ' · ' + T(SIZES[S.size].label) : '')}, got); }
-$('factBar').addEventListener('click', e => { if (e.target.closest('[data-f=time]') && MODEL) miniTimeAsk(); });
+$('factBar').addEventListener('click', e => { if (e.target.closest('[data-f=time]') && MODEL) miniTimeAsk(); if (e.target.closest('[data-f=few]')) fewOpen(); });
 
 /* the time of a print in the log, as a button that asks for the real one */
 function timeBtn(e, then) { const b = el$('button', 'timeb' + (e.r ? ' real' : ''), (e.r ? hhmm(e.r) : e.m ? '≈ ' + hhmm(e.m) : esc(T('Time'))) + ic(e.r ? 'check' : 'pencil')); b.type = 'button'; b.title = T('Type in the real time'); b.onclick = () => timeDlg({id:'l' + e.t, f:ptOfLog(e), n:ptNames(e.l), log:e.t, then}); return b; }

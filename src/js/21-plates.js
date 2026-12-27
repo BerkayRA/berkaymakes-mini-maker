@@ -77,7 +77,8 @@ function plPack(jobs, turn) {
     for (const c of g.list) { const ok = out.plates.filter(p => p.solo === c.solo && (without(c.fils, p.allow) === 0 || uni(p.allow, c.fils).size <= PL.max && p.allow.size > 1)).sort((a, b) => without(c.fils, a.allow) - without(c.fils, b.allow)); let done = false;
       for (const p of ok) if (put(p, c.parts)) { p.allow = uni(p.allow, c.fils); c.parts.forEach(q => uses(p, q)); done = true; break; } if (done) continue;
       const p = fresh(uni(g.fils, c.fils).size <= PL.max ? uni(g.fils, c.fils) : c.fils, c.solo); if (put(p, c.parts)) { c.parts.forEach(q => uses(p, q)); continue; }
-      let lost = 0; for (const q of c.parts) { let hit = false; for (const r of [p, ...ok]) if (put(r, [q])) { r.allow = uni(r.allow, c.fils); uses(r, q); hit = true; break; } if (!hit && c.parts.length > 1) { const r = fresh(c.fils, c.solo); if (put(r, [q])) { uses(r, q); hit = true; } else out.plates.pop(); } if (!hit) lost++; } if (lost && !out.skipped.includes(c.it)) out.skipped.push(c.it); } }
+      let lost = 0; for (const q of c.parts) { let hit = false; for (const r of [p, ...ok]) if (put(r, [q])) { r.allow = uni(r.allow, c.fils); uses(r, q); hit = true; break; } if (!hit && (c.parts.length > 1 || c.fils.size < 2)) { const r = fresh(c.fils, c.solo);      // one colour alone needs no tower, so there is more room
+        if (put(r, [q])) { uses(r, q); hit = true; } else out.plates.pop(); } if (!hit) lost++; } if (lost && !out.skipped.includes(c.it)) out.skipped.push(c.it); } }
   out.plates = out.plates.filter(p => p.objs.length); for (const p of out.plates) p.free = null; return out;
 }
 /* the parts move together toward the middle of the free bed */

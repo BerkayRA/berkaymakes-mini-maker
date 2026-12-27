@@ -52,6 +52,7 @@ const TIPS = {
   kTile:['Tile', [], 'The drawing as a floor tile in whole squares of 25.4 mm, with pockets for clips below. The Terrain Maker paints whole maps from such tiles.'],
   tmPaint:['Paint', ['B'], 'Drag over the squares. The right mouse button erases.'], tmRect:['Rectangle', ['U'], 'Drag from corner to corner to fill a room.'], tmFill:['Fill', ['G'], 'Fills squares that touch and have the same ground.'], tmErase:['Erase', ['E'], 'Takes squares away. Empty squares are not printed.'], tmPan:['Move', ['H'], 'Move the map. Holding the space bar does the same.'],
   tmHeights:['Heights', [], 'Raises squares by one to four steps of 12 mm, for stages, ledges and hills. Their tiles lie on printed frames with bricks, rock or boards on the sides, and a piece of steps leads up.'],
+  tmArea:['Spell areas', [], 'Circles, cones, cubes and lines in feet, as thin frames that lie on the grid. Large ones print in parts that push together.'],
   tmSetBox:['Box and booklet', [], 'A box with trays that has a place for every tile, wall and thing of this map, and a booklet with the building plan. Good for giving or selling a whole dungeon.'],
   cdRules:['Numbers from the rules', [], 'Finds the monster by the name of the mini and fills in armour class, hit points and speed from the free fifth edition rules. Tap to pick another one. You can change every number by hand.'],
   tmPlace:['More places', [], 'A crypt, a tavern, a village street, a forest path or the deck of a ship, with everything in it. Roll until you like one.'],

@@ -77,7 +77,7 @@ function tbFace(k, key, done) {
 function tbStrip(l, on, pick, cls = '') { const w = el$('div', 'tbstrip ' + cls); for (const [k, n, c] of l) { const b = el$('button', 'tbi'); b.type = 'button'; b.title = T(n); b.setAttribute('aria-label', T(n)); b.setAttribute('aria-pressed', on.includes(k)); b.append(typeof c === 'string' ? el$('i', '', ic(c)) : c); b.onclick = () => pick(k); w.append(b); } return w; }
 const tbLab = (t, x) => { const d = el$('div', 'tblab'); d.append(el$('span', 'olab', esc(T(t)))); if (x) d.append(x); return d; };
 /* an emblem on a piece of its banner */
-function tbEmbPic(e) { const A = thArt(24, 28); A.box(0, 0, 24, 28, 'r', 4); A.embOf(e, 12, 14); return tbCanvas(A); }
+function tbEmbPic(e) { const A = thArt(24, 28, 1, {one:TB.one}); A.box(0, 0, 24, 28, 'r', 4); A.embOf(e, 12, 14); return tbCanvas(A); }
 /* where a new emblem comes from: the head of a mini, or the Pixel Editor */
 function tbEmbNew(k, done) { const D = dlg$({title:T('An emblem of your own')}); D.body.append(el$('p', 'muted', esc(T('It uses the colours the walls have anyway, so it costs no other filament.')))); if (TB.emb) D.btn('Use the one I have', 'check', () => { TB[k].emb = 'own'; D.close(); done(); }); D.btn('The head of a mini', 'mini', async () => { const q = await pickMinis({title:'Whose head goes on the banner?', multi:false, ok:'Take it'}); if (!q.length) return; const g = gridOf(q[0].d), a = thFace(g, 20, 22); TB.emb = {name:cpClean(q[0].d.name), W:20, H:22, cls:'medium', pal:g.pal.slice(0, 8), f:Uint8Array.from(a, v => v + 1), b:null, s:null}; TB[k].emb = 'own'; D.close(); done(); }); D.btn('Draw it', 'pencil', () => { D.close(); tbPaint(k, 'emb'); }, 'primary'); }
 

@@ -1,0 +1,3 @@
+/* pixel dice: the six sides with minis */
+.dufaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.dufaces .tbc{padding:8px}.dufaces .tbc canvas{width:88px;height:88px;border-radius:7px}
+.f-phone .dufaces .tbc canvas{width:72px;height:72px}

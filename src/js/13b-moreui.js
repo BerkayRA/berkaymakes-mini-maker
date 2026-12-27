@@ -22,7 +22,7 @@ const MO_NOTE = {
   lamp:'The front prints on its face, only three layers thick where light comes through. Stick an LED strip for USB, 5 volts, around the inside of the box, lead its cable out below and push the front in.',
   orn:'Frame, banner and mini are one piece, in colour on both sides. The words can be read from the front and from behind.', gift:'Leave the words empty for two lines to write on by hand. The back stays free.', door:'It hangs on the door handle. The back lies flush and shows the back of the mini, with words of its own if you like.'};
 /* pieces with a window of their own: what its button says, its icon, and how it opens */
-const MO_WIN = {}, MO_PLAIN = new Set(['area', 'probe', 'panel', 'tray', 'rail', 'post']);
+const MO_WIN = {}, MO_PLAIN = new Set(['area', 'dice', 'probe', 'panel', 'tray', 'rail', 'post']);
 function moUI(P) {
   const box = $('moBox'), k = S.kind, o = P.mo; if (!o || box.contains(document.activeElement) && /^(text|number|range)$/.test(document.activeElement.type || '')) return; box.innerHTML = ''; const set = (q, v, now) => { moSet(q, v); rebuild(now !== false); }, M = MORE[k];
   const hr = el$('label', 'fld'), hv = el$('span', 'mono', fx(o.h, 0) + ' mm'), hi = document.createElement('input'); hi.type = 'range'; hi.min = M.h[1]; hi.max = M.h[2]; hi.step = 1; hi.value = o.h; hi.id = 'moH'; hi.oninput = () => { hv.textContent = hi.value + ' mm'; set('h', +hi.value, false); }; const top = el$('span', 'row nowrap'); top.append(el$('span', 'grow', esc(T(k === 'coin' || k === 'medal' ? 'Diameter' : 'Height of the picture'))), hv); hr.append(top, hi); if (!MO_PLAIN.has(k)) box.append(hr); if (MO_WIN[k]) box.append(btn$(...MO_WIN[k]));

@@ -25,20 +25,20 @@ function params() {
   let raiseTop = 0;
   if (rN) raiseTop = flat1 ? Math.max(T + 0.2, stepTop(0) - (S.raiseLower ? 0.4 : 0))
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
-  const sinkD = 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
+  const dr = kind === 'mini' && S.bsK === 'strip' && S.drR ? drRead(S.drR, G) : null, sinkD = dr ? 0 : 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
   const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = strip ? Math.max(4, +S.bsH || 0) : baseHb(D), bd = strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
-  const rb = D / 2, rt = rb - (strip ? 1 : 0.25 * Hb);
+  const rb = D / 2, rt = rb - (strip ? dr ? 0.5 : 1 : 0.25 * Hb);
   const floorMin = S.wm ? BAND + 0.4 : 0.7;
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
   const extent = (bx1 - bx0 + 1) * cell, tabCx = own2 ? (sA + Lw - sB) / 2 : (bx0 + bx1 + 1) / 2 * cell, fy = bd && S.bsEdge ? 0.15 + ft / 2 - bd / 2 : 0;      // fy: the figure stands that far from the middle of the foot, toward its front edge
-  const tabW = strip ? Math.min(D - (own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
+  const tabW = strip ? Math.min(D - (dr ? 3 : own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
   const tabD = Math.max(1, Math.min(3 * f, Hb - floorMin - 0.3));
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2 + fy};
-  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
+  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -129,7 +129,7 @@ function backLines(G, bl, not) {
 function oneColour(M) { const by = new Map(), ci = monoIdx(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
 const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
 function buildModelIn() {
-  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'riser') return buildRiser(G, P); if (P.kind === 'fly') return buildFly(G, P); if (P.kind === 'step') return buildStep(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
+  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'riser') return buildRiser(G, P); if (P.kind === 'fly') return buildFly(G, P); if (P.kind === 'step') return buildStep(G, P); if (P.kind === 'leaf') return buildLeaf(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);
   const toMM = p => [p[0] * P.cell, p[1] * P.cell];
@@ -156,13 +156,15 @@ function buildModelIn() {
     const gs = mapGroups(trace(mask(inS), G.W, G.H, eps), toMM), at = [P.mag.x, P.mag.y], hole = circle(P.mag.r, 64).map(p => [p[0] + at[0], p[1] + at[1]]);
     add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) ? {outer:g.outer, holes:[...g.holes, hole]} : g), 0, P.mag.h)); P.backD = P.mag.h;
   }
+  const chan = P.dr ? drChan(G, P) : null;         // doors that open: the channels for their upper pins, see 06r-leaves.js
   if (nSunk) { add('figure', S.slab, body(mask(inS), P.backD, P.T - P.sinkD)); addM('figure', S.slab, i => inS(i) && !sunk[i], P.T - P.sinkD, P.T); }
+  else if (chan) { const z = Math.min(P.backD, LEAF.skin); if (z < LEAF.skin) add('figure', S.slab, body(mask(inS), z, LEAF.skin)); add('figure', S.slab, body(mask(i => inS(i) && !chan[i]), Math.max(P.backD, LEAF.skin), P.T)); for (const b of drSides(G, P, LEAF.skin)) add('figure', S.slab, b); addM('figure', S.slab, i => chan[i] === 1 && G.front[i] === S.slab, P.T + LEAF.cover, P.T + 1); }
   else add('figure', S.slab, body(mask(inS), P.backD, P.T));
   if (P.mag) P.backD = 0; else if (P.backD > 0) {
     const bl = i => ring && ring[i] ? S.slab : S.backMode === 'mirror' ? G.front[i] : (G.back && G.back[i] >= 0 ? G.back[i] : S.slab);
-    if (S.mono) { const L = backLines(G, bl, ring), z = Math.min(P.backD, 0.4); add('figure', S.slab, body(mask(i => inS(i) && !L[i]), 0, z)); if (P.backD > z) add('figure', S.slab, body(mask(inS), z, P.backD)); }
+    if (S.mono) { const L = backLines(G, bl, ring), z = Math.min(P.backD, 0.4); add('figure', S.slab, body(mask(i => inS(i) && (!L[i] || chan && chan[i])), 0, z)); if (P.backD > z) add('figure', S.slab, body(mask(i => inS(i) && !(chan && chan[i])), z, P.backD)); }
     else { const cols = new Set(); for (let i = 0; i < G.W * G.H; i++) if (inS(i)) cols.add(bl(i));
-      for (const ci of cols) add('figure', ci, body(mask(i => inS(i) && bl(i) === ci), 0, P.backD)); }
+      const low = chan && P.backD > LEAF.skin; for (const ci of cols) { add('figure', ci, body(mask(i => inS(i) && bl(i) === ci), 0, low ? LEAF.skin : P.backD)); if (low) addM('figure', ci, i => inS(i) && bl(i) === ci && !chan[i], LEAF.skin, P.backD); } }
   }
   // clean colour edges: a colour is pulled back where it touches another colour (a hairline black seam between them, never
   // thinner than one nozzle line); along black it keeps its full size unless "keep full size along black" is off, which
@@ -170,10 +172,10 @@ function buildModelIn() {
   // a larger area of another colour can print one layer lower
   const REC = S.recess ? recessSet(G) : {mask:new Uint8Array(G.W * G.H), n:0};
   P.nRecess = REC.n;
-  for (const ci of P.reliefIdx) for (const sk of [0, 1]) for (const rc of [0, 1]) {
+  for (const ci of P.reliefIdx) for (const sk of [0, 1]) for (const rc of [0, 1]) for (const ch of chan ? [0, 1] : [0]) {
     if ((sk && !nSunk) || (rc && !REC.n)) continue;
-    const z0 = sk ? P.T - P.sinkD : P.T, z1 = rc ? Math.max(P.T + P.layer, P.tops[ci] - P.layer) : P.tops[ci];
-    const sel = i => G.front[i] === ci && !!sunk[i] === !!sk && !!REC.mask[i] === !!rc;
+    const z0 = ch ? P.T + LEAF.cover : sk ? P.T - P.sinkD : P.T, zt = rc ? Math.max(P.T + P.layer, P.tops[ci] - P.layer) : P.tops[ci], z1 = ch ? Math.max(zt, P.T + 1) : zt;
+    const sel = i => G.front[i] === ci && !!sunk[i] === !!sk && !!REC.mask[i] === !!rc && (!chan || (chan[i] === 1) === !!ch);
     const gs = insetGroups(G, P, ci, sel, S.blackKeep ? 0 : S.edgeIn, S.colGap, sk && !S.blackKeep ? S.sinkClear : 0);
     if (gs.length) add('figure', ci, extrude(gs, z0, z1));
   }
@@ -181,8 +183,8 @@ function buildModelIn() {
   if (ring) add('figure', S.slab, extrude(P.ring.groups, 0, P.T));
   let wmStroke = 0; P.top = 0; if (P.kind === 'mini') {
   // tab
-  const x0 = P.tabCx - P.tabW / 2, x1 = P.tabCx + P.tabW / 2, ch = P.tabCh;
-  add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
+  const ch = P.tabCh;
+  for (const [x0, x1] of P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
   const mg = P.bm && P.bm.at.length ? P.bm : null; if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
   if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));

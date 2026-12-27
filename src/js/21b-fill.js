@@ -7,7 +7,7 @@ const flItem = (d, q) => ({id:newId(), q, map:{}, sig:setSig(d), d:{name:d.name,
 function flTry(extra) { const items = PL.items, sel = PL.sel; PL.items = items.concat(extra); try { const P = plPlan(); return {P, m:flMeasure(P)}; } finally { PL.items = items; PL.sel = sel; } }
 /* what is worth printing: minis that run low first, then favourites, own minis, and more of what is on the plates already */
 async function flWish() {
-  await stkLoad(); const out = [], seen = new Set(), add = (d, want, why) => { if (!d) return; const s = d.s || {}; if (['tile', 'clips', 'riser', 'kit', 'solid', 'step'].includes(s.kind) || s.bsMap) return; const k = stkKey(d); if (seen.has(k)) return; seen.add(k); out.push({d, want, why}); };
+  await stkLoad(); const out = [], seen = new Set(), add = (d, want, why) => { if (!d) return; const s = d.s || {}; if (['tile', 'clips', 'riser', 'kit', 'solid', 'step', 'leaf'].includes(s.kind) || s.bsMap) return; const k = stkKey(d); if (seen.has(k)) return; seen.add(k); out.push({d, want, why}); };
   if (STK.used) for (const x of stkRows().filter(x => x.need > 0).sort((a, b) => b.sold - a.sold || b.need - a.need)) add(stkDoc(x.e), Math.min(24, x.need), T(x.free > 0 ? 'runs low, {0} left' : 'sold out', x.free));
   if (GAL.data) for (const k of FAV) { const m = GAL.data.models.find(q => 's:' + q.id === k) || galChunksOf('all').map(c => (galChunkNow(c.id) || []).find(q => 's:' + q.id === k)).find(Boolean); if (m) add(galDoc(itSet(m)), 2, T('a favourite')); }
   for (const d of docsSorted()) if (d.star) add(d, 2, T('a favourite')); for (const i of PL.items) add(i.d, 4, T('more of the same')); for (const d of docsSorted()) if (!d.auto) add(d, 1, T('one of your minis')); return out;

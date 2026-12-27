@@ -1,0 +1,26 @@
+/* ================= weapons to swap: a mini has a small square peg on its hand, and a sword, staff or shield is a piece of its own with a square hole behind the fist =================
+   S.pegs: 'x,y;x,y' for a mini, in cells of its drawing, y down. MORE.arm is the loose piece: x, y say where its hole is, g is the play per side.
+   All pegs of one size class are alike, so every weapon fits every mini of that size. Both print flat, without supports. */
+const SWAP = {p:{tiny:1.8, small:2, medium:2.4, large:3, huge:3.6, gargantuan:4}, z:1.4, skin:0.6, g:0.12}; Object.assign(OWN0, {pegs:''}); S.pegs = '';
+Object.assign(MORE, {arm:{n:'Weapon to swap', h:[30, 5, 250], x:-1, y:-1, g:SWAP.g}}); KINDS.arm = MORE.arm.n; FLAT.arm = NOCLASS.arm = 1;
+const swPeg = () => SWAP.p[S.size] || 2.4, swSq = (x, y, a) => [[x - a, y - a], [x + a, y - a], [x + a, y + a], [x - a, y + a]];
+const pegRead = s => String(s || '').split(';').map(t => t.split(',').map(Number)).filter(q => q.length === 2 && q.every(v => v >= 0 && v < 400)).slice(0, 4);
+/* the pegs of a mini, on top of its colours; the last bit is a little slimmer, so that it finds the hole */
+function pegBodies(G, P, add, warn) {
+  P.pegs = []; if (P.kind !== 'mini' || !S.pegs) return; const p = swPeg(), a = p / 2; for (const [x, y] of pegRead(S.pegs)) { const ci = y < G.H && x < G.W ? G.front[Math.floor(y) * G.W + Math.floor(x)] : -1; if (ci < 0) { warn.push(T('A peg for a weapon hangs in the air. Move it onto the hand.')); continue; }
+    const X = x * P.cell, Y = (G.H - y) * P.cell, z0 = ci === S.slab ? P.T : P.tops[ci] ?? P.T, z1 = r02(P.ft + SWAP.z); P.pegs.push({x:X, y:Y, p, z:z1}); add('figure', ci, extrude([{outer:swSq(X, Y, a), holes:[]}], z0, r02(z1 - 0.4))); add('figure', ci, extrude([{outer:swSq(X, Y, a - 0.15), holes:[]}], r02(z1 - 0.4), z1)); }
+}
+/* ---- the loose piece ---- */
+function armParams(P, o) {
+  const G = S.grid, c = o.h / G.H, Z = r02(SWAP.z + 0.2), T_ = r02(Z + SWAP.skin), a = swPeg() / 2 + Math.max(0, Math.min(0.5, o.g)), rel = {}; for (const k of Object.keys(P.tops)) rel[k] = Math.max(0.4, Math.min(0.8, Math.round((P.tops[k] - P.T) / 0.2) * 0.2)); if (o.x < 0 || o.y < 0) { const m = kindMass(G), q = moSpot((x, y) => { const X = Math.floor(x / c), Y = G.H - 1 - Math.floor(y / c); return X >= 0 && Y >= 0 && X < G.W && Y < G.H && G.front[Y * G.W + X] >= 0; }, G.W * c, o.h, 2 * a, 2 * a, m[0] * c, m[1] * c, c); if (q) { o.x = q.x / c; o.y = G.H - q.y / c; } else { o.x = m[0]; o.y = G.H - m[1]; o.bad = 1; } }
+  Object.assign(o, {c, a, Z, X:o.x * c, Y:(G.H - o.y) * c}); for (const k of Object.keys(P.tops)) P.tops[k] = r02(T_ + rel[k]); Object.assign(P, {cell:c, T:T_, backD:moBack(G) ? 0.4 : 0, ft:r02(Math.max(T_, ...P.reliefIdx.map(i => P.tops[i]))), figW:G.W * c, figH:o.h, tabCx:G.W * c / 2, raiseTop:T_, rN:0, nSunk:0, sinkD:0, ring:null, hull:[[0, 0], [G.W * c, 0], [G.W * c, o.h], [0, o.h]], am:o}); return P;
+}
+function buildArm(G, P) {
+  const o = P.am, c = o.c, GB = moBack(G), parts = new Map(), warn = [], add = (ci, b) => { if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }, eps = Math.min(0.1, 0.01 / c), put = (ci, gs, a, b) => { if (gs.length && b > a) add(ci, extrude(gs, a, b)); };
+  const cells = pred => { const m = new Uint8Array(G.W * G.H); let n = 0; for (let i = 0; i < m.length; i++) if (G.front[i] >= 0 && pred(i)) { m[i] = 1; n++; } return n ? mapGroups(trace(m, G.W, G.H, eps), p => [p[0] * c, p[1] * c]) : []; }, near = i => { const x = i % G.W, y = (i - x) / G.W, r = o.a + 0.2; return (x + 1) * c > o.X - r && x * c < o.X + r && (G.H - y) * c > o.Y - r && (G.H - y - 1) * c < o.Y + r; }, at = [o.X, o.Y], cut = (gs, a) => gs.map(g => pip(at, g.outer) && !g.holes.some(h => pip(at, h)) ? {outer:g.outer, holes:[...g.holes, swSq(o.X, o.Y, a)]} : g);
+  /* the side on the bed: the back in colour, with the mouth of the hole a little wider */
+  const z1 = 0.4; if (P.backD) { const bl = i => near(i) ? S.slab : GB[i] >= 0 ? GB[i] : S.slab; for (const ci of new Set([S.slab, ...[...new Set(GB)].filter(v => v >= 0)])) { const gs = cells(i => bl(i) === ci); put(ci, ci === S.slab ? cut(gs, o.a + 0.15) : gs, 0, z1); } } else put(S.slab, cut(cells(() => true), o.a + 0.15), 0, z1);
+  put(S.slab, cut(cells(() => true), o.a), z1, o.Z); put(S.slab, cells(() => true), o.Z, P.T); for (const ci of P.reliefIdx) put(ci, insetGroups(G, P, ci, i => G.front[i] === ci, S.blackKeep ? 0 : S.edgeIn, S.colGap, 0), P.T, P.tops[ci]);
+  let thin = false; const on = (x, y) => { const X = Math.floor(x / c), Y = G.H - 1 - Math.floor(y / c); return X >= 0 && Y >= 0 && X < G.W && Y < G.H && G.front[Y * G.W + X] >= 0; }, r = o.a + 0.7; for (let i = 2; i <= 6; i++) for (const [x, y] of [[-r + r * i / 4, -r], [-r + r * i / 4, r], [-r, -r + r * i / 4], [r, -r + r * i / 4]]) if (!on(o.X + x, o.Y + y)) thin = true; if (thin) warn.push(T('There is little material around the hole. Move it to a wider spot, or draw a fist around the handle.')); if (S.pixel && c < 0.8) warn.push(T('Pixels are {0} mm wide. Single-pixel details under about 0.8 mm may not print cleanly with a 0.4 mm nozzle.', fx(c, 2)));
+  return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn};
+}

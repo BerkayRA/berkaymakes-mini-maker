@@ -1,5 +1,6 @@
 /* ================= the choices for a pin, earrings, a bookmark, a cake topper, a cookie cutter, a stamp and a lamp (06u-more.js), an ornament, a gift tag and a door sign (06w-gifts.js) ================= */
 const MO_UI = {
+  arm:[['x', 'Hole: from the left (pixels)', [0, 250, 0.5]], ['y', 'Hole: from the top (pixels)', [0, 250, 0.5]], ['g', 'Room around the peg, per side (mm)', [0, 0.4, 0.01]]],
   coin:[['t', 'Thickness (mm)', [2, 8, 0.2]], ['k', 'What it shows', [['all', 'Whole figure'], ['head', 'Portrait']]], ['m', 'A magnet in the back', [0, 1]], ['mag', 'Magnet', null, o => o.m]],
   pin:[['k', 'On its back', [['bar', 'Bar pin'], ['pad', 'Round pin'], ['mag', 'Magnet']]], ['l', 'Length of the pin', [[15, '15 mm'], [20, '20 mm'], [25, '25 mm'], [30, '30 mm']], o => o.k === 'bar'], ['mag', 'Magnet', null, o => o.k === 'mag']],
   ear:[['d', 'Hole for the hook (mm)', [1, 4, 0.1]], ['p', 'A pair, one the mirror of the other', [1, 2]]],
@@ -15,6 +16,7 @@ const MO_NOTE = {
   pin:{bar:'The pocket on the back takes a metal bar pin of that length. Glue it in.', pad:'The pocket on the back takes the round plate of a clutch pin, 10 mm wide. Glue it in.', mag:'The pocket on the back takes a magnet. A second one behind the cloth holds the badge without a hole.'},
   ear:'Put a small ring through the hole and hang it on the hook. The backs show the back of the mini.', mark:'The strip goes between the pages and the figure looks out on top. Everything lies flush, so the book closes.',
   topper:'Wrap the stick or put it into a straw before it goes into the cake: printed plastic is not made for food.', cutter:'It prints with its blade up. It cuts the cookie the way you drew it. Wash it by hand in lukewarm water, and do not leave dough on it.', stamp:'It prints mirrored, so that the stamp comes out right. Glue the handle into its slot.',
+  arm:'It sits on the peg in the hand of a mini and can be swapped for another one. All pegs of one size are alike.',
   coin:'One colour, with the lines of the drawing cut in. On the plates it can also be printed from the filament that colour changes would throw away.',
   lamp:'The front prints on its face, only three layers thick where light comes through. Stick an LED strip for USB, 5 volts, around the inside of the box, lead its cable out below and push the front in.',
   orn:'Frame, banner and mini are one piece, in colour on both sides. The words can be read from the front and from behind.', gift:'Leave the words empty for two lines to write on by hand. The back stays free.', door:'It hangs on the door handle. The back lies flush and shows the back of the mini, with words of its own if you like.'};

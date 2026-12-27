@@ -52,7 +52,7 @@ export function boxPage({ inline = false, flags = '', data = '' } = {}) {
   h = once(h, '<!--LIBS-->', (inline ? `${BESIDE}<script>${rd('three.min.js').replace(/<\/script/g, '<\\/script')}</script>\n<script type="text/plain" id="engineSrc">${boxEngine().replace(/<\/script/g, '<\\/script')}</script>` : '<script src="../three.min.js"></script>') + (flags ? `\n<script>${flags}</script>` : ''));
   h = once(h, '<!--DATA-->', data); const i = h.indexOf('/*APP*/'); return h.slice(0, i) + app + h.slice(i + 7);
 }
-const PLAIN = new Set(['Archive', 'Modern dragons', 'Vintage dragons', 'Class and race heroes', 'Creatures and everything else', 'Lid open', 'Lid closed', 'Plates', 'Terrain', 'Showcase', 'Cards', 'Workshop', 'Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan', 'Contents', 'Bases', 'Size', 'Lid', 'Art', 'Stacking', 'Fit', 'Files', 'Black', 'White', 'Silver', 'Yellow', 'Green', 'Dark green', 'Gold', 'Blue', 'Brown', 'Violet', 'Red', 'Skin']);
+const PLAIN = new Set(['Archive', 'Modern dragons', 'Vintage dragons', 'Class and race heroes', 'Creatures and everything else', 'Lid open', 'Lid closed', 'Plates', 'Terrain', 'Voxel', 'Showcase', 'Cards', 'Workshop', 'Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan', 'Contents', 'Bases', 'Size', 'Lid', 'Art', 'Stacking', 'Fit', 'Files', 'Black', 'White', 'Silver', 'Yellow', 'Green', 'Dark green', 'Gold', 'Blue', 'Brown', 'Violet', 'Red', 'Skin']);
 
 /* ---- the Archive: one page for three places. forge = archive/ in the suite (locked files), artifact = a family's page on claude.ai, offline = one file with everything inside ----
    arc: what the page finds in window.ARC (see src/archive/app.js); head: extra tags; title: the page's title */

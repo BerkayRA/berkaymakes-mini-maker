@@ -1486,6 +1486,7 @@
 "Puts the whole list into a link or a file, to open it on your phone or another computer.": "Tüm listeyi bir bağlantıya veya dosyaya koyar; telefonunda ya da başka bir bilgisayarda açabilirsin.",
 "Puts these minis into a dungeon with walls and torches. Turn it in 3D and take a picture.": "Bu minyatürleri duvarlı, meşaleli bir zindana koyar. 3B olarak döndür ve resmini çek.",
 "QR code": "QR kodu",
+"Quarter turn": "Çeyrek tur",
 "Quick": "Hızlı",
 "Quiver": "Sadak",
 "Raise some squares first.": "Önce birkaç kareyi yükselt.",
@@ -1782,6 +1783,7 @@
 "Takes squares away. Empty squares are not printed.": "Kareleri kaldırır. Boş kareler basılmaz.",
 "Takes voxels away. On the surface it digs into the piece. The right mouse button erases too.": "Vokselleri siler. Yüzeyde parçanın içine oyar. Farenin sağ tuşu da siler.",
 "Tall": "Yükseklik",
+"Tall and slim": "Yüksek ve ince",
 "Tan": "Açık kahverengi",
 "Tankard": "Kupa",
 "Tap a mini to add it. Tap again for more copies.": "Eklemek için miniye dokun. Daha fazla adet için yeniden dokun.",
@@ -2103,6 +2105,7 @@
 "Vintage dragons v19": "Klasik ejderhalar v19",
 "Vintage dragons v20 (experimental)": "Klasik ejderhalar v20 (deneysel)",
 "Vintage dragons v21 (experimental)": "Klasik ejderhalar v21 (deneysel)",
+"Vintage revised, draft 1": "Yenilenmiş klasikler, taslak 1",
 "Violet": "Mor",
 "Volcano": "Yanardağ",
 "Voxel": "Voksel",
@@ -2264,6 +2267,7 @@
 "clips": "klips",
 "cost of one capsule": "bir kapsülün maliyeti",
 "designs": "tasarım",
+"draft 1": "taslak 1",
 "each": "tanesi",
 "empty": "boş",
 "ended": "sonlandı",
@@ -2527,7 +2531,5 @@
 "“{0}” is on the plate planner.": "“{0}” tabla planlayıcıda.",
 "“{0}” is on your parts shelf.": "“{0}” parça rafında.",
 "“{0}” is still open": "“{0}” hâlâ açık",
-"“{0}”: {1} in stock.": "“{0}”: stokta {1}.",
-"Tall and slim": "Yüksek ve ince",
-"Quarter turn": "Çeyrek tur"
+"“{0}”: {1} in stock.": "“{0}”: stokta {1}."
 }

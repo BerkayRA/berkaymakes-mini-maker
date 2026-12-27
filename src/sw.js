@@ -38,7 +38,7 @@ self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(
 
 self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return; const f = rel(q.url); if (f === null || /^(classic|offline)\//.test(f)) return;
-  if (/\.enc$/.test(f)) { e.respondWith((async () => {
+  if (/\.(enc|gz)$/.test(f)) { e.respondWith((async () => {
     const p = await caches.open(PARTS), hit = await p.match(q.url); if (hit) return hit;
     try { const r = await fetch(q); if (r.status === 200) e.waitUntil(p.put(q.url, r.clone())); return r; } catch (err) { return (await p.match(q.url, {ignoreSearch:true})) || Response.error(); }
   })()); return; }

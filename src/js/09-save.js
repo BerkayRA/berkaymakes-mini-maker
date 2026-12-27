@@ -61,7 +61,7 @@ async function shareFile(blob, name, title, say) {
   say(T('Sharing is not available here, so the picture was saved instead. You can send it from your photos or files.'));
 }
 const SHARE = {S:1080, foot:132, bg:'#F4ECD2', ink:'#0D0D0D', bone:'#F4ECD2', fire:'#F56425'};
-async function shareFonts() { try { await Promise.all([document.fonts.load('52px "Germania One"'), document.fonts.load('30px Alegreya')]); } catch (e) {} }
+async function shareFonts() { try { await Promise.all([document.fonts.load('52px "Germania One"'), document.fonts.load('30px "Alegreya Num"', '0'), document.fonts.load('30px Alegreya')]); } catch (e) {} }
 function shareFooter(x, caption) {             // soot band with the name on the left and the BerkayMakes mark on the right
   const {S, foot} = SHARE; x.fillStyle = SHARE.ink; x.fillRect(0, S - foot, S, foot);
   x.fillStyle = SHARE.fire; x.fillRect(0, S - foot, S, 6);
@@ -69,7 +69,7 @@ function shareFooter(x, caption) {             // soot band with the name on the
   let t = caption; while (x.measureText(t).width > S - 440 && t.length > 4) t = t.slice(0, -2) + '…';
   x.fillText(t, 48, S - foot / 2 + 3);
   x.textAlign = 'right'; x.fillStyle = SHARE.fire; x.font = '44px "Germania One", Georgia, serif'; x.fillText('BerkayMakes', S - 48, S - foot / 2 - 10);
-  x.fillStyle = '#c9bfa5'; x.font = 'italic 24px Alegreya, Georgia, serif'; x.fillText(T('Layered Mini Maker'), S - 48, S - foot / 2 + 30);
+  x.fillStyle = '#c9bfa5'; x.font = 'italic 24px "Alegreya Num",Alegreya,Georgia,serif'; x.fillText(T('Layered Mini Maker'), S - 48, S - foot / 2 + 30);
 }
 const canvasBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
 async function shareMini() {                    // the 3D preview as a square picture

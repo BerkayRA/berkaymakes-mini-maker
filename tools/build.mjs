@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname), rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const req = createRequire(process.env.FORGE_NODE || path.join(ROOT, 'x.js')); let esbuild = null; try { esbuild = req('esbuild'); } catch (e) { console.warn('esbuild not found: the page is built without shrinking (npm i esbuild, or set FORGE_NODE)'); }
 export const VERSION = process.env.FORGE_VERSION || new Date().toISOString().slice(0, 10).replace(/-/g, '.');
-const FONTS = [['Germania One', 'germania-one', 400], ['Alegreya', 'alegreya', '400 900'], ['Grenze Gotisch', 'grenze-gotisch', '100 900'], ['IBM Plex Mono', 'ibm-plex-mono', 500]];
+const FONTS = [['Germania One', 'germania-one', 400], ['Alegreya', 'alegreya', '400 900'], ['Alegreya Num', 'alegreya-num', '400 900'], ['Grenze Gotisch', 'grenze-gotisch', '100 900'], ['IBM Plex Mono', 'ibm-plex-mono', 500]];
 export const fontCSS = (inline, base = '', only) => FONTS.filter(f => !only || only.includes(f[1])).map(([n, f, w]) => `@font-face{font-family:"${n}";src:url(${inline ? 'data:font/woff2;base64,' + fs.readFileSync(path.join(ROOT, 'fonts', f + '.woff2')).toString('base64') : base + 'fonts/' + f + '.woff2'}) format("woff2");font-weight:${w};font-display:swap}`).join('\n');
 const ICONS = JSON.parse(rd('src/icons.json'));
 export const sprite = names => `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${Object.entries(ICONS).filter(([k]) => !names || names.includes(k)).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v.replace(/'/g, '"')}</symbol>`).join('')}</svg>`;
@@ -64,7 +65,7 @@ export function archivePage({ mode = 'forge', arc = {}, title = 'Mini Archive', 
   const app = shrinkJS('{\n' + once(shared, '__TR__', JSON.stringify(used)) + '\n' + own + '\n}').replace(/<\/script/g, '<\\/script'), icon = fs.readFileSync(path.join(ROOT, 'favicon.png')).toString('base64');
   let h = once(html, '<!--TITLE-->', title); h = once(h, '<!--OLD-->', mode === 'forge' ? OLD.exec(rd('src/box/page.html'))[1] : ''); h = once(h, '<!--META-->', head); h = once(h, '<!--THEME-->', mode === 'artifact' ? '' : ' data-theme="dark"'); h = once(h, '<!--FIT-->', mode === 'artifact' ? '' : ', viewport-fit=cover'); h = once(h, '/*OWNTHEME*/', mode === 'artifact' ? '' : "try { t = localStorage.getItem('forge-theme') || 'dark'; } catch (e) {}");
   h = once(h, '<!--HEADLINKS-->', inline ? `<link rel="icon" href="data:image/png;base64,${icon}">` : '<link rel="manifest" href="../manifest.webmanifest">\n<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
-  h = once(h, '/*FONTS*/', fontCSS(inline, '../', ['germania-one', 'alegreya', 'ibm-plex-mono'])); h = once(h, '/*CSS*/', shrinkCSS(['src/css/forge.css', 'src/css/shell.css', 'src/css/views.css', 'src/archive/archive.css'].map(rd).join('\n')));
+  h = once(h, '/*FONTS*/', fontCSS(inline, '../', ['germania-one', 'alegreya', 'alegreya-num', 'ibm-plex-mono'])); h = once(h, '/*CSS*/', shrinkCSS(['src/css/forge.css', 'src/css/shell.css', 'src/css/views.css', 'src/archive/archive.css'].map(rd).join('\n')));
   const lock = rd('src/views/dialogs.html'); h = once(h, '<!--LOCK-->', mode === 'forge' ? lock.slice(0, lock.indexOf('<div class="veil" id="edHelp"')).trim() : '');
   h = once(h, '<!--RAIL-->', RAILV.map(v => `<a href="../#${v}">{{i:${v}}}<span data-t>${v[0].toUpperCase() + v.slice(1)}</span></a>`).join('\n    '));
   h = once(h, '<!--SPRITE-->', sprite([...new Set([...h.matchAll(/\{\{i:(\w+)/g), ...own.matchAll(/\bic\('(\w+)'/g)].map(m => m[1]).concat('cloud', 'check'))])); h = icons(h); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim());
@@ -84,8 +85,10 @@ export function classicPage({ inline = false } = {}) {
 }
 const RAILV = ['plates', 'terrain', 'showcase', 'cards', 'workshop'];
 const encs = dir => fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.enc')).map(f => dir + '/' + f) : [];
-export const partFiles = () => ['print.enc', 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');
+export const partFiles = () => ['print.enc', 'rules.gz', 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');
+export const rulesFile = () => zlib.gzipSync(JSON.stringify(JSON.parse(rd('src/rules/monsters.json'))), { level: 9 });      // the numbers of the monsters (tools/rules.mjs)
 if (process.argv[1] === new URL(import.meta.url).pathname) {
+  fs.writeFileSync(path.join(ROOT, 'rules.gz'), rulesFile());
   const parts = {}, tags = {}; for (const f of partFiles()) { const b = fs.readFileSync(path.join(ROOT, f)); tags[f] = crypto.createHash('sha256').update(b).digest('hex').slice(0, 10); parts[f] = [b.length, tags[f]]; }
   const aparts = {}; for (const f of archFiles()) { const b = fs.readFileSync(path.join(ROOT, f)); tags[f] = crypto.createHash('sha256').update(b).digest('hex').slice(0, 10); aparts[f.slice(8)] = [b.length, tags[f]]; }
   const html = page({ flags: 'window.FORGE_PARTS=' + JSON.stringify(parts) + ';window.FORGE_ARCHIVE=1' }); fs.writeFileSync(path.join(ROOT, 'index.html'), html);
@@ -94,6 +97,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const old = classicPage(); if (old) { fs.mkdirSync(path.join(ROOT, 'classic'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'classic/index.html'), old); const cf = ['../fonts/classic-alegreya-regular.woff', '../fonts/classic-alegreya-bold.woff', '../fonts/classic-germania-one.woff', '../apple-touch-icon.png', '../favicon.png']; fs.writeFileSync(path.join(ROOT, 'classic/classic.appcache'), `CACHE MANIFEST\n# ${VERSION} ${crypto.createHash('sha256').update(old).digest('hex').slice(0, 10)}\nCACHE:\nindex.html\n${cf.join('\n')}\nNETWORK:\n*\n`); }
   const shell = ['./', 'index.html', 'box/index.html', 'box/engine.js', 'box/manifest.webmanifest', 'archive/index.html', 'three.min.js', 'manifest.webmanifest', ...FONTS.map(f => `fonts/${f[1]}.woff2`), 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
   const hash = crypto.createHash('sha256'); for (const f of shell.slice(1)) hash.update(fs.readFileSync(path.join(ROOT, f)));
-  fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc'])).replace('__PARTS__', JSON.stringify(tags)));
+  fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc', 'rules.gz'])).replace('__PARTS__', JSON.stringify(tags)));
   console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'box', (box.length / 1e3).toFixed(0) + ' KB', 'archive', (arc.length / 1e3).toFixed(0) + ' KB', 'classic', old ? (old.length / 1e3).toFixed(0) + ' KB' : '-', 'version', VERSION, 'parts', Object.keys(tags).length);
 }

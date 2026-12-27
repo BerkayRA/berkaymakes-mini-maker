@@ -1,0 +1,5 @@
+/* own corrections of minis of the Gallery */
+.galfix{position:absolute;left:12px;top:12px;color:var(--acc);pointer-events:none}.galfix .ic{width:16px;height:16px}
+.fixn{border:1px solid var(--acc);border-radius:10px;padding:10px 12px 12px;display:grid;gap:6px}.fixn b{display:flex;align-items:center;gap:7px;font-weight:600}.fixn b .ic{width:17px;height:17px;color:var(--acc)}.fixn span{font-size:14px;color:var(--mute)}.fixn button span{font-size:inherit;color:inherit}
+.f-phone .fixing .edtaskb{grid-template-columns:auto 1fr}
+.f-phone .galhead{flex-wrap:wrap}.f-phone .galphone{min-width:150px}.f-phone #galTools,.f-phone #galFixes{flex-basis:100%}.f-phone #galTools[hidden],.f-phone #galFixes[hidden]{display:none}.f-phone #galTools button,.f-phone #galFixes button{width:100%;justify-content:center}

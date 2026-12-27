@@ -4,7 +4,7 @@ function recolour(d, m, base, name) {
   const lo = h => h.toLowerCase(), to = h => h && m.get(lo(h)) || h, s = d.s ? JSON.parse(JSON.stringify(d.s)) : {hMed:REF_H}, pal = d.pal.map(to), xc = (s.xc || '').split(',').filter(Boolean).map(to); for (const k of ['topA', 'topB', 'tokRim', 'bnC', 'rgC']) if (s[k]) s[k] = to(s[k]);
   const c = Object.assign({}, s.col); for (const k of ['slab', 'base', 'wm']) if (c[k]) c[k] = to(c[k]); if (c.order) c.order = c.order.map(h => h === 'R' ? h : to(h));
   if (base) { c.base = base; if (!pal.concat(xc).some(h => lo(h) === lo(base))) xc.push(base); const all = pal.filter(h => lo(h) !== lo(base)); if (all.length) c.wm = all.reduce((a, h) => contrast(h, base) > contrast(a, base) ? h : a, all[0]); }
-  s.xc = xc.join(','); s.col = Object.keys(c).length ? c : null; return Object.assign({}, d, {id:null, name:name.slice(0, 60), pal, s, star:undefined, auto:undefined, t:Date.now(), u:Date.now()});
+  s.xc = xc.join(','); s.col = Object.keys(c).length ? c : null; return Object.assign({}, d, {id:null, gid:undefined, name:name.slice(0, 60), pal, s, star:undefined, auto:undefined, t:Date.now(), u:Date.now()});
 }
 /* the colour that makes the gang: the largest one below the head that is neither outline, skin nor metal */
 function clanSlot(d) {

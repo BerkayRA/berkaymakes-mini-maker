@@ -27,7 +27,7 @@ const CONDS = [
 /* one ring as a mini: its drawing is the sign, its settings say what goes around */
 function ringDoc(o) {                               // o: {name, word, sign (rows) or null, no, style, cls, body, ink, gap}
   const rows = (o.sign || CONDS[0][5]).split('/'), w = Math.max(...rows.map(r => r.length)), h = rows.length, W = w + 4, H = h + 2, f = new Uint8Array(W * H); rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') f[(y + 1) * W + x + 2] = 1; }); const cls = SIZES[o.cls] ? o.cls : 'medium';
-  return {id:null, name:o.name, W, H, pal:[o.ink], cls, f, b:null, s:{hMed:REF_H, size:cls, baseD:SIZES[cls].base, factor:SIZES[cls].f, kind:'ring', rgK:o.style, rgTxt:o.style === 'word' ? o.word || o.name : '', tokNo:o.no || 0, rgGap:o.gap === undefined ? 0.25 : o.gap, rgC:o.ink, xc:o.body, col:{slab:o.ink, base:o.body, wm:o.ink, order:[]}, mirror:false}, t:Date.now(), u:Date.now()};
+  return {id:null, name:o.name, W, H, pal:[o.ink], cls, f, b:null, s:{hMed:REF_H, size:cls, baseD:SIZES[cls].base, factor:SIZES[cls].f, kind:'ring', rgK:o.style, rgTxt:o.style === 'word' ? o.word || o.name : '', tokNo:o.no || 0, rgGap:o.gap === undefined ? fitOf('ringfit', 0.25, 0, 1) : o.gap, rgC:o.ink, xc:o.body, col:{slab:o.ink, base:o.body, wm:o.ink, order:[]}, mirror:false}, t:Date.now(), u:Date.now()};
 }
 /* the closest of your spools, so the picture shows what comes off the printer; white letters, or black ones where white would not show */
 const onShelf = h => { const l = shelfOn(); return (l.length ? l.reduce((a, f) => hexDist(h, f.hex) < hexDist(h, a.hex) ? f : a, l[0]).hex : h).toLowerCase(); };

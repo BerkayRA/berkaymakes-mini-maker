@@ -90,7 +90,7 @@ function edInit() {
   try { const d = JSON.parse(localStorage.getItem('lmm-editor-v1') || 'null');
     if (d && d.W && d.H && d.px) { const dec = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)); E.W = d.W; E.H = d.H;
       E.pages.front = dec(d.px); E.pages.back = d.back ? dec(d.back) : null; E.page = 'front'; E.px = E.pages.front;
-      E.pal = d.pal; E.cls = d.cls || 'medium'; E.name = d.name || ''; E.docId = d.id || null; E.cur = Math.min(2, E.pal.length); return; } } catch (e) {}
+      E.pal = d.pal; E.cls = d.cls || 'medium'; E.name = d.name || ''; E.docId = d.id || null; if (!d.id && d.from && typeof d.from.id === 'string') { E.from = {id:d.from.id, c:String(d.from.c || ''), s:String(d.from.s || '')}; E.fix = !!d.fix; } E.cur = Math.min(2, E.pal.length); return; } } catch (e) {}
   const grid = svg => { const g = []; for (const [, fill, d] of svg.matchAll(/<path fill="(#[0-9a-fA-F]{6})" d="([^"]+)"/g)) for (const [, x, y, w, h] of d.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)h-\d+z/g)) for (let yy = +y; yy < +y + +h; yy++) for (let xx = +x; xx < +x + +w; xx++) g.push([xx, yy, fill]); return g; };
   const W = REF.W + 4, H = REF.H + 2, L = new Int16Array(W * H).fill(-1), cols = [...new Set(REF.g.values())];
   for (const [key, fill] of REF.g) { const [x, y] = key.split(',').map(Number); L[(y - REF.y0 + 2) * W + (x - REF.x0 + 2)] = cols.indexOf(fill); }

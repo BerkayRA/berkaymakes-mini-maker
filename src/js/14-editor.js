@@ -629,7 +629,7 @@ function edPanel() {
 let edSaveT = 0;
 function edTouch() { clearTimeout(edSaveT); edSaveT = setTimeout(() => { try {
   const enc = a => { let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
-  localStorage.setItem('lmm-editor-v1', JSON.stringify({W:E.W, H:E.H, pal:E.pal, cls:E.cls, name:E.name, id:E.docId, px:enc(E.pages.front), back:E.pages.back ? enc(E.pages.back) : null})); } catch (e) {} }, 600); }
+  localStorage.setItem('lmm-editor-v1', JSON.stringify({W:E.W, H:E.H, pal:E.pal, cls:E.cls, name:E.name, id:E.docId, from:E.from, fix:E.fix, px:enc(E.pages.front), back:E.pages.back ? enc(E.pages.back) : null})); } catch (e) {} }, 600); }
 function edChanged(full) { if (E.page === 'back') syncBack(); edDraw(); edTouch(); drawMoved(); clearTimeout(edChanged.t); edChanged.t = setTimeout(edPanel, full ? 0 : 150); }
 
 edRoot.addEventListener('click', e => { const b = e.target.closest('button[data-tool],button[data-act]'); if (!b) return;

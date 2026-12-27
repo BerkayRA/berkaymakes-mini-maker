@@ -120,6 +120,6 @@ table{width:100%;border-collapse:collapse}
 .shake{animation:shake .35s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .toasts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom) + var(--tabh,0px));transform:translateX(-50%);z-index:120;display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:12px;background:#0B0807;color:#F4ECD2;border:1px solid var(--acc);box-shadow:var(--shadow);font-weight:600;animation:dlg .16s ease-out}
-.toast button{min-height:30px;padding:3px 10px;background:transparent;color:#F4ECD2;border-color:#6B5D4F}
+.toast button{flex:none;white-space:nowrap;min-height:30px;padding:3px 10px;background:transparent;color:#F4ECD2;border-color:#6B5D4F}
 .toast.out{opacity:0;transition:opacity .25s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -38,4 +38,4 @@ function ntCard() {
   if (l.length > 4) b.append(el$('p', 'note', esc(T('{0} more in the print log.', l.length - 4)))); b.append(btn$(l.length ? 'Add another' : 'Note how it printed', 'plus', () => noteAdd(docSnap())));
 }
 document.addEventListener('forge-notes', () => { if (!MODEL) return; warnsDraw(); ntCard(); if (VIEW === 'plates' && PL.plan) plDraw(); if (VIEW === 'workshop' && SHOP.tab === 'log') shopDraw(); });
-act$('Workshop', 'Test prints', 'check', () => { SHOP.tab = 'log'; go('workshop'); }); setTimeout(ntLoad, 1200);
+act$('Workshop', 'Notes on your test prints', 'check', () => { SHOP.tab = 'log'; go('workshop'); }); setTimeout(ntLoad, 1200);

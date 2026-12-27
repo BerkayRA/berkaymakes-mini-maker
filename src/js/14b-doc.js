@@ -1,6 +1,7 @@
 /* ================= one mini, two views: the drawing and the print stay in step ================= */
 let LINKED = false, syncSig = '', syncing = null;
-E.docId = null;
+/* what is on the drawing board: docId when it is one of My minis, from when it came out of the Gallery (15d-fixes.js: {id, c: its part, s: the sign of the drawing when it was opened or saved}), fix while it is being corrected. Another docId ends both */
+{ let id = null; Object.defineProperty(E, 'docId', {enumerable:true, configurable:true, get:() => id, set(v) { id = v; E.from = null; E.fix = false; }}); } E.docId = null;
 const fnv = (a, h = 0x811c9dc5) => { if (!a) return h ^ 77; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 0x01000193); return h >>> 0; };
 const drawSig = () => `${E.W}x${E.H}|${E.pal.join()}|${E.cls}|${fnv(E.pages.front)}|${E.pages.back ? fnv(E.pages.back) : ''}`;
 const SETK = ['size', 'hMed', 'baseD', 'factor', 'relief', 'clear', 'sink', 'sinkMax', 'edgeIn', 'colGap', 'sinkClear', 'blackKeep', 'recess', 'nozzle', 'raiseLevel', 'raiseLower', 'wm', 'wmSize', 'thickScale', 'x2d', ...Object.keys(OWN0)];
@@ -46,14 +47,14 @@ function drawFromMini() {
 const docSnap = () => ({name:(E.name || '').trim() || 'mini', W:E.W, H:E.H, pal:E.pal.slice(), cls:E.cls, f:E.pages.front.slice(), b:E.pages.back ? E.pages.back.slice() : null, s:miniSet()});
 const docSig = d => `${d.W}x${d.H}|${d.pal.join()}|${d.cls}|${fnv(d.f)}|${d.b ? fnv(d.b) : ''}|${d.name}`;
 const docHere = () => E.docId && DOCS.list.find(d => d.id === E.docId);
-const docDirty = () => { const d = docHere(); return !d || docSig(d) !== docSig(docSnap()); };
+const docDirty = () => { const d = docHere(); return d ? docSig(d) !== docSig(docSnap()) : E.from ? E.from.s !== docSig(docSnap()) : true; };
 function docState() {
   const d = docHere(), dirty = docDirty(), b = $('edGalAdd'); if (!b) return;
   b.querySelector('span').textContent = T(!d ? 'Keep' : dirty ? 'Update' : 'Kept'); b.classList.toggle('kept', !!d && !dirty);
-  $('edSaved').textContent = d ? T(dirty ? 'Changed since you kept it' : 'In My minis') : '';
+  $('edSaved').textContent = d ? T(dirty ? 'Changed since you kept it' : 'In My minis') : E.from ? T(E.fix ? '' : dirty ? 'From the Gallery, changed' : 'From the Gallery') : ''; fixBar();
 }
-async function docKeep() {
-  commitFloat(); if (!bbox(E.pages.front)) { toast(T('Draw something first.')); return; } if (E.pages.back) syncBack();
+async function docKeep(own) {      // own: into My minis, also while a mini of the Gallery is being corrected
+  commitFloat(); if (!bbox(E.pages.front)) { toast(T('Draw something first.')); return; } if (E.pages.back) syncBack(); if (own !== true && await fixAsk()) return;
   const now = Date.now(), old = docHere(), d = docSnap(); if (LINKED && VIEW !== 'draw') d.name = (S.name || d.name).trim() || d.name;
   Object.assign(d, {id:old && !old.auto ? old.id : old ? old.id : newId(), t:old ? old.t : now, u:now, star:!!(old && old.star)}); E.docId = d.id; E.name = d.name;
   await docPut(d); tapeKeep(); docState(); edTouch(); toast(T(old && !old.auto ? 'Updated “{0}” in My minis.' : 'Kept “{0}” in My minis.', d.name), {action:() => { GAL.set = 'mine'; go('gallery'); }, label:T('Show'), id:'keep'});
@@ -69,7 +70,7 @@ async function docOpen(d, where) {
   if (!where && d.s && d.s.vxO && d.s.kind === 'solid') { veOpen(d); return; }      // drawn in the Voxel Editor
   docStash(); E.W = d.W; E.H = d.H; E.pages.front = Uint8Array.from(d.f); E.pages.back = d.b ? Uint8Array.from(d.b) : null; E.page = 'front'; E.px = E.pages.front;
   E.pal = d.pal.slice(); E.cls = SIZES[d.cls] ? d.cls : 'medium'; E.name = d.name; E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; E.undo = []; E.redo = [];
-  E.docId = DOCS.list.some(x => x.id === d.id) ? d.id : null; edFit(); edChanged(true); LINKED = true; await syncMini(d.s || miniDefaults());
+  E.docId = DOCS.list.some(x => x.id === d.id) ? d.id : null; if (d.gid && !E.docId) { if (E.pages.back) syncBack(); E.from = {id:d.gid, c:d.gck || '', s:fixAsIs(d) ? docSig(docSnap()) : '~'}; E.fix = !!d.fix; } edFit(); edChanged(true); LINKED = true; await syncMini(d.s || miniDefaults());
   go(where || (VIEW === 'mini' ? 'mini' : 'draw')); docState(); toast(T('Opened “{0}”.', d.name), {id:'open'});
 }
 const miniDefaults = () => ({col:null, mirror:false, hMed:REF_H});
@@ -77,7 +78,7 @@ const miniDefaults = () => ({col:null, mirror:false, hMed:REF_H});
 const KPIC = new Map();                              // rings are shown as they print, not as the sign that was drawn for them
 function kindPic(d, side) { const k = setSig(d) + (side === 'b' ? '|b' : ''); let c = KPIC.get(k); if (!c) { c = withMini(d, () => S.kind === 'solid' ? vxLook({w:264, h:264, az:side === 'b' ? 212 : 32}) : S.kind === 'brick' ? (o => bzPic(bzOne(o.a, o.b), [S.colors[S.slab]], 264, 264, {k:44}))(moRead()) : flatPic(buildModel(), 264)); if (KPIC.size > 400) KPIC.clear(); KPIC.set(k, c); } const im = new Image(), r = 44 / Math.max(c.width, c.height); im.alt = ''; im.width = Math.round(c.width * r); im.height = Math.round(c.height * r); im.dataset.any = '1'; im.src = c.toDataURL(); return im; }
 function docPic(d, side) {
-  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
+  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray' || d.s.kind === 'probe')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
   const W = d.W, F = d.f, B = d.b; const pal = d.pal;
   return side === 'f' ? galPic(W, d.H, i => F[i], pal) : galPic(W, d.H, i => { const y = Math.floor(i / W), x = i % W; return F[y * W + (W - 1 - x)] ? (B && B[i] && B[i] !== RAISED ? B[i] : 1) : 0; }, pal);
 }
@@ -144,10 +145,11 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar', 'forge-bricks', 'forge-kitfit', 'forge-clip', 'forge-join', 'forge-magnet', 'forge-magplay', 'forge-walls', 'forge-doors', 'forge-tile', 'forge-squares', 'forge-mono', 'forge-paints', 'forge-chips', 'forge-setbox', 'forge-papermap', 'forge-mapfilm', 'forge-shopshots', 'forge-picks', 'forge-enc', 'forge-mix', 'lmm-photo'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts', 'chess', 'table', 'tale', 'display'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar', 'forge-bricks', 'forge-kitfit', 'forge-pinfit', 'forge-pegfit', 'forge-seamfit', 'forge-ringfit', 'forge-bmfit', 'forge-tests', 'forge-clip', 'forge-lockplay', 'forge-join', 'forge-magnet', 'forge-magplay', 'forge-walls', 'forge-doors', 'forge-tile', 'forge-squares', 'forge-mono', 'forge-paints', 'forge-chips', 'forge-setbox', 'forge-papermap', 'forge-mapfilm', 'forge-shopshots', 'forge-picks', 'forge-enc', 'forge-mix', 'lmm-photo'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts', 'chess', 'table', 'tale', 'display', 'fixes'];
 /* a backup joins what is on this device. Lists keep the entries of both sides (one that is in both stays as it is here), what is open on the plates, cards and stage stays, and settings come from the backup */
 const BK_OPEN = ['plate', 'cards', 'showcase'], bkId = x => x && typeof x === 'object' ? x.id || x.s || x.t || '' : '', bkObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 function bkJoin(have, got, key) {
+  if (key === 'fixes') return fixJoin(have, got);
   if (have === undefined || have === null) return got; if (got === undefined || got === null) return have;
   if (Array.isArray(have) && Array.isArray(got)) { if (!have.length) return got; if (!got.length) return have; if (![...have, ...got].every(bkId)) { if (![...have, ...got].every(bkObj)) return got; const seen = new Set(have.map(x => JSON.stringify(x))); return have.concat(got.filter(x => !seen.has(JSON.stringify(x)))); } const s = new Set(have.map(bkId)), l = have.concat(got.filter(x => !s.has(bkId(x)))), t = have.map(x => x.t0 || x.t); if (l.length > have.length && l.every(x => x.t0 || x.t) && t.every((v, i) => !i || t[i - 1] >= v)) l.sort((a, b) => (b.t0 || b.t) - (a.t0 || a.t)); return l; }
   if (!bkObj(have) || !bkObj(got)) return got; if (BK_OPEN.includes(key) && have.items && have.items.length) return have; const o = Object.assign({}, have, got); for (const k of Object.keys(have)) o[k] = bkObj(have[k]) && have[k]._d ? have[k] : k === 'own' && bkObj(got[k]) ? Object.assign({}, got[k], have[k]) : bkJoin(have[k], got[k]); return o;

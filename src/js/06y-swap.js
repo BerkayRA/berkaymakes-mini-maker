@@ -1,7 +1,7 @@
 /* ================= weapons to swap: a mini has a small square peg on its hand, and a sword, staff or shield is a piece of its own with a square hole behind the fist =================
    S.pegs: 'x,y;x,y' for a mini, in cells of its drawing, y down. MORE.arm is the loose piece: x, y say where its hole is, g is the play per side.
    All pegs of one size class are alike, so every weapon fits every mini of that size. Both print flat, without supports. */
-const SWAP = {p:{tiny:1.8, small:2, medium:2.4, large:3, huge:3.6, gargantuan:4}, z:1.4, skin:0.6, g:0.12}; Object.assign(OWN0, {pegs:''}); S.pegs = '';
+const SWAP = {p:{tiny:1.8, small:2, medium:2.4, large:3, huge:3.6, gargantuan:4}, z:1.4, skin:0.6, g:0.12, try:[0.07, 0.12, 0.18]}, swPlay = () => fitOf('pegfit', SWAP.g); Object.assign(OWN0, {pegs:''}); S.pegs = '';
 Object.assign(MORE, {arm:{n:'Weapon to swap', h:[30, 5, 250], x:-1, y:-1, g:SWAP.g}}); KINDS.arm = MORE.arm.n; FLAT.arm = NOCLASS.arm = 1;
 const swPeg = () => SWAP.p[S.size] || 2.4, swSq = (x, y, a) => [[x - a, y - a], [x + a, y - a], [x + a, y + a], [x - a, y + a]];
 const pegRead = s => String(s || '').split(';').map(t => t.split(',').map(Number)).filter(q => q.length === 2 && q.every(v => v >= 0 && v < 400)).slice(0, 4);

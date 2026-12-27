@@ -14,7 +14,7 @@ async function tbPaint(k, key) {
 function taskSet(k, key, t) { TASK.on = Object.assign(t || taskOf(k, key), {k, key, W:E.W, H:E.H}); try { localStorage.setItem(TASK_KEY, JSON.stringify({k, key, W:E.W, H:E.H})); } catch (e) {} taskBar(); edFit(); edDraw(); }
 function taskEnd() { if (!TASK.on) return; TASK.on = null; try { localStorage.removeItem(TASK_KEY); } catch (e) {} taskBar(); edDraw(); }
 function taskBar() {
-  const b = $('edTask'), t = TASK.on; b.hidden = !t; $('tabEditor').classList.toggle('tasking', !!t); b.innerHTML = ''; $('pReady').querySelector('h2').textContent = T(t ? 'Help with drawing' : 'Make it mini-ready'); if (!t) return; const w = el$('div', 'grow', `<b>${esc(T(t.n))}</b><span>${esc(T(t.tip))}</span>`), r = el$('div', 'edtaskb'); r.append(btn$('Add a mini', 'mini', taskMini), btn$('Leave it', 'x', async () => { const k = t.k; if (docDirty() && E.undo.length) docStash(); taskEnd(); await tbOpen(k); }), btn$(t.back, 'check', taskDone, 'primary')); b.append(w, r);
+  const b = $('edTask'), t = TASK.on; b.hidden = !t; $('tabEditor').classList.toggle('tasking', !!t); b.innerHTML = ''; $('pReady').querySelector('h2').textContent = T(t ? 'Help with drawing' : 'Make it mini-ready'); if (!t) { FIX.bar = '-'; fixBar(); return; } $('tabEditor').classList.remove('fixing'); const w = el$('div', 'grow', `<b>${esc(T(t.n))}</b><span>${esc(T(t.tip))}</span>`), r = el$('div', 'edtaskb'); r.append(btn$('Add a mini', 'mini', taskMini), btn$('Leave it', 'x', async () => { const k = t.k; if (docDirty() && E.undo.length) docStash(); taskEnd(); await tbOpen(k); }), btn$(t.back, 'check', taskDone, 'primary')); b.append(w, r);
 }
 /* the mini lands on the drawing as a floating piece, its colours join the palette */
 async function taskMini() {

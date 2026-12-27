@@ -2,7 +2,7 @@
    S.bm: the disc, '6x2' for 6 mm wide and 2 mm high, '' for none. It is a print preference: it counts for every mini on the plates as well
    S.tlQ: the same for a tile, one pocket under the middle of every square. The marked side of a magnet looks down in bases and in tiles, so they attract each other */
 const BM_SIZES = [[4, 2], [5, 2], [6, 2], [6, 3], [8, 2], [8, 3], [10, 2]]; S.bm = ''; Object.assign(OWN0, {tlQ:''}); S.tlQ = '';
-const bmRead = v => { const m = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(v || ''); return m ? {D:+m[1], H:+m[2], r:m[1] / 2 + 0.1, h:r02(+m[2] + 0.2)} : null; }, bmSay = v => { const q = bmRead(v); return q ? `Ø ${loc(String(q.D))} × ${loc(String(q.H))} mm` : ''; };
+const bmRead = v => { const m = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(v || ''); return m ? {D:+m[1], H:+m[2], r:m[1] / 2 + fitOf('bmfit', 0.1), h:r02(+m[2] + 0.2)} : null; }, bmSay = v => { const q = bmRead(v); return q ? `Ø ${loc(String(q.D))} × ${loc(String(q.H))} mm` : ''; };
 /* the pockets of a base: {r, h, at: [[x, y]...]}, beside the slot of the figure with a wall of 0.8 mm all round; at is empty where a magnet does not fit */
 function bmPlan(P) {
   const q = P.kind === 'mini' && !P.bd ? bmRead(S.bm) : null; if (!q) return null; const wall = 0.8, out = P.rb + (P.rt - P.rb) * (q.h - BAND) / (P.Hb - BAND) - wall - q.r, s = P.slot, front = s.cy - s.t / 2 - wall - q.r, back = s.cy + s.t / 2 + wall + q.r, o = {D:q.D, H:q.H, r:q.r, h:q.h, at:[]}; if (q.h > P.Hb - wall || out < 0) return o;

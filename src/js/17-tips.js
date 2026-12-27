@@ -95,6 +95,8 @@ const TIPS = {
   edBackReset:['Reset to base colour', [], 'Paints the whole back in the base colour.'],
   edSavePal:['Save current colours', [], 'Saves these colours as a palette in this browser.'],
   edToMini:['Make the mini', [['Alt', '2']], 'Opens this drawing in the Mini Maker, where you choose the size, layers and base.'],
+  edFixSave:['Save the correction', [['Ctrl', 'S']], 'Your version takes the place of the drawing in the Gallery, in every tool. The original can come back at any time.'],
+  galFixSave:['Corrections as a file', [], 'Open the file in the Forge on another device and the corrections are there too. Send it to the workshop and they become part of the Gallery for good.'],
   edGalAdd:['Keep in My minis', [['Ctrl', 'S']], 'Keeps this mini with its print settings on this device. Press it again after changes to update it.'],
   edQR:['Link and QR code', [], 'Puts the whole drawing into a link and a QR code, so another phone, iPad or computer can open it.'],
   find:['Find anything', [['Ctrl', 'K']], 'Searches tools, actions, your minis and the Gallery.'],

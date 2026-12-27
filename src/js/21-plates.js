@@ -12,7 +12,7 @@ async function plAddMini(d, q = 1, quiet, mix, map) {      // mix: it may be pri
   if (it) { it.q += q; Object.assign(it.map, map); } else PL.items.push({id:newId(), q, map:{...map}, mix:mix ? 1 : 0, sig, d:{name:d.name, W:d.W, H:d.H, pal:d.pal.slice(), cls:d.cls, f:Uint8Array.from(d.f), b:d.b ? Uint8Array.from(d.b) : null, s:d.s || null, t:Date.now(), u:Date.now()}});
   if (quiet) return; plChanged(); toast(T('“{0}” is on the plate planner.', d.name), VIEW === 'plates' ? {} : {id:'plate', label:T('Show'), action:() => go('plates')});
 }
-const plBrick = x => !!x.d.s && x.d.s.kind === 'brick', plAlone = x => plBrick(x) || !!x.d.s && x.d.s.kind === 'mosaic', plThing = x => plBrick(x) || !!x.d.s && !!TH_KIND[x.d.s.kind];
+const plBrick = x => !!x.d.s && x.d.s.kind === 'brick', plAlone = x => plBrick(x) || !!x.d.s && x.d.s.kind === 'mosaic' && !/try=1/.test(x.d.s.moR), plThing = x => plBrick(x) || !!x.d.s && !!TH_KIND[x.d.s.kind];
 async function plAddMany(l) { for (const x of l) await plAddMini(x.d, x.q || 1, true, x.mix, x.map); if (l.length) { plChanged(); toast(T(l.every(x => x.mix || plThing(x)) ? '{0} pieces are on the plate planner.' : '{0} minis added to the plate planner.', l.reduce((s, x) => s + (x.q || 1), 0)), VIEW === 'plates' ? {} : {id:'plate', label:T('Show'), action:() => go('plates')}); } }
 function plChanged() { plSave(); plPlan(); if (VIEW === 'plates') plDraw(); }
 

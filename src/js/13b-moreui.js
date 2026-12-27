@@ -17,13 +17,16 @@ const MO_NOTE = {
   ear:'Put a small ring through the hole and hang it on the hook. The backs show the back of the mini.', mark:'The strip goes between the pages and the figure looks out on top. Everything lies flush, so the book closes.',
   topper:'Wrap the stick or put it into a straw before it goes into the cake: printed plastic is not made for food.', cutter:'It prints with its blade up. It cuts the cookie the way you drew it. Wash it by hand in lukewarm water, and do not leave dough on it.', stamp:'It prints mirrored, so that the stamp comes out right. Glue the handle into its slot.',
   arm:'It sits on the peg in the hand of a mini and can be swapped for another one. All pegs of one size are alike.',
+  medal:'Its two sides, the words and the edge are set in the coin maker.', area:'It lies flat on the grid. Minis stand inside it.',
   coin:'One colour, with the lines of the drawing cut in. On the plates it can also be printed from the filament that colour changes would throw away.',
   lamp:'The front prints on its face, only three layers thick where light comes through. Stick an LED strip for USB, 5 volts, around the inside of the box, lead its cable out below and push the front in.',
   orn:'Frame, banner and mini are one piece, in colour on both sides. The words can be read from the front and from behind.', gift:'Leave the words empty for two lines to write on by hand. The back stays free.', door:'It hangs on the door handle. The back lies flush and shows the back of the mini, with words of its own if you like.'};
+/* pieces with a window of their own: what its button says, its icon, and how it opens */
+const MO_WIN = {}, MO_PLAIN = new Set(['area', 'probe', 'panel', 'tray', 'rail', 'post']);
 function moUI(P) {
   const box = $('moBox'), k = S.kind, o = P.mo; if (!o || box.contains(document.activeElement) && /^(text|number|range)$/.test(document.activeElement.type || '')) return; box.innerHTML = ''; const set = (q, v, now) => { moSet(q, v); rebuild(now !== false); }, M = MORE[k];
-  const hr = el$('label', 'fld'), hv = el$('span', 'mono', fx(o.h, 0) + ' mm'), hi = document.createElement('input'); hi.type = 'range'; hi.min = M.h[1]; hi.max = M.h[2]; hi.step = 1; hi.value = o.h; hi.id = 'moH'; hi.oninput = () => { hv.textContent = hi.value + ' mm'; set('h', +hi.value, false); }; const top = el$('span', 'row nowrap'); top.append(el$('span', 'grow', esc(T(k === 'coin' ? 'Diameter' : 'Height of the picture'))), hv); hr.append(top, hi); box.append(hr);
-  for (const [q, lab, l, when] of MO_UI[k]) {
+  const hr = el$('label', 'fld'), hv = el$('span', 'mono', fx(o.h, 0) + ' mm'), hi = document.createElement('input'); hi.type = 'range'; hi.min = M.h[1]; hi.max = M.h[2]; hi.step = 1; hi.value = o.h; hi.id = 'moH'; hi.oninput = () => { hv.textContent = hi.value + ' mm'; set('h', +hi.value, false); }; const top = el$('span', 'row nowrap'); top.append(el$('span', 'grow', esc(T(k === 'coin' || k === 'medal' ? 'Diameter' : 'Height of the picture'))), hv); hr.append(top, hi); if (!MO_PLAIN.has(k)) box.append(hr); if (MO_WIN[k]) box.append(btn$(...MO_WIN[k]));
+  for (const [q, lab, l, when] of MO_UI[k] || []) {
     if (when && !when(o)) continue; if (q === 'txt') { const f = shField(lab, 'text', S.moT || '', () => {}, {max:26, ph:T(k === 'mark' ? 'For example: I am here' : k === 'orn' ? 'For example: 2027' : 'For example: Happy birthday')}), i = f.querySelector('input'); i.id = 'moT'; i.oninput = () => { S.moT = i.value.slice(0, 26); rebuild(); }; i.onchange = () => rebuild(true); box.append(f); continue; }
     if (q === 'lines' || q === 'back') { const key = q === 'back' ? 'moB' : 'moT', f = el$('label', 'fld', esc(T(lab))), t = document.createElement('textarea'); t.rows = q === 'back' ? 2 : 3; t.id = q === 'back' ? 'moB' : 'moL'; t.maxLength = 90; t.spellcheck = false; t.value = S[key] || ''; t.placeholder = T(k === 'gift' ? 'For example: For Ada' : q === 'back' ? 'For example: Come in' : 'For example: Game night'); t.oninput = () => { S[key] = t.value.slice(0, 90); rebuild(); }; t.onchange = () => rebuild(true); f.append(t); box.append(f); continue; }
     if (q === 'names') { box.append(moNames()); continue; }
@@ -34,7 +37,7 @@ function moUI(P) {
     if (Array.isArray(l[0])) { const w = el$('div'), s = el$('div', 'seg wide'); w.append(el$('div', 'lab', esc(T(lab)))); s.setAttribute('role', 'group'); s.setAttribute('aria-label', T(lab)); for (const [v, n] of l) { const b = el$('button', '', esc(T(n))); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', o[q] === v); b.onclick = () => set(q, v); s.append(b); } w.append(s); box.append(w); continue; }
     const f = shField(lab, 'number', o[q], v => set(q, Math.max(l[0], Math.min(l[1], v || M[q]))), {min:l[0], step:l[2]}); f.querySelector('input').max = l[1]; box.append(f);
   }
-  const n = MO_NOTE[k]; box.append(el$('p', 'note', esc(T(typeof n === 'string' ? n : n[o.k]))));
+  const n = MO_NOTE[k]; if (n) box.append(el$('p', 'note', esc(T(typeof n === 'string' ? n : n[o.k]))));
 }
 /* one piece for every name: the name takes the place of the first line */
 function moNames() {

@@ -78,7 +78,7 @@ const miniDefaults = () => ({col:null, mirror:false, hMed:REF_H});
 const KPIC = new Map();                              // rings are shown as they print, not as the sign that was drawn for them
 function kindPic(d, side) { const k = setSig(d) + (side === 'b' ? '|b' : ''); let c = KPIC.get(k); if (!c) { c = withMini(d, () => S.kind === 'solid' ? vxLook({w:264, h:264, az:side === 'b' ? 212 : 32}) : S.kind === 'brick' ? (o => bzPic(bzOne(o.a, o.b), [S.colors[S.slab]], 264, 264, {k:44}))(moRead()) : flatPic(buildModel(), 264)); if (KPIC.size > 400) KPIC.clear(); KPIC.set(k, c); } const im = new Image(), r = 44 / Math.max(c.width, c.height); im.alt = ''; im.width = Math.round(c.width * r); im.height = Math.round(c.height * r); im.dataset.any = '1'; im.src = c.toDataURL(); return im; }
 function docPic(d, side) {
-  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray' || d.s.kind === 'probe')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
+  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'medal' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray' || d.s.kind === 'probe')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
   const W = d.W, F = d.f, B = d.b; const pal = d.pal;
   return side === 'f' ? galPic(W, d.H, i => F[i], pal) : galPic(W, d.H, i => { const y = Math.floor(i / W), x = i % W; return F[y * W + (W - 1 - x)] ? (B && B[i] && B[i] !== RAISED ? B[i] : 1) : 0; }, pal);
 }

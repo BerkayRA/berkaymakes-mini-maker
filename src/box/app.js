@@ -344,9 +344,9 @@ $('measFile').onchange = e => { measure([...e.target.files]); e.target.value = '
   addEventListener('dragenter', e => { if (has(e)) { k++; on(true); } }); addEventListener('dragleave', e => { if (has(e) && --k <= 0) { k = 0; on(false); } }); addEventListener('dragover', e => { if (has(e)) e.preventDefault(); }); addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); k = 0; on(false); measure([...e.dataTransfer.files]); }); }
 
 /* ---- minis sent over from the Mini Maker, the Gallery or the Plate Planner: real sizes, real pictures ---- */
-const PACK = {items: [], by: new Map(), how: 'auto'};
+const PACK = {items: [], by: new Map(), how: 'auto', n: ''};
 const unB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
-function packTake(v) { PACK.items = (v && Array.isArray(v.items) ? v.items : []).filter(i => i && i.W > 0 && i.H > 0 && i.w > 0 && i.h > 0 && (SIZE_CLASSES[i.cls] || i.px || i.vx)); PACK.by = new Map(PACK.items.map(i => [i.k, i])); }
+function packTake(v) { PACK.n = v && typeof v.n === 'string' ? upper(v.n).slice(0, 14) : ''; PACK.items = (v && Array.isArray(v.items) ? v.items : []).filter(i => i && i.W > 0 && i.H > 0 && i.w > 0 && i.h > 0 && (SIZE_CLASSES[i.cls] || i.px || i.vx)); PACK.by = new Map(PACK.items.map(i => [i.k, i])); }
 function miniPic(c, it) { if (!it) return; c.width = it.W; c.height = it.H; const g = c.getContext('2d'), m = g.createImageData(it.W, it.H), px = it.u8 || (it.u8 = unB64(it.px)), pal = it.pal.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))); for (let i = 0; i < px.length; i++) if (px[i]) { const q = pal[px[i] - 1] || [0, 0, 0]; m.data.set([q[0], q[1], q[2], 255], i * 4); } g.putImageData(m, 0, 0); }
 /* a set from the Terrain Maker: rows, name and plan of a dungeon, in trays */
 function setTake(o) {
@@ -354,9 +354,9 @@ function setTake(o) {
 }
 const PACKS = [['auto', 'Best fit'], ['single', 'Slots'], ['ready', 'On bases'], ['flat', 'Flat']], packOn = () => PACK.items.length && !S.plan && S.grouping !== 'trays' && S.rows.some(r => r.who && r.who.some(([k]) => PACK.by.has(k)));
 /* a short name for the lid: what comes before a comma or a bracket, cut between words */
-const brief = n => { let t = String(n).split(/[,(:]/)[0].trim() || String(n).trim(); if (t.length > 16) { const c = t.slice(0, 17), i = c.lastIndexOf(' '); t = i > 5 ? c.slice(0, i) : c.slice(0, 16); } return t.toLocaleUpperCase(LANG === 'tr' ? 'tr-TR' : 'en-US'); };
+const brief = n => { let t = String(n).replace(/\s*[·•]\s*/g, ' ').split(/[,(:]/)[0].trim() || String(n).trim(); if (t.length > 16) { const c = t.slice(0, 17), i = c.lastIndexOf(' '); t = i > 5 ? c.slice(0, i) : c.slice(0, 16); } return t.toLocaleUpperCase(LANG === 'tr' ? 'tr-TR' : 'en-US'); };
 function packPanel() { const h = $('handoff'), n = PACK.items.reduce((s, i) => s + i.q, 0); h.hidden = !packOn(); if (h.hidden) return; h.innerHTML = `<div class="row nowrap"><b class="grow">${esc(T('{0} minis from the Mini Maker', n))}</b><button type="button" class="ghost" id="packAgain">${esc(T('Change'))}</button></div><div class="seg wide">${PACKS.map(([k, t]) => `<button type="button" data-pack="${k}" aria-pressed="${PACK.how === k}">${esc(T(t))}</button>`).join('')}</div>`; $('packAgain').onclick = () => $('fromMinis').click(); }
-const STD_NAMES = ['PARTY', 'GAME NIGHT', 'HEROES', 'BASES', 'DRAGONS', 'MINIS', 'MİNİLER', ''], PACK_MODE = {tiny: 'single', small: 'single', medium: 'single', large: 'flat', huge: 'tray', gargantuan: 'tray'};
+const STD_NAMES = ['PARTY', 'GAME NIGHT', 'HEROES', 'BASES', 'DRAGONS', 'MINIS', 'MİNİLER', 'CHESS', 'SATRANÇ', ''], PACK_MODE = {tiny: 'single', small: 'single', medium: 'single', large: 'flat', huge: 'tray', gargantuan: 'tray'};
 /* minis and other things together, in trays: minis on their bases, round things on edge, flat ones in piles, 3D pieces each in a place of its own */
 function packMix(items) {
   const rows = [], up = v => Math.ceil(v * 2) / 2, qty = l => l.reduce((s, i) => s + i.q, 0), who = l => l.map(i => [i.k, i.q]), one = (l, t) => l[0].g && l.every(i => i.g === l[0].g) ? upper(l[0].g).slice(0, 18) : l.length === 1 ? brief(l[0].n) : upper(T(t)), max = (l, f) => Math.max(...l.map(f)), by = (l, f) => { const m = new Map(); for (const i of l) { const k = f(i); if (!m.has(k)) m.set(k, []); m.get(k).push(i); } return [...m.values()]; };
@@ -369,7 +369,7 @@ function packMix(items) {
   return rows;
 }
 function packRows(how, first) {
-  if (PACK.items.some(i => i.kind)) { S = normalize({...S, grouping: 'trays', plan: undefined, leaf: undefined, boxTitles: {}, rows: packMix(PACK.items), autoBases: true, title: STD_NAMES.includes(S.title) ? upper(T('Minis')) : S.title, kept: undefined}); traysOn(); state.cur = state.tray = 0; if (!S.prev.ghosts) S.prev.ghosts = true; renderAll(); schedule(true); if (first) toast(T('{0} pieces are in the box, at their real sizes.', PACK.items.reduce((s, i) => s + i.q, 0)), {label: T('Undo'), action: undo, id: 'use'}); return; }
+  if (PACK.items.some(i => i.kind)) { S = normalize({...S, grouping: 'trays', plan: undefined, leaf: undefined, boxTitles: {}, rows: packMix(PACK.items), autoBases: true, title: PACK.n || (STD_NAMES.includes(S.title) ? upper(T('Minis')) : S.title), kept: undefined}); traysOn(); state.cur = state.tray = 0; if (!S.prev.ghosts) S.prev.ghosts = true; renderAll(); schedule(true); if (first) toast(T('{0} pieces are in the box, at their real sizes.', PACK.items.reduce((s, i) => s + i.q, 0)), {label: T('Undo'), action: undo, id: 'use'}); return; }
   PACK.how = how; lsSet('forge-box-pack', how); const rows = [], up = v => Math.ceil(v * 2) / 2 , big = c => c === 'huge' || c === 'gargantuan';
   const row = (l, mode, extra) => { const q = l.reduce((s, i) => s + i.q, 0), c = l[0].cls, d = SIZE_CLASSES[c]; const r = {cls: c, mode, count: q, W: up(Math.max(...l.map(i => i.w))), H: up(Math.max(...l.map(i => i.h + i.tab))), T: +Math.max(...l.map(i => i.t)).toFixed(1), name: l.length === 1 ? brief(l[0].n) : '', box: 'auto', who: l.map(i => [i.k, i.q])}; if (Math.abs(l[0].D - d.D) > 0.5) r.D = l[0].D; const top = Math.max(...l.map(i => i.top || 0)); if (top) r.top = top; rows.push(Object.assign(r, extra)); };
   for (const c of CLASS_ORDER) for (const D of [...new Set(PACK.items.filter(i => i.cls === c).map(i => i.D))]) {
@@ -379,7 +379,7 @@ function packRows(how, first) {
     l.sort((a, b) => b.w - a.w); const groups = [[]]; for (const i of l) { const g = groups[groups.length - 1]; if (g.length && i.w < 0.74 * g[0].w && g.reduce((s, x) => s + x.q, 0) >= 2) groups.push([i]); else g.push(i); }      // wide minis and slim ones get their own slots
     for (const g of groups) row(g, mode, mode === 'flat' ? {stack: g.reduce((s, i) => s + i.q, 0) > 1 ? 2 : 1} : {});
   }
-  if (S.grouping === 'trays') { S.grouping = 'height'; S.wall = DEFAULTS.wall; S.grooveD = DEFAULTS.grooveD; } delete S.plan; delete S.leaf; S.rows = rows; S.boxTitles = {}; if (STD_NAMES.includes(S.title)) S.title = LANG === 'tr' ? 'MİNİLER' : 'MINIS'; S.autoBases = how !== 'ready'; delete S.kept; state.cur = 0; if (!S.prev.ghosts) S.prev.ghosts = true;
+  if (S.grouping === 'trays') { S.grouping = 'height'; S.wall = DEFAULTS.wall; S.grooveD = DEFAULTS.grooveD; } delete S.plan; delete S.leaf; S.rows = rows; S.boxTitles = {}; if (PACK.n) S.title = PACK.n; else if (STD_NAMES.includes(S.title)) S.title = LANG === 'tr' ? 'MİNİLER' : 'MINIS'; S.autoBases = how !== 'ready'; delete S.kept; state.cur = 0; if (!S.prev.ghosts) S.prev.ghosts = true;
   renderAll(); schedule(true); if (first) toast(T('{0} minis are in the box, at their real sizes.', PACK.items.reduce((s, i) => s + i.q, 0)), {label: T('Undo'), action: undo, id: 'use'});
 }
 const ALONE = !!window.BOX_ALONE, FOLDER = window.FORGE_FOLDER || null;      // an offline file, and the files beside it

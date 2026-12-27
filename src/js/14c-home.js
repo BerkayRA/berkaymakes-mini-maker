@@ -1,9 +1,11 @@
 /* ================= Home ================= */
+/* what other parts of the Forge add to the lower cards: {n, d, icon, run} */
+const HSETS = [];
 function homeDraw() {
   if (VIEW !== 'home') return; const l = docsSorted(), box = $('hRecents'); $('hRecentSec').hidden = !l.length; box.innerHTML = '';
   for (const d of l.slice(0, form() === 'phone' ? 6 : 8)) { const b = document.createElement('button'); b.type = 'button'; const t = document.createElement('div'); t.className = 'thumb'; t.append(docPic(d, 'f'), docPic(d, 'b')); const s = document.createElement('span'); s.textContent = d.name; b.append(t, s); if (d.auto) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = T('put away'); b.append(g); } b.onclick = () => docOpen(d); box.append(b); }
   const c = $('hCont'), has = bbox(E.pages.front) && (E.undo.length || lsGet('lmm-editor-v1')); c.hidden = !has; if (has) $('hContTxt').textContent = E.name ? T('Continue “{0}”', E.name) : T('Continue drawing');
-  $('toolCards').innerHTML = TOOLS.map(t => `<a href="${t.href || '#' + t.go}"${t.href ? '' : ` data-go="${t.go}"`}>${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span></a>`).join('');
+  $('toolCards').innerHTML = TOOLS.map(t => `<a href="${t.href || '#' + t.go}"${t.href ? '' : ` data-go="${t.go}"`}>${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span></a>`).join(''); { const b = $('setCards'); b.innerHTML = ''; for (const t of HSETS) { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = `${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`; c.onclick = () => t.run(); b.append(c); } }
   $('offBadge').textContent = OFF.ready ? T('Works offline') : T('Version {0}', APP_VERSION); $('offBadge').classList.toggle('ok', !!OFF.ready); heroDraw(); tdHome();
 }
 $('hNew').onclick = () => { drawNew(); go('draw'); }; $('hCont').onclick = () => go('draw'); $('hAllMine').onclick = () => { GAL.set = 'mine'; go('gallery'); };

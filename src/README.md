@@ -44,6 +44,7 @@
 - On your own desk: `23h-desk.js` writes a USDZ file in the browser (`usdzPack`) from any 3D view (`deskTris`), or from a drawing as planes of colour that cannot be printed (`deskShow`, also built into `pick/`). Safari opens it with `rel="ar"`. `python3 -m pip install usd-core` checks the files.
 - Waste becomes stock: `21d-mix.js` puts pieces that do not mind their colour (`mix` on an item) on plates that change colours, and works out how much of the purge they catch per layer; the plate file gives them `flush_into_objects`. `06x-coins.js` makes the coins.
 - Weapons to swap: `06y-swap.js` has the square pegs on a hand (`S.pegs`) and the loose piece (kind `arm`), one peg size for each size class; `25n-swapui.js` makes figure and pieces from the parts shelf.
+- Chess set: `06z-board.js` has the board in four parts (kind `board`; flat tongues on the seams go into pockets under the next part, below the squares), `25o-chess.js` the ranks, the pieces that come with it, the window and the whole game as one scene. The lower cards on the first page come from `HSETS`.
 - `sw.js` keeps every page offline. Data files are requested as `name?v=checksum`, so a new version never mixes with older data.
 
 `tools/offline.mjs forge OUT.html` and `tools/offline.mjs box OUT.html` make one self-contained page each that opens without a server. In one folder with `forge-offline.js` they link to each other.

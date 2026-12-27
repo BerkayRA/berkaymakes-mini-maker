@@ -18,11 +18,11 @@ function boxThings(d, q) {
   }
   return [one({kind:'pile', w:r(s.w), h:r(s.h + (s.ext || 0)), t:r(s.t)}, flat())];
 }
-async function boxSend(list) {
+async function boxSend(list, title) {
   const by = new Map(); let n = 0, bad = 0; if (list.length > 12) toast(T('Measuring the minis…'), {id:'box'});
   for (const {d, q} of list) { if (!(++n % 8)) await new Promise(r => setTimeout(r, 0)); let l = []; try { const i = boxItem(d, q || 1); l = i ? [i] : boxThings(d, q || 1); } catch (e) { console.warn(e); } if (!l.length) bad++; for (const i of l) { const o = by.get(i.k); if (o) o.q += i.q; else by.set(i.k, i); } }
   if (!by.size) { toast(T('These pieces do not go into a box.')); return; } if (bad) console.warn(bad + ' minis skipped');
-  const items = [...by.values()]; await kvSet('boxlist', {t:Date.now(), items}); if (!SOLO) { location.href = 'box/#minis'; return; }
+  const items = [...by.values()]; await kvSet('boxlist', {t:Date.now(), items, n:title}); if (!SOLO) { location.href = 'box/#minis'; return; }
   if (!FOLDER || !FOLDER.box) { toast(T('Put the Box Maker’s offline file and forge-offline.js in the same folder as this file, then the minis go over.'), {sticky:true, id:'box'}); return; }
   location.href = encodeURI(FOLDER.box) + '#give=' + b64u(deflateSmall(new TextEncoder().encode(JSON.stringify(items))));      // files on a disk do not share storage everywhere, so the minis travel in the address
 }

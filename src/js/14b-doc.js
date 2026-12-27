@@ -76,7 +76,7 @@ const miniDefaults = () => ({col:null, mirror:false, hMed:REF_H});
 const KPIC = new Map();                              // rings are shown as they print, not as the sign that was drawn for them
 function kindPic(d, side) { const k = setSig(d) + (side === 'b' ? '|b' : ''); let c = KPIC.get(k); if (!c) { c = withMini(d, () => S.kind === 'solid' ? vxLook({w:264, h:264, az:side === 'b' ? 212 : 32}) : flatPic(buildModel(), 264)); if (KPIC.size > 400) KPIC.clear(); KPIC.set(k, c); } const im = new Image(), r = 44 / Math.max(c.width, c.height); im.alt = ''; im.width = Math.round(c.width * r); im.height = Math.round(c.height * r); im.dataset.any = '1'; im.src = c.toDataURL(); return im; }
 function docPic(d, side) {
-  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
+  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'board')) try { return kindPic(d, side); } catch (e) { console.warn(e); }
   const W = d.W, F = d.f, B = d.b; const pal = d.pal;
   return side === 'f' ? galPic(W, d.H, i => F[i], pal) : galPic(W, d.H, i => { const y = Math.floor(i / W), x = i % W; return F[y * W + (W - 1 - x)] ? (B && B[i] && B[i] !== RAISED ? B[i] : 1) : 0; }, pal);
 }
@@ -143,7 +143,7 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts', 'chess'];
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }

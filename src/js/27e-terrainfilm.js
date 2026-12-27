@@ -4,7 +4,7 @@ const FM_WAY = {doors:'Through the doors', over:'Over the walls', round:'Around 
 const FM = {way:'doors', len:'normal', fmt:'story', sign:true, seed:0, title:'', at:0, raf:0, P:null, D:null, ref:null, rec:false, stop:false, blob:null}; try { const o = JSON.parse(lsGet('forge-mapfilm') || '{}'); if (FM_WAY[o.way]) FM.way = o.way; if (FM_LEN[o.len]) FM.len = o.len; if (SC_FMT[o.fmt]) FM.fmt = o.fmt; if (o.sign === false) FM.sign = false; } catch (e) {}
 /* how high the top of a wall is, in mm over the table; on a raised floor its height comes on top */
 const fmTop = m => W_UP[1] + 4 + (m.tall ? 50 : 30) * SQ / SQP;
-const FM_SHUT = new Set(['wall', 'torch', 'door', 'secret', 'palisade', 'hedge', 'ruin']);      // lines nobody sees through
+const FM_SHUT = new Set(['wall', 'torch', 'door', 'secret', 'palisade', 'hedge', 'ruin', 'timber']);      // lines nobody sees through
 const fmSm = t => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (6 * t - 15) + 10); }, fmMix = (a, b, t) => a + (b - a) * t, fmLim = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---- doors that open: their frames are in the model, their leaves are made here, each hanging on its hinge ---- */

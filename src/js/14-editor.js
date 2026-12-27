@@ -471,7 +471,7 @@ function edRender() {
   g.fillStyle = '#f4f5f4'; g.fillRect(ox, oy, E.W * Z, E.H * Z); g.fillStyle = '#e1e4e3';
   for (let y = 0; y * ck < E.H * Z; y++) for (let x = 0; x * ck < E.W * Z; x++) if ((x + y) & 1) g.fillRect(ox + x * ck, oy + y * ck, Math.min(ck, E.W * Z - x * ck), Math.min(ck, E.H * Z - y * ck));
   // human-size reference (the default cultist at this size class's scale)
-  if (E.ref && REF) {
+  if (E.ref && REF && !TASK.on) {
     const rows = bbox() ? bbox().h : ED_ROWS[E.cls];
     const k = (rows / SIZES[E.cls].f) / REF.H;        // a 32 mm human, in this drawing's cells
     const s = k * Z, rx = ox + (E.W * Z - REF.W * s) / 2, ry = oy + E.H * Z - REF.H * s;
@@ -489,7 +489,7 @@ function edRender() {
   // line / shape preview
   if (act && act.type === 'shape') { g.fillStyle = act.v ? edCol(act.v) : 'rgba(255,255,255,.8)'; const o = Math.floor((E.brush - 1) / 2);
     for (const [x, y] of shapeCells(act)) for (let dy = 0; dy < E.brush; dy++) for (let dx = 0; dx < E.brush; dx++) { g.fillRect(ox + (x + dx - o) * Z, oy + (y + dy - o) * Z, Z, Z); if (E.sym) g.fillRect(ox + (E.W - 1 - (x + dx - o)) * Z, oy + (y + dy - o) * Z, Z, Z); } }
-  if (E.page === 'front' && E.tiny) { const tb = tinyDetails(); if (tb.length) { g.save(); g.lineWidth = Math.max(1.5, Z / 7); g.strokeStyle = '#FFC531';
+  if (E.page === 'front' && E.tiny && !TASK.on) { const tb = tinyDetails(); if (tb.length) { g.save(); g.lineWidth = Math.max(1.5, Z / 7); g.strokeStyle = '#FFC531';
       g.setLineDash([Math.max(3, Z / 2.5), Math.max(2, Z / 4)]); for (const r of tb) g.strokeRect(ox + (r.x - .3) * Z, oy + (r.y - .3) * Z, (r.w + .6) * Z, (r.h + .6) * Z); g.restore(); } }
   // cells marked by the Back fit check that still have only the base colour
   if (E.page === 'back' && E.flags && E.flags.length === E.W * E.H) {
@@ -503,6 +503,7 @@ function edRender() {
   if (E.grid && Z >= 6) { g.strokeStyle = 'rgba(30,40,45,.13)'; g.lineWidth = 1; g.beginPath();
     for (let x = 0; x <= E.W; x++) { g.moveTo(Math.round(ox + x * Z) + .5, oy); g.lineTo(Math.round(ox + x * Z) + .5, oy + E.H * Z); }
     for (let y = 0; y <= E.H; y++) { g.moveTo(ox, Math.round(oy + y * Z) + .5); g.lineTo(ox + E.W * Z, Math.round(oy + y * Z) + .5); } g.stroke(); }
+  taskGuide(g, Z, ox, oy);
   g.strokeStyle = 'rgba(30,40,45,.45)'; g.lineWidth = 1; g.strokeRect(Math.round(ox) - .5, Math.round(oy) - .5, E.W * Z + 1, E.H * Z + 1);
   if (E.sym) { g.save(); g.strokeStyle = '#F56425'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(ox + E.W * Z / 2, oy - 6); g.lineTo(ox + E.W * Z / 2, oy + E.H * Z + 6); g.stroke(); g.restore(); }
   // selection
@@ -673,7 +674,7 @@ $('edSavePal').onclick = () => { const cols = E.pal.slice(1, maxCols()); if (!co
   const nm = ($('edPalName').value || '').trim() || T('My palette {0}', myPalettes.length + 1); myPalettes.push([nm, cols]); $('edPalName').value = '';
   try { localStorage.setItem('lmm-palettes', JSON.stringify(myPalettes)); } catch (e) {} edPanel(); edSay(T('Saved "{0}".', nm)); };
 $('edChecks').onclick = e => { const b = e.target.closest('[data-fix]'); if (!b) return; setPage('front'); (b.dataset.fix === 'ground' ? addGround : autoOutline)(); };
-function drawNew() { docStash(); commitFloat(); Object.assign(S, OWN0); const H2 = ED_ROWS[E.cls] + 2; E.W = Math.round(H2 * 1.1); E.H = H2; E.pages.front = new Uint8Array(E.W * E.H); E.pages.back = null; E.page = 'front'; E.px = E.pages.front; E.sel = null; E.float = null; E.flags = null;
+function drawNew() { taskEnd(); docStash(); commitFloat(); Object.assign(S, OWN0); const H2 = ED_ROWS[E.cls] + 2; E.W = Math.round(H2 * 1.1); E.H = H2; E.pages.front = new Uint8Array(E.W * E.H); E.pages.back = null; E.page = 'front'; E.px = E.pages.front; E.sel = null; E.float = null; E.flags = null;
   E.undo = []; E.redo = []; E.docId = null; E.name = ''; E.cur = 1; if (E.tool !== 'pencil') setTool('pencil'); edFit(); edChanged(true); }
 $('edNew').onclick = async () => { const had = E.undo.length && bbox(E.pages.front) && docDirty(); drawNew(); if (had) toast(T('Your last drawing is in My minis.'), {id:'ed'}); };
 $('edOpen').onchange = async e => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length === 1 && E.page === 'front' && await phWants(fs[0])) { phOpen(fs[0], true); return; } if (E.page === 'front') { docStash(); E.docId = null; } if (fs.length > 1) openPairInEditor(fs); else if (fs[0]) openInEditor(fs[0]); };

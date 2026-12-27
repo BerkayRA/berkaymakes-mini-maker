@@ -11,7 +11,7 @@ act$('Drawing', 'Auto-outline', 'outline', () => { go('draw'); setPage('front');
 act$('App', 'Shortcuts and gestures', 'keyboard', toggleHelp, ['?']); act$('App', 'Settings', 'settings', () => go('settings')); act$('App', 'Dark or light theme', 'sun', () => setTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'));
 act$('App', 'English / Türkçe', 'globe', () => setLang(LANG === 'tr' ? 'en' : 'tr')); act$('App', 'Save a backup', 'down', backupSave);
 collectStatic(document.body);
-function setLang(l) { LANG = l; lsSet('lmm-lang', l); applyStatic(); hideTip(); if (S.grid) { MODEL = buildModel(); renderUI(); draw2(); } edPanel(); edDraw(); docState(); $('status').textContent = ''; $('edMsg').textContent = ''; viewHint(); if (VIEW && onShow[VIEW]) onShow[VIEW](true); go(VIEW, true); fitBars(); }
+function setLang(l) { LANG = l; lsSet('lmm-lang', l); applyStatic(); hideTip(); if (S.grid) { MODEL = buildModel(); renderUI(); draw2(); } taskBar(); edPanel(); edDraw(); docState(); $('status').textContent = ''; $('edMsg').textContent = ''; viewHint(); if (VIEW && onShow[VIEW]) onShow[VIEW](true); go(VIEW, true); fitBars(); }
 function viewHint() { $('viewHint').textContent = T(FINE ? 'Drag to orbit · scroll to zoom · double-click to reset' : 'Drag to orbit · pinch to zoom · double-tap to reset'); }
 $('langSw').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
 setTheme(lsGet('forge-theme') || 'dark'); applyStatic(); viewHint(); refGrid(); initThree(); edInit(); applyForm(true);

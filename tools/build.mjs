@@ -91,7 +91,7 @@ export function pickPage() {
 }
 const RAILV = ['plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop'];
 const encs = dir => fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.enc')).map(f => dir + '/' + f) : [];
-const DATA = { 'rules.gz': 'src/rules/monsters.json', 'rear.gz': 'src/rear/weights.json' };      // the numbers of the monsters (tools/rules.mjs), and of the network that drafts a back (src/rear)
+const DATA = { 'rules.gz': 'src/rules/monsters.json', 'rear.gz': 'src/rear/weights.json', 'tales.gz': 'src/tales/tales.json' };      // the numbers of the monsters (tools/rules.mjs), and of the network that drafts a back (src/rear)
 export const partFiles = () => ['print.enc', ...Object.keys(DATA), 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');
 export const dataFiles = () => Object.fromEntries(Object.entries(DATA).map(([k, f]) => [k, zlib.gzipSync(JSON.stringify(JSON.parse(rd(f))), { level: 9 })]));
 if (process.argv[1] === new URL(import.meta.url).pathname) {

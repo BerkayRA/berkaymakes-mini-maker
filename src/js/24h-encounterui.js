@@ -36,8 +36,14 @@ function encTrack(cv, p, px) {
     const a = 2.15, g = 0.4, five = 0.75, wide = PW - M - C.box, per = Math.floor(wide / (5 * (a + g) + five)) * 5, one = Math.max(1, Math.ceil(hp / (per * Math.floor((h - 1.6) / (a + g + 0.35))))), c = Math.ceil(hp / one); x.strokeStyle = K.ink; x.lineWidth = 0.13; for (let k = 0; k < c; k++) { const q = k % per; x.strokeRect(C.box + q * (a + g) + Math.floor(q / 5) * five, y + 0.6 + Math.floor(k / per) * (a + g + 0.35), a, a); } if (one > 1) { x.fillStyle = K.mute; cdFont(x, 2.1, 'b', 500); x.textAlign = 'right'; x.fillText(T('one box: {0} hit points', one), PW - M, y + h - 0.7); x.textAlign = 'left'; } y += h; x.strokeStyle = '#D9D2C2'; x.lineWidth = 0.15; x.beginPath(); x.moveTo(C.pic, y - 0.7); x.lineTo(PW - M, y - 0.7); x.stroke(); }
   mobNote(x, '24', M, PH - 6, PW - 2 * M, 1.7, K);
 }
-async function encSheet(st, title) {
-  await shareFonts(); const rows = st.rows, sub = [T(st.n === 1 ? 'One hero' : '{0} heroes', st.n), T('level {0}', st.lv), encHardWord(encHard(st)), T('{0} XP', encNum(encSum(rows)))].join(' · '), all = []; for (const r of rows) for (let i = 1; i <= r.q; i++) all.push({r, i, n:r.q, h:r.m[MF.hp] > 150 ? 17 : 12.6}); const pages = []; let p = null, y = 0; for (const e of all) { if (!p || y + e.h > 276) { p = {track:1, title, sub, heroes:pages.length ? 0 : st.n, l:[]}; pages.push(p); y = 33 + (p.heroes ? p.heroes * 9 + 9.4 : 0); } p.l.push(e); y += e.h; }
+/* the pages to keep track of one fight */
+function encPages(st, title) {
+  const rows = st.rows, sub = [T(st.n === 1 ? 'One hero' : '{0} heroes', st.n), T('level {0}', st.lv), encHardWord(encHard(st)), T('{0} XP', encNum(encSum(rows)))].join(' · '), all = [], pages = []; for (const r of rows) for (let i = 1; i <= r.q; i++) all.push({r, i, n:r.q, h:r.m[MF.hp] > 150 ? 17 : 12.6}); let p = null, y = 0;
+  for (const e of all) { if (!p || y + e.h > 276) { p = {track:1, title, sub, heroes:pages.length ? 0 : st.n, l:[]}; pages.push(p); y = 33 + (p.heroes ? p.heroes * 9 + 9.4 : 0); } p.l.push(e); y += e.h; } return pages;
+}
+/* one or more fights, then the block of every monster in them */
+async function encSheet(st, title, more) {
+  await shareFonts(); const pages = more ? more.flatMap(q => encPages(q.st, q.title)) : encPages(st, title), rows = more ? more.flatMap(q => q.st.rows).filter((r, i, l) => l.findIndex(q => q.m === r.m) === i) : st.rows;
   const was = {items:CD.items, kind:CD.kind, paper:CD.paper, look:CD.look, marks:CD.marks}, items = rows.map(r => { const it = {d:r.d || encNoOne(), q:1, n:mobName(r.m), sub:'', price:'', st:[], note:'', mon:null}; mobPut(it, r.m, '24'); return it; }); let blob; try { Object.assign(CD, {items, kind:'stat', paper:'a4', look:'light', marks:false}); pages.push(...cdPages()); blob = await cdMakePDF(pages, () => {}, {w:210, h:297, paint:(c, q, px) => q.track ? encTrack(c, q, px) : cdPaint(c, q, px)}); } finally { Object.assign(CD, was); }
   await save(slug(title) + '.pdf', blob, m => toast(m));
 }

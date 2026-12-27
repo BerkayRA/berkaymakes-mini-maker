@@ -65,6 +65,7 @@ function docStash() {
     const autos = docsSorted().filter(x => x.auto); for (const x of autos.slice(20)) docDel(x.id); } catch (e) { console.warn(e); }
 }
 async function docOpen(d, where) {
+  taskEnd();
   if (!where && d.s && d.s.vxO && d.s.kind === 'solid') { veOpen(d); return; }      // drawn in the Voxel Editor
   docStash(); E.W = d.W; E.H = d.H; E.pages.front = Uint8Array.from(d.f); E.pages.back = d.b ? Uint8Array.from(d.b) : null; E.page = 'front'; E.px = E.pages.front;
   E.pal = d.pal.slice(); E.cls = SIZES[d.cls] ? d.cls : 'medium'; E.name = d.name; E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; E.undo = []; E.redo = [];

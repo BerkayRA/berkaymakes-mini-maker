@@ -41,6 +41,7 @@
 - `classic/` is Forge Classic, a small drawing board for Safari 9 and later (old iPads). It is turned into ES5, keeps itself offline with an application cache, and older browsers are sent to it by two short scripts at the top of the other pages. It shares the link and QR code functions, so minis move both ways as links.
 - `pick/` is the page a customer opens from a link: `15c-picks.js` packs the minis into the link (`pxPack`, `cpWrite`, also built into the page) and reads the answer, `pick/app.js` shows them. It is never kept offline, loads nothing but fonts, and the link holds front pictures only.
 - Ornaments, gift tags and door signs are in `06w-gifts.js`; pixel by numbers, bead and cross-stitch pages in `24i-pixelnumbers.js`.
+- On your own desk: `23h-desk.js` writes a USDZ file in the browser (`usdzPack`) from any 3D view (`deskTris`), or from a drawing as planes of colour that cannot be printed (`deskShow`, also built into `pick/`). Safari opens it with `rel="ar"`. `python3 -m pip install usd-core` checks the files.
 - `sw.js` keeps every page offline. Data files are requested as `name?v=checksum`, so a new version never mixes with older data.
 
 `tools/offline.mjs forge OUT.html` and `tools/offline.mjs box OUT.html` make one self-contained page each that opens without a server. In one folder with `forge-offline.js` they link to each other.

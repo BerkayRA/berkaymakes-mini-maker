@@ -214,7 +214,7 @@ async function tmVttSave() {
 const tmPack = m => ({name:m.name, w:m.w, h:m.h, c:m.c, e:m.e, wc:m.wc && Object.keys(m.wc).length ? m.wc : undefined, slab:m.slab, col:m.col, seed:m.seed, grid:m.grid, tall:m.tall ? 1 : undefined, mono:m.mono || undefined, z:m.z && /[1-4]/.test(m.z) ? m.z : undefined, ...tmMinisPack(m), ...tmFurnPack(m)});
 const tmLinkOf = async m => LINK_BASE + '#map=' + b64u(await deflateRaw(new TextEncoder().encode(JSON.stringify({forge:1, kind:'map', map:tmPack(m)}))));
 async function tmTake(o) { const m = tmClean(o); if (!m) return false; await tmLoad(); TM.maps.unshift(m); TM.m = m; TM.u = []; TM.r = []; TM.v.k = 0; tmKv(); go('terrain'); toast(T('The map is here.')); return true; }
-async function tmHash(s) { try { history.replaceState(null, '', '#terrain'); } catch (e) {} let j = null; try { j = JSON.parse(new TextDecoder().decode(inflateRaw(unb64u(s)))); } catch (e) {} if (!(j && j.kind === 'map' && await tmTake(j.map))) toast(T('That link does not hold a map.')); }
+async function tmHash(s, desk) { try { history.replaceState(null, '', '#terrain'); } catch (e) {} let j = null; try { j = JSON.parse(new TextDecoder().decode(inflateRaw(unb64u(s)))); } catch (e) {} if (!(j && j.kind === 'map' && await tmTake(j.map))) toast(T('That link does not hold a map.')); else if (desk) setTimeout(deskMap, 300); }
 
 /* ---- the controls ---- */
 function tmUI() {

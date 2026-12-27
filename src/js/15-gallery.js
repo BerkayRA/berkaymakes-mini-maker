@@ -87,7 +87,7 @@ const itSize = it => it.kind === 'mine' ? it.d.cls : it.m.z || 'medium';
 const splitW = t => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const itWords = it => splitW(it.name + ' ' + (GAL_WORDS[it.set] || it.set) + ' ' + galSetLabel(it.set) + ' ' + (it.m && it.m.g || ''));
 const itHit = (it, q) => { const w = itWords(it); return q.every(t => w.some(x => x.startsWith(t))); };   // "male" does not match "female"
-function galSearch(q) { const out = []; if (!GAL.data) return out; const see = m => { if (out.length < 20) { const it = itSet(m); if (itHit(it, q)) out.push(it); } }; GAL.data.models.forEach(see); for (const c of galChunksOf('all')) (galChunkNow(c.id) || []).forEach(see); return out; }
+function galSearch(q) { const out = []; if (!GAL.data) return out; const see = m => { const it = itSet(m); if (itHit(it, q)) out.push(it); }; GAL.data.models.forEach(see); for (const c of galChunksOf('all')) (galChunkNow(c.id) || []).forEach(see); return out; }
 /* the parts this view needs: start loading the missing ones; true while any is still on its way */
 function galNeed() {
   if (!GAL.data || isMine(GAL.set) && GAL.set !== 'favs' && GAL.set !== 'fixes') return false;

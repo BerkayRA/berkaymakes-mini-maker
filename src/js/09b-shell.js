@@ -113,7 +113,7 @@ $('sheetVeil').onclick = () => closeSheet(); $('sheetClose').onclick = () => clo
   const b = $('sheetBody'); let t = null;           // swiping down on content that is scrolled to the top closes it too
   b.addEventListener('touchstart', e => { t = b.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('canvas,input[type=range]') ? {y:e.touches[0].clientY, x:e.touches[0].clientX} : null; }, {passive:true});
   b.addEventListener('touchend', e => { if (!t) return; const q = e.changedTouches[0]; if (q.clientY - t.y > 90 && Math.abs(q.clientX - t.x) < 60 && b.scrollTop <= 0) closeSheet(); t = null; }, {passive:true}); }
-$('tabMore').onclick = () => { const w = document.createElement('div'); w.className = 'moremenu';
+$('tabMore').onclick = () => { const w = document.createElement('div'); w.className = 'moremenu'; const f = document.createElement('button'); f.type = 'button'; f.className = 'findbar'; f.innerHTML = ic('search') + `<span>${esc(T('Find a tool, an action or a mini'))}</span>`; f.onclick = () => { closeSheet(true); cmdOpen(); }; w.append(f);
   for (const t of TOOLS.filter(t => !['home', 'draw', 'mini', 'gallery'].includes(t.go)).concat([{go:'settings', icon:'settings', n:'Settings', d:'Language, theme, offline copy, passwords and backup'}])) {
     const a = document.createElement('a'); if (t.href) a.href = t.href; else { a.href = '#' + t.go; a.dataset.go = t.go; } a.innerHTML = ic(t.icon) + `<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`; w.append(a); }
   openSheet('more', T('More'), w); };
@@ -133,13 +133,30 @@ const act$ = (g, n, icon, run, k, when) => ACTIONS.push({g, n, icon, run, k, whe
 let cmdSel = 0, cmdItems = [];
 function cmdOpen() { hideTip(); $('cmd').hidden = false; $('cmdQ').value = ''; $('cmdQ').focus(); cmdList(); }
 function cmdClose() { $('cmd').hidden = true; }
+/* other words people type for a tool, in both languages */
+const CMD_ALSO = {'Size up':'bigger larger enlarge scale upscale büyük', 'Light and shadow':'shading shade highlight tones gölgelendirme ışıklandırma', 'Wall shelf':'niche display case cabinet vitrin dolap', 'Pixel mosaic kit':'peg board beads picture boncuk pano', 'Hit point base with a dial':'hp counter health life can sayaç', 'Spell areas: circles, cones, cubes and lines':'template aoe radius effect fire blast şablon alan', 'From across the table: which details can be seen':'distance far readable contrast uzak mesafe', 'Collector’s sheet to tick off':'checklist album liste', 'Coin maker: a mini on one side, your emblem on the other':'token medal loyalty madalya sadakat', 'Pixel dice with numbers, dots or six minis':'d6 roll', 'Dice tower, dice tray, turn order, Dungeon Master’s screen':'dm screen initiative banner emblem inisiyatif perde bayrak amblem', 'Photo to mini':'picture image convert resim görsel', 'Print files':'3mf stl export download plate indir', 'Save a backup':'restore export copy yedek geri yükle', 'Test prints: which fit does your printer need?':'calibration tolerance loose tight tolerans', 'Monster sheets':'stat block card canavar', 'Dark or light theme':'mode night gece', 'Share a picture':'png svg image resim', 'Waste becomes stock':'purge tower prime', 'Chess set from your minis':'board game pawn king oyun', 'A mini as a brick set':'lego studs toy', 'Round a mini into 3D':'sculpt statue figure heykel', 'Weapons to swap':'sword axe staff shield kılıç balta kalkan', 'Print times':'hours minutes duration dakika', 'My corrections':'fix change edit own düzelt', 'Capsule sets':'gachapon vending machine otomat'};
+/* without accents and with a plain i, so "isik" finds "Işık" */
+const cmdNorm = s => ' ' + String(s).replace(/İ/g, 'i').toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+/* how well something fits what was typed: 0 its name, 1 the start of its name, 2 the words in a row, 3 every word starts a word, 4 other words for it, 5 letters inside its name, 9 not at all.
+   names: the one shown, and the English one */
+function cmdFit(w, names, more = '') {
+  if (!w.length) return 0; const q = ' ' + w.join(' '), l = names.map(cmdNorm); let f = 9;
+  for (const s of l) f = Math.min(f, s === q + ' ' ? 0 : s.startsWith(q) ? 1 : s.includes(q) ? 2 : w.every(x => s.includes(' ' + x)) ? 3 : 9);
+  if (f === 9 && more) { const s = l.join('') + cmdNorm(more); if (w.every(x => s.includes(' ' + x))) f = 4; }
+  return f === 9 && w.every(x => l[0].includes(x)) ? 5 : f; }
 function cmdList() {
-  const words = $('cmdQ').value.toLowerCase().split(/\s+/).filter(Boolean), hit = s => words.every(w => s.toLowerCase().includes(w));
-  const out = [];
-  for (const t of TOOLS) if (hit(T(t.n) + ' ' + t.n + ' ' + T(t.d))) out.push({g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? hop(t.href) : go(t.go)});
-  for (const a of ACTIONS) if ((!a.when || a.when()) && hit(T(a.n) + ' ' + a.n)) out.push({g:T(a.g), n:T(a.n), icon:a.icon, k:a.k, run:a.run});
-  if (words.length) { let n = 0; for (const d of docsSorted()) if (n < 8 && hit(d.name)) { n++; out.push({g:T('My minis'), n:d.name, pic:d, run:() => docOpen(d)}); }
-    if (GAL.data) { n = 0; for (const it of galSearch(words)) { if (n++ >= 14) break; out.push({g:T('Gallery'), n:it.name, d:[galSetLabel(it.set), it.m && it.m.g].filter(Boolean).join(' · '), gal:it, run:() => { go('gallery'); galPick(it); }}); } } }
+  const w = cmdNorm($('cmdQ').value).split(' ').filter(Boolean); let out = []; const put = (f, o) => { if (f < 9) out.push(Object.assign(o, {f})); };
+  for (const t of TOOLS) put(cmdFit(w, [T(t.n), t.n], T(t.d) + ' ' + t.d), {g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? hop(t.href) : go(t.go)});
+  for (const a of ACTIONS) if (!a.when || a.when()) put(cmdFit(w, [T(a.n), a.n], CMD_ALSO[a.n]), {g:T(a.g), n:T(a.n), icon:a.icon, k:a.k, run:a.run});
+  if (w.length) {
+    const seen = new Set(); out = out.filter(o => !seen.has(o.n) && seen.add(o.n));                  // a tool with two places is listed once
+    for (const t of HSETS) { const n = cmdNorm(T(t.n)).trimEnd(); if (!out.some(o => cmdNorm(o.n).startsWith(n))) put(cmdFit(w, [T(t.n), t.n], T(t.d) + ' ' + t.d), {g:T('Sets and special things'), n:T(t.n), d:T(t.d), icon:t.icon, run:t.run}); }
+    const top = (l, n) => l.filter(o => o.f < 8.9).sort((a, b) => a.f - b.f).slice(0, n);
+    for (const o of top(docsSorted().map(d => ({f:cmdFit(w, [d.name]), d})), 8)) put(o.f, {g:T('My minis'), n:o.d.name, pic:o.d, run:() => docOpen(o.d)});
+    const one = new Set();                                                                          // the same mini in several sets: the first one
+    if (GAL.data) for (const o of top(galSearch(splitW($('cmdQ').value)).map(it => ({f:Math.min(5, cmdFit(w, [it.name])) + (/scrapped/i.test(it.m.g || '') ? 1.5 : it.set === 'prime' ? -0.5 : 0), it})), 999).filter(o => !one.has(o.it.name) && one.add(o.it.name)).slice(0, 14)) put(o.f, {g:T('Gallery'), n:o.it.name, d:[galSetLabel(o.it.set), o.it.m && o.it.m.g].filter(Boolean).join(' · '), gal:o.it, run:() => { go('gallery'); galPick(o.it); }});
+    const best = {}; out.forEach((o, i) => { const b = best[o.g] = best[o.g] || {f:9, i}; b.f = Math.min(b.f, o.f); }); out.sort((a, b) => best[a.g].f - best[b.g].f || best[a.g].i - best[b.g].i || a.f - b.f);
+  }
   cmdItems = out; cmdSel = 0; let g = null; const box = $('cmdList'); box.innerHTML = '';
   out.forEach((o, i) => { if (o.g !== g) { g = o.g; const h = document.createElement('div'); h.className = 'cg'; h.textContent = g; box.append(h); }
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.dataset.i = i; b.className = i ? '' : 'sel';

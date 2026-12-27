@@ -28,4 +28,4 @@ function rearInto(B, f) {
   if (VIEW !== 'draw') go('draw'); commitFloat(); const bb = bbox(E.pages.front); if (!bb || bb.w !== f.W || bb.h !== f.H) return; pushUndo(); const q = new Uint8Array(E.W * E.H); for (let y = 0; y < f.H; y++) for (let x = 0; x < f.W; x++) { const v = B[y * f.W + x]; if (v) q[(bb.y + y) * E.W + E.W - 1 - bb.x - x] = v; }
   E.pages.back = q; if (E.page === 'back') E.px = q; syncBack(); if (E.page !== 'back') setPage('back'); edChanged(true); edSay('The first draft is on the back. Correct the rest with the brush.');
 }
-$('edRear').onclick = $('edRear2').onclick = () => rearOpen(); act$('Draw', 'First draft of the back', 'turn', () => rearOpen());
+$('edRear').onclick = $('edRear2').onclick = () => rearOpen(); act$('Drawing', 'First draft of the back', 'turn', () => rearOpen());

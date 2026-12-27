@@ -34,4 +34,4 @@ async function flOpen() {
   };
   show();
 }
-act$('Plates', 'Fill the free space on the plates', 'spark', () => { go('plates'); flOpen(); });
+act$('Plate Planner', 'Fill the free space on the plates', 'spark', () => { go('plates'); flOpen(); });

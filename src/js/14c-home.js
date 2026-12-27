@@ -1,14 +1,21 @@
 /* ================= Home ================= */
 /* what other parts of the Forge add to the lower cards: {n, d, icon, run} */
 const HSETS = [];
+const HS_GROUPS = [['From one drawing', ['Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'One evening’s adventure']],
+  ['To show, give and sell', ['Wall shelf', 'Coin maker', 'Pixel mosaic', 'Pixel by numbers', 'Collector’s sheet', 'Let a customer choose']], ['Before you print', ['Test prints', 'Colour chips', 'From across the table']]];
+function homeSets() {
+  const box = $('setCards'), rest = new Set(HSETS); box.innerHTML = '';
+  const put = (name, l) => { if (!l.length) return; const g = el$('section', 'setgroup', `<h3>${esc(T(name))}</h3>`), w = el$('div', 'toolcards sets'); for (const t of l) { rest.delete(t); const c = el$('button', '', `${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`); c.type = 'button'; c.onclick = () => t.run(); w.append(c); } g.append(w); box.append(g); };
+  for (const [name, l] of HS_GROUPS) put(name, l.map(n => HSETS.find(t => t.n === n)).filter(Boolean)); put('More', [...rest]);
+}
 function homeDraw() {
   if (VIEW !== 'home') return; const l = docsSorted(), box = $('hRecents'); $('hRecentSec').hidden = !l.length; box.innerHTML = '';
   for (const d of l.slice(0, form() === 'phone' ? 6 : 8)) { const b = document.createElement('button'); b.type = 'button'; const t = document.createElement('div'); t.className = 'thumb'; t.append(docPic(d, 'f'), docPic(d, 'b')); const s = document.createElement('span'); s.textContent = d.name; b.append(t, s); if (d.auto) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = T('put away'); b.append(g); } b.onclick = () => docOpen(d); box.append(b); }
   const c = $('hCont'), has = bbox(E.pages.front) && (E.undo.length || lsGet('lmm-editor-v1')); c.hidden = !has; if (has) $('hContTxt').textContent = E.name ? T('Continue “{0}”', E.name) : T('Continue drawing');
-  $('toolCards').innerHTML = TOOLS.map(t => `<a href="${t.href || '#' + t.go}"${t.href ? '' : ` data-go="${t.go}"`}>${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span></a>`).join(''); { const b = $('setCards'); b.innerHTML = ''; for (const t of HSETS) { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = `${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`; c.onclick = () => t.run(); b.append(c); } }
+  $('toolCards').innerHTML = TOOLS.map(t => `<a href="${t.href || '#' + t.go}"${t.href ? '' : ` data-go="${t.go}"`}>${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span></a>`).join(''); homeSets();
   $('offBadge').textContent = OFF.ready ? T('Works offline') : T('Version {0}', APP_VERSION); $('offBadge').classList.toggle('ok', !!OFF.ready); heroDraw(); tdHome();
 }
-$('hNew').onclick = () => { drawNew(); go('draw'); }; $('hCont').onclick = () => go('draw'); $('hAllMine').onclick = () => { GAL.set = 'mine'; go('gallery'); };
+$('hFind').onclick = () => cmdOpen(); $('hNew').onclick = () => { drawNew(); go('draw'); }; $('hCont').onclick = () => go('draw'); $('hAllMine').onclick = () => { GAL.set = 'mine'; go('gallery'); };
 $('hOpen').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) { await openFiles(fs); if (VIEW === 'home' && !PH.D) go('mini'); } };
 /* the picture beside the title: the current mini on its base, with sparks off the forge */
 let heroRaf = 0;

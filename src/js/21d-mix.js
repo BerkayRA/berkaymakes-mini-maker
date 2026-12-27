@@ -57,4 +57,4 @@ async function mixOpenPl() {
     for (const x of list.slice(0, 24)) { const r = el$('div', 'mixq'), num = document.createElement('input'), set = v => { x.q = Math.max(0, Math.min(99, v)); clearTimeout(set.t); num.value = x.q; tell(); }; num.type = 'number'; num.min = 0; num.max = 99; num.value = x.q; num.setAttribute('aria-label', x.d.name); num.onchange = () => set(Math.round(+num.value || 0)); r.append(el$('span', 'grow', esc(x.d.name)), num); res.append(r); } D.note.textContent = w ? T('{0} do not fit.', w) : ''; go_.disabled = !sum; go_.querySelector('span').textContent = sum ? T('Add {0} pieces', sum) : T('Add');
   }; draw();
 }
-act$('Plates', 'Waste becomes stock', 'gold', () => { go('plates'); mixOpenPl(); });
+act$('Plate Planner', 'Waste becomes stock', 'gold', () => { go('plates'); mixOpenPl(); });

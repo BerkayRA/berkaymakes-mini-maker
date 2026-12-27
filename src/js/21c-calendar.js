@@ -49,4 +49,4 @@ async function calOpen() {
 const calStart = p => { CAL.run = {id:plId(p), t:Date.now()}; calKeep(); }, calKey = p => [...p.fils].sort().join() + '|' + p.objs.map(o => o.it.id + o.role[0]).sort().join();
 /* an order chosen in the calendar stays until the plates change */
 function calOrder(P) { if (!CAL.own) return null; const left = P.map((p, i) => [calKey(p), i]), o = []; for (const k of CAL.own) { const i = left.findIndex(x => x[0] === k); if (i >= 0) o.push(left.splice(i, 1)[0][1]); } return left.length || o.length !== P.length ? null : o; }
-act$('Plates', 'Print calendar: when each plate runs', 'clock', () => { go('plates'); calOpen(); });
+act$('Plate Planner', 'Print calendar: when each plate runs', 'clock', () => { go('plates'); calOpen(); });

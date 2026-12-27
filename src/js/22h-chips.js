@@ -16,4 +16,4 @@ async function chipsOpen() {
   D.body.append(shField('Thickness', 'text', CHIP.thin ? 'thin' : 'mini', v => { CHIP.thin = v === 'thin'; lsSet('forge-chips', v); }, {list:[['thin', 'Thin, 2 mm: for a plate of their own'], ['mini', 'As thick as your minis: no extra colour change beside minis in the same colours']]}));
   D.btn('All or none', 'check', () => { if (on.size === l.length) on.clear(); else l.forEach(f => on.add(f.id)); draw(); }); D.btn('Add to plate', 'plates', async () => { await plLoad(); for (const f of l) if (on.has(f.id)) { const d = chipDoc(f); await plAddMini(d, 1, true); const it = PL.items[PL.items.length - 1]; if (it) (it.map = it.map || {})[f.hex.toLowerCase()] = f.id; } plChanged(); D.close(); go('plates'); toast(T(on.size === 1 ? '{0} chip is on the plate planner.' : '{0} chips are on the plate planner.', on.size)); }, 'primary');
 }
-act$('Workshop', 'Colour chips of your spools', 'palette', chipsOpen);
+act$('Workshop', 'Colour chips of your spools', 'palette', chipsOpen); HSETS.push({n:'Colour chips', d:'A small printed sample of every spool, to hold against a drawing', icon:'tag', run:() => chipsOpen()});

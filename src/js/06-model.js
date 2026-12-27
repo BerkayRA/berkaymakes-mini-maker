@@ -115,7 +115,7 @@ function detailCheck(G, P) {
   return {thin: thinComp.size, gaps};
 }
 /* one colour (S.mono): every part in the colour of the slab, or in S.monoC; shapes are told apart by their height alone, and words underneath are cut in instead of filled */
-const monoFit = () => { if (S.mono && ['token', 'ring', 'mark', 'lamp'].includes(S.kind)) S.mono = 0; };      // these two are flat inlays: in one colour nothing would be left of them
+const monoFit = () => { if (S.mono && ['token', 'ring', 'mark', 'lamp', 'gift', 'door'].includes(S.kind)) S.mono = 0; };      // these two are flat inlays: in one colour nothing would be left of them
 const monoSeen = h => S.mono && lum(h) < 0.02 ? '#26262a' : h;                                         // on the screen only: a black print shows its shape
 function monoIdx() { const i = S.monoC ? S.colors.findIndex(h => h.toLowerCase() === S.monoC.toLowerCase()) : -1; return i < 0 ? S.slab : i; }
 /* the thin lines on the back of a print in one colour. They are cut in, so that the drawing can be seen and the paint finds its edges; the rim of the figure stays on the bed, and so does everything beside a spot of one to three pixels */

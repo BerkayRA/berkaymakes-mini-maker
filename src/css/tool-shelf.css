@@ -1,0 +1,6 @@
+/* the wall shelf: who stands on it */
+.wlwho{display:flex;flex-wrap:wrap;gap:6px}
+.wlm{width:50px;height:54px;min-height:0;padding:3px;border-radius:8px;background:#efe9db;border:1px solid var(--line);display:grid;place-items:center;position:relative}
+@media (hover:hover){.wlm:hover:after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,12,8,.62);color:#fff;font-size:26px;border-radius:7px}}
+.wltap{margin-top:-4px}
+.wlm canvas,.wlm img{max-width:42px!important;max-height:46px!important;width:auto!important;height:auto!important;object-fit:contain}

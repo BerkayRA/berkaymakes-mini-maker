@@ -8,7 +8,7 @@ function plSave() { kvSet('plate', {max:PL.max, free:PL.free, base:PL.base, gap:
 const plStart = () => { PL.start = [1, 2, 3, 4, 5].map(n => { const f = SHELF.list.find(x => x.slot === n); return f ? f.id : 0; }); };
 function plBadge() { const n = PL.items.reduce((s, i) => s + i.q, 0); document.querySelectorAll('[data-go=plates]').forEach(a => { let b = a.querySelector('.cnt'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('i'); b.className = 'cnt'; a.append(b); } b.textContent = n > 99 ? '99+' : n; }); }
 async function plAddMini(d, q = 1, quiet, mix, map) {      // mix: it may be printed from the filament of colour changes, see 21d-mix.js; map: spools chosen before, colour -> spool
-  await plLoad(); const sig = setSig(d), it = PL.items.find(i => !i.mix === !mix && (i.sig === sig || (i.sig = setSig(i.d)) === sig)); if (!PL.items.length) plStart();
+  await plLoad(); const sig = setSig(d), same = docSame(d), it = PL.items.find(i => !i.mix === !mix && (i.sig || (i.sig = setSig(i.d))) === sig) || PL.items.find(i => !i.mix === !mix && docSame(i.d) === same); if (!PL.items.length) plStart();
   if (it) { it.q += q; Object.assign(it.map, map); } else PL.items.push({id:newId(), q, map:{...map}, mix:mix ? 1 : 0, sig, d:{name:d.name, W:d.W, H:d.H, pal:d.pal.slice(), cls:d.cls, f:Uint8Array.from(d.f), b:d.b ? Uint8Array.from(d.b) : null, s:d.s || null, t:Date.now(), u:Date.now()}});
   if (quiet) return; plChanged(); toast(T('“{0}” is on the plate planner.', d.name), VIEW === 'plates' ? {} : {id:'plate', label:T('Show'), action:() => go('plates')});
 }

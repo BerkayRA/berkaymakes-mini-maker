@@ -55,6 +55,9 @@ function withMini(d, fn) {
   finally { Object.assign(S, keep); }
 }
 const setSig = d => fnv(new TextEncoder().encode(docSig(d) + JSON.stringify(d.s || null))).toString(36);
+/* the same mini, printed the same way: also when one of the two has the usual settings written down and the other just uses them, like a mini straight from the Gallery */
+const SAMED = new WeakMap();
+function docSame(d) { if (!d) return ''; const g = JSON.stringify(S.adv); let v = SAMED.get(d); if (!v || v.g !== g || v.s !== d.s || v.f !== d.f) SAMED.set(d, v = {g, s:d.s, f:d.f, k:docSig(d) + (withMini(d, () => JSON.stringify(miniSet())) || '')}); return v.k; }
 /* size and colours, quickly: {w, h, tab, D, hexes, slab, base, wm} */
 function miniSize(d) {
   const z = plSizeIn(d); if (!d.s || !d.s.mono || !z || d.s.kind === 'token' || d.s.kind === 'ring') return z; const one = [d.s.monoC || z.slab]; return Object.assign(z, {fig:one, bas:z.bas.length ? one : [], slab:one[0], base:one[0], wm:null});

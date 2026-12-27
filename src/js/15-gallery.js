@@ -12,7 +12,7 @@ function galLoad() {
 }
 /* big collections come in parts ("chunks"), loaded only when needed; several parts of one set show a version picker */
 const galChunksOf = set => (GAL.data && GAL.data.chunks || []).filter(c => set === 'all' ? c.a : c.s === set);
-const galWithFavs = () => (GAL.data && GAL.data.chunks || []).filter(c => c.a || [...FAV].some(k => k.startsWith(`s:vintage/${c.l}/`)));      // starred minis of the experimental sets count too
+const galWithFavs = () => (GAL.data && GAL.data.chunks || []).filter(c => c.a || [...FAV].some(k => k.startsWith(`s:${c.v || 'vintage/' + c.l}/`)));      // starred minis of the experimental sets count too
 const galCurChunk = set => { const cs = galChunksOf(set); return cs.find(c => c.id === GAL.ver[set]) || cs[0]; };
 const galChunkNow = id => { const c = GAL.chunks.get(id); return c && c.models || null; };
 function galChunk(id) {
@@ -178,7 +178,7 @@ function sideSVG(d) {
 }
 /* before and after: pick another version and drag the line */
 function galCompare(it, fam) {
-  const wrap = document.createElement('div'); wrap.className = 'stack tight'; const stem = it.m.id.split('/').pop(), lab = document.createElement('label'); lab.className = 'fld'; lab.textContent = T('Compare with another version'); const sel = document.createElement('select'); lab.append(sel); wrap.append(lab);
+  const wrap = document.createElement('div'); wrap.className = 'stack tight'; const stem = it.m.o || it.m.id.split('/').pop(), lab = document.createElement('label'); lab.className = 'fld'; lab.textContent = T('Compare with another version'); const sel = document.createElement('select'); lab.append(sel); wrap.append(lab);
   const opts = [['', T('Choose a version')]]; for (const s of fam) { const cs = galChunksOf(s); if (cs.length) for (const c of cs) opts.push(['c:' + c.id, galSetLabel(s) + ' · ' + T(c.l)]); else if (GAL.data.models.some(m => m.s === s)) opts.push(['s:' + s, galSetLabel(s)]); }
   sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(''); const box = document.createElement('div'), msg = document.createElement('p'); msg.className = 'note'; box.className = 'cmpbox'; box.hidden = true; const cv = document.createElement('canvas'); box.append(cv); wrap.append(box, msg); let other = null, at = 0.5, back = false;
   const draw = () => { if (!other) return; const w = box.clientWidth, h = box.clientHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.scale(d, d); g.imageSmoothingEnabled = false; const A = other, B = it.m, mw = Math.max(A.w, B.w), mh = Math.max(A.h, B.h), k = Math.max(1, Math.floor(Math.min((w - 20) / mw, (h - 34) / mh) * 2) / 2), X = Math.round(w * at);

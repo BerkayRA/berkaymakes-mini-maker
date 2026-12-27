@@ -6,7 +6,7 @@ const MO_UI = {
   topper:[['txt', 'Words below the figure'], ['ink', 'Colour of the words', null, o => !!o.txt], ['n2', 'Sticks', [[1, '1'], [2, '2']]], ['l', 'Length of the stick (mm)', [40, 150, 5]]],
   cutter:[['d', 'How deep it cuts (mm)', [8, 25, 1]], ['s', 'With a stamp for the lines inside', [0, 1]]],
   stamp:[['k', 'What it prints', [['line', 'The lines'], ['col', 'What is between them']]], ['r', 'Height of the relief (mm)', [0.8, 4, 0.2]], ['s', 'With a handle', [0, 1]]],
-  lamp:[['d', 'Depth of the box (mm)', [20, 60, 1]], ['p', 'Pieces', [['all', 'Both'], ['front', 'Front'], ['box', 'Box']]]]};
+  lamp:[['d', 'Depth of the box (mm)', [20, 60, 1]], ['p', 'Which pieces', [['all', 'Both'], ['front', 'Front'], ['box', 'Box']]]]};
 const MO_NOTE = {
   pin:{bar:'The pocket on the back takes a metal bar pin of that length. Glue it in.', pad:'The pocket on the back takes the round plate of a clutch pin, 10 mm wide. Glue it in.', mag:'The pocket on the back takes a magnet. A second one behind the cloth holds the badge without a hole.'},
   ear:'Put a small ring through the hole and hang it on the hook. The backs show the back of the mini.', mark:'The strip goes between the pages and the figure looks out on top. Everything lies flush, so the book closes.',

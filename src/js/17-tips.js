@@ -65,6 +65,7 @@ const TIPS = {
   edParts:['Parts shelf', [], 'Hats, helmets, beards, weapons, shields, capes and wings to put on your drawing, front and back. You can also cut parts out of your own minis and keep them here.'],
   edRear:['First draft of the back', [], 'Draws the back from the front: the face disappears, and hair, hood, cloak and armour close over it. You only correct the rest.'],
   scAlive:['Moving mini', [], 'Makes a mini breathe, blink, glow and beat its wings: as a GIF, a video for Instagram, a moving token for an online table, or a sheet of frames.'],
+  hEnc:['Build an encounter', [], 'Choose how many heroes there are, their level and a theme. It picks monsters worth the right number of points, with your minis, and sets them up on a map, on the plates or on a fight sheet.'],
   prtDice:['Surprise me', [], 'Rolls a hero from the ready-made figures and parts, in colours that go together.'],
   edMix:['Mix two minis', [], 'Puts the head of one mini on the body of another, front and back, and opens the result as a new drawing.'],
   edOutline:['Auto-outline', [], 'Wraps the drawing in the base-layer colour so it prints as the bottom layer.'],

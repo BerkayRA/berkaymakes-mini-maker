@@ -25,7 +25,7 @@ async function encOpen() {
   const names = () => T(ENC[st.th].n), withD = () => st.rows.filter(r => r.d);
   D.btn('Roll again', 'dice', () => roll(true)); const sh_ = D.btn('Fight sheet', 'print', async () => { sh_.disabled = true; try { await encSheet(st, names()); } catch (e) { console.error(e); toast(T('The PDF could not be made: ') + e.message); } sh_.disabled = false; }), pl_ = D.btn('To the plates', 'plates', async () => { const l = withD().map(r => ({d:r.d, q:Math.max(0, r.q - (st.stock ? have(r.d) : 0))})).filter(x => x.q); if (!l.length) { toast(T(withD().length ? 'All of them are in stock.' : 'These monsters have no minis yet.')); return; } await plAddMany(l); });
   const map_ = D.btn('Set it up on a map', 'terrain', async () => { const l = withD(); if (!l.length) { toast(T('These monsters have no minis yet.')); return; } map_.disabled = true; await tmLoad(); await new Promise(r => setTimeout(r, 20)); const q = encMap(ENC[st.th], l.map(r => ({d:r.d, q:r.q, boss:r.boss})), st.heroes, rnd()); map_.disabled = false; if (!q) { toast(T('No place has room for all of them. Take fewer, or smaller ones.')); return; } D.close(); const nm = names() + (q.m.name ? ' · ' + q.m.name : ''); q.m.name = nm; plcTake(q.m, true); const off = st.rows.length - l.length; toast(T('{0} is on the map.', nm) + (q.lost ? ' ' + T('{0} did not fit.', q.lost) : off ? ' ' + T('Monsters without a mini stay away.') : '')); if (!T3.on && window.THREE) t3Set(true); }, 'primary');
-  side(); await roll(true); st.roll = roll; st.list = list; st.pool = pool; return st;
+  side(); await roll(true); Object.assign(st, {roll, list, side, pool}); return st;
 }
 /* ---- the fight sheet: one page to keep track, then the block of every monster ---- */
 function encTrack(cv, p, px) {

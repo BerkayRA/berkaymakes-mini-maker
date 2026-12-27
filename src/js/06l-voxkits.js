@@ -32,7 +32,7 @@ function vxTurnInto(f) { const k = vxFits(), s = {mono:S.mono, monoC:S.monoC, bs
 $('vxForm').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.v !== vxForm()) vxTurnInto(+b.dataset.v); };
 $('vxName').onchange = e => { S.vxN = e.target.value.trim().slice(0, 24); vxTurnInto(1); };
 /* what a colour is on a 3D piece, and the numbers of its print */
-function vxUse(i) { const c = vxCols(), h = S.colors[i].toLowerCase(), l = vxLetters(vxFits()).filter(q => (c[q] || (SCEN_C[q] || SCEN_C.k)[1]).toLowerCase() === h); return S.mono ? i === monoIdx() ? T('The whole print') : T('For the paint later') : l.length ? l.map(q => T((SCEN_C[q] || SCEN_C.k)[0])).join(', ') : T('Unused'); }
+function vxUse(i) { const c = vxCols(), h = S.colors[i].toLowerCase(), l = vxLetters(vxFits()).filter(q => (c[q] || (SCEN_C[q] || SCEN_C.k)[1]).toLowerCase() === h); if (VOX[vxFits()].own && !S.mono) return T(l.includes('k') ? 'Lines and edges' : l.length ? 'Drawn' : 'Unused'); return S.mono ? i === monoIdx() ? T('The whole print') : T('For the paint later') : l.length ? l.map(q => T((SCEN_C[q] || SCEN_C.k)[0])).join(', ') : T('Unused'); }
 function vxRows(P) {
   const v = vxMake(P.vx), e = estimate(), n = v.p.length, l = [[T('Put together'), `${fx(v.W * VX)} × ${fx(v.D * VX)} × ${fx(v.H)} mm`]]; if (P.kind === 'kit') l.push([T('On the plate'), `${fx(P.figW)} × ${fx(P.figH)} × ${fx(P.ft)} mm`], [T('Parts'), String(n)], [T('Building steps'), String(vxBook(P.vx).length)], [T('Room around the tabs, per side'), `${fx(vxPlay(), 2)} mm`]); l.push([T('Pixel / cell size'), `${fx(P.cell, 2)} mm`], [T('Colour changes'), String(e.swaps)]); return l;
 }

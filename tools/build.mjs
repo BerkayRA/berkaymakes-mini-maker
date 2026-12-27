@@ -24,11 +24,11 @@ export function page({ inline = false, flags = '', data = '' } = {}) {
   let app = once(js, '__TR__', JSON.stringify(tr())); app = once(app, '__LOCK__', ring()); app = once(app, '/*BOXLAYOUT*/null', '(() => {\n' + rd('src/box/layout.js') + '\nreturn {planBoxes, setParams, blockLabel, linePieces, anySizes, PLAY};\n})()');      // the Box Maker's layout, so that the booklet of a set shows its box as it will be app = once(app, "'__VERSION__'", JSON.stringify(VERSION));
   app = shrinkJS('{\n' + app + '\n}').replace(/<\/script/g, '<\\/script');
   const css = ['forge.css', 'shell.css', 'views.css', ...fs.readdirSync(path.join(ROOT, 'src/css')).filter(f => /^tool-/.test(f)).sort()].map(f => rd('src/css/' + f)).join('\n');
-  const order = ['home', 'draw', 'mini', 'gallery', 'plates', 'terrain', 'showcase', 'cards', 'workshop', 'settings'], views = order.filter(v => fs.existsSync(path.join(ROOT, 'src/views', v + '.html'))).map(v => rd('src/views/' + v + '.html')).join('\n');
+  const order = ['home', 'draw', 'mini', 'gallery', 'plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop', 'settings'], views = order.filter(v => fs.existsSync(path.join(ROOT, 'src/views', v + '.html'))).map(v => rd('src/views/' + v + '.html')).join('\n');
   let h = rd('src/page.html').replace(OLD, inline ? '' : '$1');
   h = once(h, '<!--HEADLINKS-->', inline ? `<link rel="icon" href="data:image/png;base64,${fs.readFileSync(path.join(ROOT, 'favicon.png')).toString('base64')}">` : '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="favicon.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="preload" href="fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="fonts/germania-one.woff2" as="font" type="font/woff2" crossorigin>');
   h = once(h, '/*FONTS*/', fontCSS(inline)); h = once(h, '/*CSS*/', shrinkCSS(css)); h = once(h, '<!--SPRITE-->', sprite()); h = once(h, '<!--VIEWS-->', views); h = once(h, '<!--DIALOGS-->', rd('src/views/dialogs.html'));
-  h = once(h, '<!--RAIL-->', ['plates', 'terrain', 'showcase', 'cards', 'workshop'].filter(v => views.includes(`data-view="${v}"`)).map(v => `<a href="#${v}" data-go="${v}">{{i:${v}}}<span>${{ plates: 'Plates', terrain: 'Terrain', showcase: 'Showcase', cards: 'Cards', workshop: 'Workshop' }[v]}</span></a>`).join('\n    '));
+  h = once(h, '<!--RAIL-->', ['plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop'].filter(v => views.includes(`data-view="${v}"`)).map(v => `<a href="#${v}" data-go="${v}">{{i:${v}}}<span>${{ plates: 'Plates', terrain: 'Terrain', voxel: 'Voxel', showcase: 'Showcase', cards: 'Cards', workshop: 'Workshop' }[v]}</span></a>`).join('\n    '));
   h = icons(h); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim());
   h = once(h, '<!--LIBS-->', (inline ? `${BESIDE}<script>${rd('three.min.js').replace(/<\/script/g, '<\\/script')}</script>` : '<script src="three.min.js"></script>') + (flags ? `\n<script>${flags}</script>` : ''));
   h = once(h, '<!--DATA-->', data); const i = h.indexOf('/*APP*/'); return h.slice(0, i) + app + h.slice(i + 7);
@@ -48,7 +48,7 @@ export function boxPage({ inline = false, flags = '', data = '' } = {}) {
   let h = rd('src/box/page.html').replace(OLD, inline ? '' : '$1');
   h = once(h, '<!--HEADLINKS-->', inline ? `<link rel="icon" href="data:image/png;base64,${fs.readFileSync(path.join(ROOT, 'favicon.png')).toString('base64')}">` : '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
   h = once(h, '/*FONTS*/', fontCSS(inline, '../')); h = once(h, '/*CSS*/', shrinkCSS(['src/css/forge.css', 'src/css/shell.css', 'src/css/views.css', 'src/css/tool-times.css', 'src/box/box.css'].map(rd).join('\n'))); h = once(h, '<!--SPRITE-->', sprite([...new Set([...h.matchAll(/\{\{i:(\w+)/g)].map(m => m[1]).concat('plates', 'terrain', 'showcase', 'cards', 'workshop', 'x', 'minus', 'plus', 'trash', 'copy', 'check', 'pencil'))]));
-  h = once(h, '<!--RAIL-->', ['plates', 'terrain', 'showcase', 'cards', 'workshop'].map(v => `<a href="../#${v}">{{i:${v}}}<span data-t>${v[0].toUpperCase() + v.slice(1)}</span></a>`).join('\n    ')); h = icons(h); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim());
+  h = once(h, '<!--RAIL-->', ['plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop'].map(v => `<a href="../#${v}">{{i:${v}}}<span data-t>${v[0].toUpperCase() + v.slice(1)}</span></a>`).join('\n    ')); h = icons(h); h = once(h, '/*FACE*/', rd('src/brand/face.path').trim());
   h = once(h, '<!--LIBS-->', (inline ? `${BESIDE}<script>${rd('three.min.js').replace(/<\/script/g, '<\\/script')}</script>\n<script type="text/plain" id="engineSrc">${boxEngine().replace(/<\/script/g, '<\\/script')}</script>` : '<script src="../three.min.js"></script>') + (flags ? `\n<script>${flags}</script>` : ''));
   h = once(h, '<!--DATA-->', data); const i = h.indexOf('/*APP*/'); return h.slice(0, i) + app + h.slice(i + 7);
 }
@@ -83,7 +83,7 @@ export function classicPage({ inline = false } = {}) {
   h = once(h, '<!--MANIFEST-->', inline ? '' : ' manifest="classic.appcache"'); h = once(h, '<!--HOME-->', inline ? '#' : '../'); h = once(h, '<!--HEADLINKS-->', inline ? '' : '<link rel="icon" href="../favicon.png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
   const i = h.indexOf('/*APP*/'); return h.slice(0, i) + js.replace(/<\/script/g, '<\\/script') + h.slice(i + 7);
 }
-const RAILV = ['plates', 'terrain', 'showcase', 'cards', 'workshop'];
+const RAILV = ['plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop'];
 const encs = dir => fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.enc')).map(f => dir + '/' + f) : [];
 const DATA = { 'rules.gz': 'src/rules/monsters.json', 'rear.gz': 'src/rear/weights.json' };      // the numbers of the monsters (tools/rules.mjs), and of the network that drafts a back (src/rear)
 export const partFiles = () => ['print.enc', ...Object.keys(DATA), 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');

@@ -8,5 +8,5 @@ function tableAsk() {                                // at most once an hour, an
 }
 /* link: the Forge's own link, or a promise of one; what follows its # goes to the table. The tab opens at once, so that phones do not take it for a pop-up */
 async function tableOpen(link) { const w = window.open('', '_blank'); if (w) w.opener = null; try { const u = WEBSITE + '/table#' + (await link).split('#')[1]; if (w) w.location.replace(u); else location.href = u; } catch (e) { console.error(e); if (w) w.close(); toast(T('The table could not be opened.')); } }
-$('tmTable').onclick = () => tableOpen(tmLinkOf(TM.m));
+$('tmTable').onclick = () => tableOpen(tmLinkOf(Object.assign({}, TM.m, {f:(TM.m.f || []).filter(q => !(TM.m.vo && TM.m.vo[q[0]])), vo:null})));      // the site does not know pieces of one's own
 { const f = onShow.terrain, g = onShow.plates; onShow.terrain = async () => { tableAsk(); await f(); }; onShow.plates = async () => { tableAsk(); await g(); }; }

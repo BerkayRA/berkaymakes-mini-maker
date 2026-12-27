@@ -1,0 +1,107 @@
+<section class="ws ws-vox" id="viewVoxel" data-view="voxel" aria-label="Voxel editor" hidden>
+  <header class="vbar">
+    <h1 class="deskonly">Voxels</h1>
+    <label class="docname"><span class="vh">Name</span><input type="text" id="veName" maxlength="24" spellcheck="false" autocomplete="off" placeholder="Name your piece"></label>
+    <span class="saved deskwide" id="veSaved"></span>
+    <span class="sep deskonly"></span>
+    <button type="button" class="ghost icon" data-va="undo" data-tip="undo" aria-label="Undo">{{i:undo}}</button>
+    <button type="button" class="ghost icon" data-va="redo" data-tip="redo" aria-label="Redo">{{i:redo}}</button>
+    <div class="end">
+      <button type="button" id="veNew" data-tip="veNew">{{i:plus}}<span>New</span></button>
+      <button type="button" class="phoneonly icon" id="vePanels" aria-label="Colours, size and print">{{i:palette}}</button>
+      <button type="button" class="primary" id="veMake" data-tip="veMake">{{i:cube}}<span>Make the piece</span></button>
+    </div>
+  </header>
+  <div class="draw vox">
+    <div class="toolbox scroll" id="veBar" role="toolbar" aria-label="Drawing tools">
+      <button type="button" data-vt="pencil" data-tip="vePencil" aria-label="Pencil">{{i:pencil}}</button>
+      <button type="button" data-vt="eraser" data-tip="veEraser" aria-label="Eraser">{{i:eraser}}</button>
+      <button type="button" data-vt="fill" data-tip="veFill" aria-label="Colour fill">{{i:fill}}</button>
+      <button type="button" data-vt="picker" data-tip="picker" aria-label="Pick colour">{{i:picker}}</button>
+      <button type="button" data-vt="line" data-tip="line" aria-label="Line">{{i:line}}</button>
+      <button type="button" data-vt="rect" data-tip="veRect" aria-label="Rectangle">{{i:rect}}</button>
+      <button type="button" data-vt="ellipse" data-tip="veEllipse" aria-label="Ellipse">{{i:ellipse}}</button>
+      <button type="button" data-vt="move" data-tip="veMove" aria-label="Move the piece">{{i:move}}</button>
+      <i class="tsep"></i>
+      <button type="button" data-va="sym" data-tip="sym" aria-label="Symmetry drawing">{{i:sym}}</button>
+      <button type="button" data-va="copy" data-tip="veCopy" aria-label="Copy this layer to the next one">{{i:copy}}</button>
+      <button type="button" data-va="turn" data-tip="veTurn" aria-label="Turn the piece">{{i:rot}}</button>
+      <button type="button" data-va="flip" data-tip="veFlip" aria-label="Mirror left to right">{{i:flipH}}</button>
+      <button type="button" data-va="clear" data-tip="veClear" aria-label="Empty this layer">{{i:trash}}</button>
+    </div>
+    <div class="canvascol">
+      <div class="optbar" id="veOpts">
+        <div class="quick" id="veQuick" role="group" aria-label="Colour"></div>
+        <div class="optgrp"><div class="seg" id="veSide" role="group" aria-label="Where you look from" data-tip="veSide"><button type="button" data-s="T">Top</button><button type="button" data-s="F">Front</button><button type="button" data-s="B">Back</button><button type="button" data-s="L">Left</button><button type="button" data-s="R">Right</button></div></div>
+        <div class="optgrp"><div class="seg" id="veMode" role="group" aria-label="What you draw on" data-tip="veMode"><button type="button" data-m="0">Layer</button><button type="button" data-m="1">Surface</button></div></div>
+        <div class="optgrp" id="veDeepGrp"><span class="olab">Layers at once</span><div class="qty" id="veDeep" data-tip="veDeep"><button type="button" class="icon" data-d="-1" aria-label="Fewer layers at once">{{i:minus}}</button><b id="veDeepN">1</b><button type="button" class="icon" data-d="1" aria-label="More layers at once">{{i:plus}}</button></div></div>
+        <div class="optgrp" id="veBrushGrp"><span class="olab">Brush</span><div class="seg" id="veBrush"><button type="button" data-b="1">1</button><button type="button" data-b="2">2</button><button type="button" data-b="3">3</button></div></div>
+        <div class="optgrp" id="veShapeGrp"><div class="seg" id="veShape"><button type="button" data-f="0" data-tip="outlineShape">Outline</button><button type="button" data-f="1" data-tip="filledShape">Filled</button></div></div>
+      </div>
+      <div class="vestage" id="veStages">
+        <div class="edstage" id="veStage">
+          <canvas id="vec" aria-label="Voxel drawing canvas"></canvas>
+          <div class="edstatus" id="veStatus"></div>
+          <div class="zoombar" role="group" aria-label="View">
+            <button type="button" class="icon" data-va="under" data-tip="veUnder" aria-label="Show the layer behind it">{{i:layers}}</button>
+            <button type="button" class="icon" data-va="grid" data-tip="grid" aria-label="Grid lines">{{i:grid}}</button>
+            <button type="button" class="icon deskonly" data-va="zoomOut" data-tip="zoomOut" aria-label="Zoom out">{{i:zoomOut}}</button>
+            <button type="button" class="icon deskonly" data-va="zoomIn" data-tip="zoomIn" aria-label="Zoom in">{{i:zoomIn}}</button>
+            <button type="button" class="icon" data-va="fit" data-tip="fit" aria-label="Fit to view">{{i:fit}}</button>
+          </div>
+        </div>
+        <div class="veview" id="veView">
+          <canvas id="vev" aria-label="3D view of the piece"></canvas>
+          <div class="vevbar"><button type="button" id="veCut" aria-pressed="false" data-tip="veCut">{{i:cut}}<span>Cut it open here</span></button><button type="button" class="icon phoneonly" id="veBig" aria-label="Back to the drawing">{{i:x}}</button></div>
+        </div>
+      </div>
+      <div class="velay" id="veLay">
+        <button type="button" class="icon" data-va="down" aria-label="Previous layer">{{i:minus}}</button>
+        <input type="range" id="veAt" min="1" max="24" step="1" value="1" aria-label="Layer">
+        <button type="button" class="icon" data-va="up" aria-label="Next layer">{{i:plus}}</button>
+        <span class="velab" id="veLab"></span>
+      </div>
+    </div>
+    <aside class="docks" id="veDocks" aria-label="Editor panels">
+      <div class="dock" id="veDockA">
+        <details class="pnl" open>
+          <summary><h2>Colours</h2></summary>
+          <div class="in">
+            <div class="slots" id="veSlots"></div>
+            <div class="row"><button type="button" id="veAddCol">{{i:plus}}<span>Add colour</span></button></div>
+            <p class="note">Black between colours prints as a fine groove, like the lines of your minis.</p>
+          </div>
+        </details>
+        <details class="pnl" open>
+          <summary><h2>Size</h2></summary>
+          <div class="in">
+            <div class="three">
+              <label class="fld">Width<input type="number" inputmode="numeric" id="veW" min="4" max="72" step="1"></label>
+              <label class="fld">Depth<input type="number" inputmode="numeric" id="veD" min="1" max="48" step="1"></label>
+              <label class="fld">Height<input type="number" inputmode="numeric" id="veH" min="1" max="64" step="1"></label>
+            </div>
+            <p class="note" id="veSizeSay"></p>
+            <div class="two"><button type="button" data-va="trim">{{i:cut}}<span>Trim the empty edges</span></button><button type="button" data-va="mid">{{i:centre}}<span>Stand it in the middle</span></button></div>
+          </div>
+        </details>
+      </div>
+      <div class="dock" id="veDockB">
+        <details class="pnl" open>
+          <summary><h2>Make it</h2></summary>
+          <div class="in">
+            <p class="note" id="veFacts"></p>
+            <div class="two"><button type="button" id="veSolid">{{i:cube}}<span>One piece</span></button><button type="button" id="veKit" data-tip="veKit">{{i:cards}}<span>Kit card</span></button></div>
+            <button type="button" id="veMap" data-tip="veMap">{{i:terrain}}<span>Stand it on a map</span></button>
+          </div>
+        </details>
+        <details class="pnl" open>
+          <summary><h2>Keep and share</h2></summary>
+          <div class="in">
+            <p class="note">Your piece is kept in My minis by itself.</p>
+            <div class="two"><button type="button" id="vePic">{{i:photo}}<span>Picture</span></button><button type="button" id="veFile">{{i:down}}<span>File</span></button></div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+</section>

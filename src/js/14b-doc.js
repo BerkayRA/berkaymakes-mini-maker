@@ -65,6 +65,7 @@ function docStash() {
     const autos = docsSorted().filter(x => x.auto); for (const x of autos.slice(20)) docDel(x.id); } catch (e) { console.warn(e); }
 }
 async function docOpen(d, where) {
+  if (!where && d.s && d.s.vxO && d.s.kind === 'solid') { veOpen(d); return; }      // drawn in the Voxel Editor
   docStash(); E.W = d.W; E.H = d.H; E.pages.front = Uint8Array.from(d.f); E.pages.back = d.b ? Uint8Array.from(d.b) : null; E.page = 'front'; E.px = E.pages.front;
   E.pal = d.pal.slice(); E.cls = SIZES[d.cls] ? d.cls : 'medium'; E.name = d.name; E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; E.undo = []; E.redo = [];
   E.docId = DOCS.list.some(x => x.id === d.id) ? d.id : null; edFit(); edChanged(true); LINKED = true; await syncMini(d.s || miniDefaults());
@@ -90,7 +91,7 @@ function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIE
 const hexOK = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 function setClean(s) {                              // settings that come from a file or a link: only known names, each with the kind of value it should have
   if (!s || typeof s !== 'object') return null; const o = {};
-  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, k === 'fyM' ? 4000 : k === 'tlR' ? 260 : 80) : v; }
+  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, k === 'vxO' ? 60000 : k === 'fyM' ? 4000 : k === 'tlR' || k === 'vxC' ? 260 : 80) : v; }
   if (s.adv && typeof s.adv === 'object') { o.adv = {}; for (const k of Object.keys(S.adv)) if (typeof s.adv[k] === 'number' && s.adv[k] > 0 && s.adv[k] < 50) o.adv[k] = s.adv[k]; }
   if (s.col && typeof s.col === 'object') { const c = s.col; o.col = {slab:hexOK(c.slab) ? c.slab : undefined, base:hexOK(c.base) ? c.base : undefined, wm:hexOK(c.wm) ? c.wm : undefined}; if (Array.isArray(c.order)) o.col.order = c.order.filter(x => x === 'R' || hexOK(x)); } else o.col = null; if (o.hMed === undefined) o.hMed = REF_H; o.mirror = !!s.mirror; return o;
 }

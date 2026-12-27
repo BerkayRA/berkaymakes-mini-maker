@@ -3,10 +3,10 @@
 const F3 = {1:'3D', 2:'Kit card', 3:'Loose parts', 4:'3D'}, f3Kit = v => v === 2 ? 1 : v === 3 ? 2 : 0;
 /* a thing in one of these forms; cols: colours by letter; mono: the whole map is printed in this colour */
 function f3Doc(k, v, o = {}) {
-  const cols = o.cols || {}, kit = f3Kit(v), one = o.mono || (v === 1 ? (cols[vxMain(k)] || (SCEN_C[vxMain(k)] || SCEN_C.k)[1]).toLowerCase() : ''); return vxDoc(k, kit, {cols, name:o.name, s:Object.assign({}, one ? {mono:1, monoC:one} : {}, o.s || {})});
+  const cols = fuHue(k, o.cols || {}), kit = f3Kit(v), one = o.mono || (v === 1 ? (cols[vxMain(k)] || (SCEN_C[vxMain(k)] || SCEN_C.k)[1]).toLowerCase() : ''); return vxDoc(k, kit, {cols, name:o.name, s:Object.assign({}, one ? {mono:1, monoC:one} : {}, o.s || {})});
 }
 /* the form a thing has on a map: steps are always a 3D piece */
-const f3Of = (m, k) => m.f3 || (FURN[k].t3 ? 1 : 0), f3High = (m, k) => f3Of(m, k) ? vxMake(k).H : FURN[k].H * SQ / SQP;            // mm
+const f3Of = (m, k) => m.f3 || FURN[k].t3 || 0, f3High = (m, k) => f3Of(m, k) ? vxMake(k).H : FURN[k].H * SQ / SQP;            // mm
 /* small pictures of the pieces, drawn one after the other so that nothing waits for them. put(canvas) when it is ready */
 const F3P = {memo:new Map(), todo:[], t:0};
 function f3Pic(k, v, cols, mono, put, px = 264) {
@@ -31,7 +31,7 @@ function prOpen(o = {}) {
 }
 /* one piece, large: turn it round with a finger, see it in pieces, take it to the Mini Maker */
 function prLook(k, o = {}) {
-  const D = dlg$({title:T(FURN[k].n), cls:'prlook'}), c = document.createElement('canvas'), v = {az:32, el:24}, cols = o.cols || {}, m = {}; c.width = c.height = 640; c.setAttribute('aria-label', T('Turn it with a finger or the mouse')); const paint = small => { const w = small ? 260 : 640, q = withMini(f3Doc(k, 4, {cols, mono:o.mono}), () => { if (!m.l) { const x = vxCodes(), code = {}, one = S.mono ? monoIdx() + 1 : 0; for (const l in x) code[l] = one || x[l] + 1; m.l = vxSolid(k, code); m.c = [[0, 0, 0], ...S.colors.map(h => rgbOf(monoSeen(h)))]; } return vxPicture(m.l, m.c, {w, h:w, az:v.az, el:v.el, k:(w - 14) / Math.max(...[0, 45].map(a => vxSpan(m.l, {az:a, el:v.el})).flat())}); }), x = c.getContext('2d'); x.clearRect(0, 0, 640, 640); x.imageSmoothingEnabled = true; x.drawImage(q, 0, 0, 640, 640); };
+  const D = dlg$({title:T(FURN[k].n), cls:'prlook'}), c = document.createElement('canvas'), v = {az:32, el:24}, cols = fuHue(k, o.cols || {}), m = {}; c.width = c.height = 640; c.setAttribute('aria-label', T('Turn it with a finger or the mouse')); const paint = small => { const w = small ? 260 : 640, q = withMini(f3Doc(k, 4, {cols, mono:o.mono}), () => { if (!m.l) { const x = vxCodes(), code = {}, one = S.mono ? monoIdx() + 1 : 0; for (const l in x) code[l] = one || x[l] + 1; m.l = vxSolid(k, code); m.c = [[0, 0, 0], ...S.colors.map(h => rgbOf(monoSeen(h)))]; } return vxPicture(m.l, m.c, {w, h:w, az:v.az, el:v.el, k:(w - 14) / Math.max(...[0, 45].map(a => vxSpan(m.l, {az:a, el:v.el})).flat())}); }), x = c.getContext('2d'); x.clearRect(0, 0, 640, 640); x.imageSmoothingEnabled = true; x.drawImage(q, 0, 0, 640, 640); };
   let g = null, due = 0; const soon = small => { cancelAnimationFrame(due); due = requestAnimationFrame(() => paint(small)); }; c.onpointerdown = e => { g = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); e.preventDefault(); }; c.onpointermove = e => { if (!g) return; v.az -= (e.clientX - g[0]) * 0.7; v.el = Math.max(-12, Math.min(82, v.el + (e.clientY - g[1]) * 0.5)); g = [e.clientX, e.clientY]; soon(true); }; c.onpointerup = c.onpointercancel = () => { if (g) { g = null; soon(false); } }; paint(false);
   const x = vxMake(k); D.body.append(c, el$('p', 'note', esc(`${loc(fx(x.W * VX, 0))} × ${loc(fx(x.D * VX, 0))} × ${x.H} mm · ${T('{0} parts', x.p.length)}`))); D.btn('Building steps', 'grid', () => vxStepsOpen([{k, name:T(FURN[k].n), cols, loose:PR.v === 3, q:1}])); D.btn('Open in the Mini Maker', 'mini', () => { D.close(); if (o.close) o.close(); docOpen(f3Doc(k, PR.v, {cols, mono:o.mono}), 'mini'); }, 'primary'); return D;
 }
@@ -41,4 +41,4 @@ act$('Terrain Maker', '3D pieces and kit cards', 'cube', () => { tmLoad().then((
 function f3UI(m) { const v = m.f3 || 0; document.querySelectorAll('#tmF3 button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === (v === 4 ? 1 : v))); $('tmF3A').hidden = v !== 1 && v !== 4 || !!m.mono; $('tmF3All').checked = v === 4; $('tmKitB').hidden = !f3Kit(v) || !(m.f || []).length; }
 const f3Set = v => tmChange(m => { if (v) m.f3 = v; else delete m.f3; });
 $('tmF3').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.v !== (TM.m.f3 === 4 ? 1 : TM.m.f3 || 0)) f3Set(+b.dataset.v); }; $('tmF3All').onchange = e => f3Set(e.target.checked ? 4 : 1);
-$('tmKitB').onclick = () => { const m = TM.m, cols = m.mono ? null : tmCols(m); vxStepsOpen(tmFurnList(m).map(({k, q}) => ({k, q, name:T(FURN[k].n), cols, loose:m.f3 === 3})), m.name || T('Map')); };
+$('tmKitB').onclick = () => { const m = TM.m, cols = m.mono ? null : tmCols(m); vxStepsOpen(tmFurnList(m).map(({k, q}) => ({k, q, name:T(FURN[k].n), cols:cols && fuHue(k, cols), loose:m.f3 === 3})), m.name || T('Map')); };

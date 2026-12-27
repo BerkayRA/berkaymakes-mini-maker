@@ -11,7 +11,7 @@ function tmClean(o) {                               // a map from a file or a li
   for (const k of Object.keys(TERR)) if (o.col && Array.isArray(o.col[k])) m.col[k] = [0, 1].map(i => hexOK(o.col[k][i]) ? o.col[k][i].toLowerCase() : null); return m;
 }
 const tmKv = () => kvSet('maps', TM.maps.map(m => m.mi ? Object.assign({}, m, {mi:m.mi.map(d => d && docPack(d))}) : m));      // minis are kept packed, as everywhere
-const tmLoad = () => TM.ready || (TM.ready = kvGet('maps', []).then(v => { TM.maps = (Array.isArray(v) ? v : []).filter(m => m && m.id && m.c); for (const m of TM.maps) if (m.mi) m.mi = m.mi.map(d => d && docUnpack(d)); TM.m = TM.maps[0] || null; if (!TM.m) { TM.m = tmBlank(); tmDungeon(TM.m); tmFurnish(TM.m); TM.maps.unshift(TM.m); } })); let tmDue = 0;
+const tmLoad = () => TM.ready || (TM.ready = kvGet('maps', []).then(v => { TM.maps = (Array.isArray(v) ? v : []).filter(m => m && m.id && m.c); for (const m of TM.maps) { if (m.mi) m.mi = m.mi.map(d => d && docUnpack(d)); if (m.vo) fuOwn(m.vo, m); } TM.m = TM.maps[0] || null; if (!TM.m) { TM.m = tmBlank(); tmDungeon(TM.m); tmFurnish(TM.m); TM.maps.unshift(TM.m); } })); let tmDue = 0;
 const tmSave = () => { clearTimeout(tmDue); tmDue = setTimeout(() => { TM.m.t = Date.now(); tmKv(); }, 400); };
 
 /* ---- the picture of the map, one canvas pixel per printed pixel ---- */

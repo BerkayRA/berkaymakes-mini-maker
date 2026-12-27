@@ -31,7 +31,7 @@ function vxBuild(k) {
 }
 /* ---- in one piece: a lattice of half pixels with the number of a colour in every cell, 0 = nothing. kit: with the ends of the tabs, as the kit looks when it is put together ---- */
 function vxCells(k, code, kit) {
-  if (VOX[k].own && !kit) return voCells(VOX[k].v, code); const v = vxMake(k), W = v.W * 2, D = v.D * 2, H = v.H * 2, L = new Uint8Array(W * D * H), pr = new Uint8Array(L.length), at = (x, y, z) => (z * D + y) * W + x;
+  if (VOX[k].own && !kit) return voCells(VOX[k].v, code, VOX[k].pose === 'back' ? 1 : 2); const v = vxMake(k), W = v.W * 2, D = v.D * 2, H = v.H * 2, L = new Uint8Array(W * D * H), pr = new Uint8Array(L.length), at = (x, y, z) => (z * D + y) * W + x;
   for (const p of v.p) { const n = VX_AXIS[p.d], T = p.t * 2, s = p.d === 'F' || p.d === 'L'; for (let r = 0; r < p.h; r++) for (let u = 0; u < p.w; u++) { const l = p.f[r * p.w + u]; if (l === '.') continue; const o = VX_AT[p.d](p, u, r, 0); if (kit && v.own[v.at(...o)] !== p.i) continue;      // here another part comes through
     for (let e = 0; e < T; e++) { if (!kit && v.solo.size) { const w = v.solo.get(v.at(...VX_AT[p.d](p, u, r, e >> 1))); if (w !== undefined && w !== p.i) continue; } let c = p.c, q = 2; if (e === 0) { c = l; q = 1; } else if (e === T - 1 && p.b) { c = p.b[r * p.w + u]; q = 1; } else if (p.band && n === 2 && T - e <= p.band * 2) c = 'k'; const no = q === 1 && c === 'k' ? 0 : code[c] || 1; if (!no) continue; const h = [o[0] * 2, o[1] * 2, o[2] * 2]; h[n] = s ? h[n] + e : h[n] + 1 - e; const a = [0, 1, 2].filter(j => j !== n); for (let j = 0; j < 4; j++) { const g = h.slice(); g[a[0]] += j & 1; g[a[1]] += j >> 1; const i = at(...g); if (pr[i] < q) { pr[i] = q; L[i] = no; } } } } }
   /* what cannot be reached from outside is solid; the ground closes a piece from below */
@@ -70,7 +70,7 @@ function vxProp(m) {
   return m;
 }
 /* the lattice of a one-piece print, standing, with what holds it up while it prints */
-function vxSolid(k, code) { const pose = VOX[k].pose || 'up'; return vxUnturn(vxProp(vxTurn(vxCells(k, code), pose)), pose); }
+function vxSolid(k, code) { if (S.vxH && S.kind === 'solid' && vhPlan(k).c) return vhWhole(k, code); const pose = VOX[k].pose || 'up'; return vxUnturn(vxProp(vxTurn(vxCells(k, code), pose)), pose); }
 const vxZ = n => +((n >> 1) + (n & 1 ? 0.4 : 0)).toFixed(1);                // the height of a border between half pixels: 1 mm a pixel, on whole layers of 0.2 mm
 /* bodies from a lattice: every colour, layer for layer; layers that are the same become one body. put(number of the colour, body) */
 function vxBodies(m, put) {
@@ -150,13 +150,13 @@ function vxStand(k, kit) { const o = vxCodes(), code = {}, one = S.mono ? monoId
 /* the same as triangles by colour: [[hex, [Float32Array, ...]], ...]; a kit is shown put together */
 const vxShown = kit => vxStand(vxFits(), kit).map(([ci, l]) => [monoSeen(S.colors[ci]).toLowerCase(), l.map(b => { const o = new Float32Array(b.idx.length * 3); let k = 0; for (const j of b.idx) { o[k++] = b.pos[j * 3]; o[k++] = b.pos[j * 3 + 1]; o[k++] = b.pos[j * 3 + 2]; } return o; })]);
 function vxParams(P) {
-  const k = vxFits(), v = vxMake(k), pose = VOX[k].pose || 'up'; P.vx = k; if (P.kind === 'solid') { const [w, d, h] = pose === 'back' ? [v.W, v.H, v.D] : [v.W, v.D, v.H]; Object.assign(P, {pose, cell:VX, T:h, backD:0, ft:h, figW:w * VX, figH:d * VX, tall:v.H, raiseTop:h, rN:0, nSunk:0, sinkD:0}); }
+  const k = vxFits(), v = vxMake(k), pose = VOX[k].pose || 'up'; P.vx = k; if (P.kind === 'solid' && S.vxH && vhPlan(k).c) vhParams(P, k, v); else if (P.kind === 'solid') { const [w, d, h] = pose === 'back' ? [v.W, v.H, v.D] : [v.W, v.D, v.H]; Object.assign(P, {pose, cell:VX, T:h, backD:0, ft:h, figW:w * VX, figH:d * VX, tall:v.H, raiseTop:h, rN:0, nSunk:0, sinkD:0}); }
   else { const c = P.card = vxCard(k, S.vxL ? '' : S.vxN || '', +S.vxL), top = Math.max(...vxKit(k).map(q => vxHigh(q))); Object.assign(P, {cell:VX, T:2, backD:0, ft:top, figW:c.W * VX, figH:c.H * VX, tall:v.H, raiseTop:top, rN:0, nSunk:0, sinkD:0}); }
   P.tabCx = P.figW / 2; P.hull = [[0, 0], [P.figW, 0], [P.figW, P.figH], [0, P.figH]]; for (const c of Object.keys(P.tops)) P.tops[c] = P.ft; return P;
 }
 const vxCore = p => p.c === 'k' ? +(r02(p.t * VX) - 0.2).toFixed(1) : +(r02(p.t * VX) - 0.4).toFixed(1), vxDeep = t => t < 3 ? 1.4 : 2, vxHigh = q => +(vxCore(q.p) + 0.4 + (q.pegs.length ? Math.max(...q.pegs.map(g => vxPeg(q, g))) : 0)).toFixed(1), vxPeg = (q, g) => q.p.c === 'k' ? vxDeep(g[3]) - 0.6 : vxDeep(g[3]) - 0.2;      // how high a peg stands above the drawing; on black it may have to bridge the 0.4 mm of a drawing that is not there
 function buildSolid(G, P) {
-  const o = vxCodes(), code = {}, one = S.mono ? S.slab + 1 : 0, parts = new Map(); for (const l in o) code[l] = one || o[l] + 1; const m = vxSolid(P.vx, code); vxBodies(vxTurn(m, P.pose), (c, b) => { const ci = c - 1; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }); return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
+  const o = vxCodes(), code = {}, one = S.mono ? S.slab + 1 : 0, parts = new Map(); for (const l in o) code[l] = one || o[l] + 1; if (P.hv) return vhBuild(P, code); const m = vxSolid(P.vx, code); vxBodies(vxTurn(m, P.pose), (c, b) => { const ci = c - 1; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }); return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
 }
 function buildKit(G, P) {
   const c = P.card, k = P.vx, W = c.W, H = c.H, o = vxCodes(), parts = new Map(), own = G.W === W && G.H === H, add = (ci, b) => { if (!b.pos.length) return; if (!parts.has(ci)) parts.set(ci, {role:'figure', ci, bodies:[]}); parts.get(ci).bodies.push(b); }, sh = (gs, x, y) => mapGroups(gs, p => [p[0] + x, p[1] + y]);
@@ -182,7 +182,7 @@ function vxPart(G, k, t, o, cw, x0, y0, add) {
     const cols = new Map(); for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const i = at(x, y); if (i < 0 || !q.m[i] || q.cut[i]) continue; const ci = ink(x, y); if (ci === S.slab && (black || q.art[i] === 'k')) continue; if (!cols.has(ci)) cols.set(ci, new Set()); cols.get(ci).add(y * 400 + x); } for (const [ci, set] of cols) add(ci, extrude(sh(vxOutline(t.w, t.h, (x, y) => set.has(y * 400 + x), (x, y, s) => { const a = x + (s === 1) - (s === 3), b = y + (s === 2) - (s === 0), i = at(a, b); return i >= 0 && q.lap[i] ? 0.46 : i >= 0 && q.m[i] && q.cov[i] ? 0.36 : i >= 0 && q.m[i] && !q.cut[i] ? 0 : gap(x, y, s); }), x0, y0), C, T));
     for (const g of q.pegs) { const [u, r, s] = g, [X, Y] = t.turn ? [t.r0 + t.w - r - s, u - t.u0] : [u - t.u0, r - t.r0], a = x0 + X * VX, b = y0 + (t.h - Y - s) * VX, e = s * VX, h = +(T + vxPeg(q, g)).toFixed(1), f = 0.3, ring = m => s < 3 ? circle(e / 2 - m, 28).map(p => [p[0] + a + e / 2, p[1] + b + e / 2]) : [[a + m, b + m], [a + e - m, b + m], [a + e - m, b + e - m], [a + m, b + e - m]]; add(core, extrude([{outer:ring(0.02), holes:[]}], C, +(h - 0.4).toFixed(1))); add(core, extrude([{outer:ring(f), holes:[]}], +(h - 0.4).toFixed(1), h)); }
 }
-Object.assign(KINDS, {solid:'3D piece', kit:'Kit card'}); Object.assign(FLAT, {solid:1, kit:1}); Object.assign(OWN0, {vx:'', vxC:'', vxN:'', vxL:0, vxP:0, vxO:''}); Object.assign(S, {vx:'', vxC:'', vxN:'', vxL:0, vxP:0, vxO:''});
+Object.assign(KINDS, {solid:'3D piece', kit:'Kit card'}); Object.assign(FLAT, {solid:1, kit:1}); Object.assign(OWN0, {vx:'', vxC:'', vxN:'', vxL:0, vxP:0, vxO:'', vxH:0}); Object.assign(S, {vx:'', vxC:'', vxN:'', vxL:0, vxP:0, vxO:'', vxH:0});
 /* a piece as a document. kit: 1 as a card, 2 as loose parts; o: {cols: own colours by letter, name, s: more settings} */
 function vxDoc(k, kit, o = {}) {
   const cols = o.cols || {}, hx = l => (cols[l] || (SCEN_C[l] || SCEN_C.k)[1]).toLowerCase(), all = vxLetters(k), pal = [], lab = l => { if (l === '.') return 0; const h = hx(l); let i = pal.indexOf(h); if (i < 0) i = pal.push(h) - 1; return i + 1; }, name = o.name || vxName(k); lab('k'); let W, H, f, b = null; if (kit) { const c = vxCard(k, name, kit === 2); W = c.W; H = c.H; f = Uint8Array.from(c.f, lab); if (c.b) { b = new Uint8Array(W * H); c.b.forEach((l, i) => { const y = Math.floor(i / W); b[y * W + W - 1 - i % W] = lab(l); }); } } else { const q = furnDoc(k, {cols}); W = q.W; H = q.H; f = q.f; b = q.b; pal.length = 0; pal.push(...q.pal); }

@@ -33,9 +33,10 @@ function voFrom(k, cols = {}) {
 }
 
 /* ---- in one piece: every voxel is two by two by two cells. Black lines between colours lie half a pixel deeper, as on every other piece; what nobody sees takes the colour its layer is mostly made of ---- */
-function voCells(v, code) {
+function voCells(v, code, along = 2) {
   const {W, D, H, L} = v, {see, all} = voFaces(v), W2 = W * 2, D2 = D * 2, o = new Uint8Array(L.length * 8), P = W * D, cut = voLines(v), num = c => code[VO_LT[c - 1]] || 1;
-  for (let z = 0; z < H; z++) { const n = {}; for (let i = z * P; i < (z + 1) * P; i++) if (L[i] && see[i]) n[L[i]] = (n[L[i]] || 0) + 1; const inner = num(+Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 1); for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const i = (z * D + y) * W + x; if (!all[i]) continue; const c = L[i] && see[i] ? num(L[i]) : inner, g = cut[i]; for (let e = 0; e < 8; e++) { const a = e & 1, b = e >> 1 & 1, u = e >> 2; if (g && (g & (a ? 2 : 1) || g & (b ? 8 : 4) || g & (u ? 32 : 16))) continue; o[((z * 2 + u) * D2 + y * 2 + b) * W2 + x * 2 + a] = c; } } }
+  const lay = Array.from({length:along === 1 ? D : H}, () => ({})), at = i => along === 1 ? Math.floor(i / W) % D : Math.floor(i / P); for (let i = 0; i < L.length; i++) if (L[i] && see[i]) { const n = lay[at(i)]; n[L[i]] = (n[L[i]] || 0) + 1; } const inn = lay.map(n => num(+Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 1));      // along: the direction in which it is printed, 2 upwards, 1 from the front to the back
+  for (let z = 0; z < H; z++) { for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const i = (z * D + y) * W + x; if (!all[i]) continue; const c = L[i] && (see[i] || along === 1 && !z) ? num(L[i]) : inn[at(i)], g = cut[i]; for (let e = 0; e < 8; e++) { const a = e & 1, b = e >> 1 & 1, u = e >> 2; if (g && (g & (a ? 2 : 1) || g & (b ? 8 : 4) || g & (u ? 32 : 16))) continue; o[((z * 2 + u) * D2 + y * 2 + b) * W2 + x * 2 + a] = c; } } }
   return {W:W2, D:D2, H:H * 2, L:o};
 }
 /* the faces that are lines: black ones on a flat stretch that also shows a colour; never both sides of a voxel */

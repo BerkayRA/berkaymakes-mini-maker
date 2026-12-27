@@ -1,0 +1,4 @@
+/* a mini in 3D */
+.dlg.rd3{width:min(880px,100%)}.rdw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}.rdl{display:grid;gap:4px;justify-items:center;position:sticky;top:0}.rdv{width:100%;height:min(470px,56vh);background:var(--stage);border-radius:14px;touch-action:none;cursor:grab}.rdv:active{cursor:grabbing}.rdr{display:grid;gap:12px;align-content:start;min-width:0}.rdf{justify-self:center;image-rendering:pixelated;cursor:pointer;border-radius:10px;background:var(--stage);touch-action:manipulation}.rdp{display:grid;gap:8px}.rdp .note{margin:0}
+.f-phone .rdw{grid-template-columns:minmax(0,1fr);gap:12px}.f-phone .rdl{position:static}.f-phone .rdv{height:min(330px,40vh)}
+#vxForm{display:grid;grid-template-columns:1fr 1fr}

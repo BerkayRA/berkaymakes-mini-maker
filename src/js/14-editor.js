@@ -209,8 +209,8 @@ function addGround() {
   let feet = row(had ? yb - 1 : yb); const fw = feet.length ? feet[feet.length - 1] - feet[0] + 1 : 8;
   const want = Math.min(max, Math.max(Math.min(fw, max), Math.ceil(b.w * 0.4), 8));
   let g0 = Math.round(mid - want / 2), g1 = g0 + want - 1;
-  if (had) { const r = row(yb), r0 = r[0], r1 = r[r.length - 1];   // keep the window on the existing line
-    if (g0 < r0) { g1 += r0 - g0; g0 = r0; } if (g1 > r1) { g0 -= g1 - r1; g1 = r1; } g0 = Math.max(g0, r0); }
+  let short = false; if (had) { const r = row(yb), r0 = r[0], r1 = r[r.length - 1];   // keep the window on the existing line, or lengthen a line that is too short
+    if (want > r1 - r0 + 1) { short = true; g0 = Math.max(r1 - want + 1, Math.min(r0, g0)); g1 = g0 + want - 1; } else { if (g0 < r0) { g1 += r0 - g0; g0 = r0; } if (g1 > r1) { g0 -= g1 - r1; g1 = r1; } g0 = Math.max(g0, r0); } }
   const set = (x, y, v) => { E.pages.front[y * E.W + x] = v; };
   const coloured = (x, y) => baseV(at2(x, y)) > 1;
   if (had) {   // trim an existing ground line (and a second ground row) that is too wide for the base
@@ -218,11 +218,12 @@ function addGround() {
       for (let x = 0; x < E.W; x++) if ((x < g0 || x > g1) && at2(x, y) === 1 && !coloured(x, y - 1) && !coloured(x - 1, y) && !coloured(x + 1, y)) set(x, y, 0); }
   }
   const stray = row(yb).some(x => x < g0 || x > g1);
-  if (!had || stray) {   // lay a fresh strip under everything
-    if (yb === E.H - 1) grow(0, 0, 0, 1);
+  if (!had || stray || short) {   // lay a fresh strip under everything, or make the one that is there longer
+    const down = !had || stray; if (down && yb === E.H - 1) grow(0, 0, 0, 1);
     if (g0 < 0) { grow(-g0, 0, 0, 0); g1 -= g0; g0 = 0; }
     if (g1 >= E.W) grow(0, 0, g1 - E.W + 1, 0);
-    yb += 1; for (let x = g0; x <= g1; x++) set(x, yb, 1);
+    if (down) yb += 1; for (let x = g0; x <= g1; x++) if (down || !at2(x, yb)) set(x, yb, 1);
+    for (const h of smallHoles()) if (h.some(i => Math.floor(i / E.W) === yb - 1)) for (const i of h) E.pages.front[i] = 1;      // a gap the line has closed that is too small to print
   }
   E.px = E.pages[E.page]; syncBack();
   edFit(true); edChanged(true); edSay(T('Ground line set to {0} px, centred under the figure: as wide as a {1} base allows ({2} px).', g1 - g0 + 1, SIZES[E.cls].label, max));

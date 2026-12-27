@@ -1,0 +1,12 @@
+/* from across the table: two pictures side by side, the list of what gets lost, and the mini as large as it looks from there */
+.acd .acs{min-height:340px}
+.acsum{margin:0;font-weight:600}
+.acl{display:grid;gap:6px}
+.acr{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;background:var(--panel2)}
+.acr canvas{width:34px;height:34px;flex:none;border-radius:5px;image-rendering:pixelated}
+.acr .pm1{flex:1;min-width:0}
+.acr button{flex:none}
+.acreal{display:flex;align-items:center;gap:14px;padding:12px;border-radius:9px;background:#1b130d}
+.acreal canvas{flex:none}
+.acreal .note{margin:0;color:#cfc2a8}
+.f-phone .acd .acs{min-height:250px}

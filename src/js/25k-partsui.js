@@ -40,9 +40,9 @@ async function prtOpen(o = {}) {
   D.btn('Surprise me', 'dice', () => { const h = prtRandom(); st.base = h.base; st.on = h.on; st.sel = null; st.fresh = true; st.name = T(prtFigs().find(f => f.id === h.base.id).name); st.look = h.look; all(); }).dataset.tip = 'prtDice'; const go_ = D.btn('Put it on the drawing', 'check', async () => { build(); const d = prtDoc(st.out, st.name); D.close(); if (st.fresh) { await docOpen(d, 'draw'); if (E.cls === 'medium') groundIfNone(); } else prtInto(d, st); }, 'primary'); addEventListener('resize', draw); all(); setTimeout(draw, 60); return st;
 }
 /* the result takes the place of the drawing; undo brings the old one back. Marks for raised pixels stay where nothing covers them */
-function prtInto(d, st) {
+function prtInto(d, st, say = 'Put on. Undo takes it off again.') {
   if (VIEW !== 'draw') go('draw'); commitFloat(); pushUndo(); const sx = st.out.shift[0] + 2, sy = st.out.shift[1] + 2, R = st.base.raise; if (R) for (let y = 0; y < st.base.H; y++) for (let x = 0; x < st.base.W; x++) if (R[y * st.base.W + x]) { const k = (y + sy) * d.W + x + sx; if (d.f[k] === 1) d.f[k] = RAISED; }
-  E.W = d.W; E.H = d.H; E.pages.front = d.f; E.pages.back = d.b; E.page = 'front'; E.px = E.pages.front; E.pal = d.pal.slice(); E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; edFit(true); edChanged(true); toast(T('Put on. Undo takes it off again.'));
+  E.W = d.W; E.H = d.H; E.pages.front = d.f; E.pages.back = d.b; E.page = 'front'; E.px = E.pages.front; E.pal = d.pal.slice(); E.cur = Math.min(2, E.pal.length); E.sel = null; E.float = null; E.flags = null; edFit(true); edChanged(true); toast(T(say));
 }
 /* ready-made figures stand on their boots; a flat line below them is there already */
 function groundIfNone() { const l = checks().find(c => c.fix === 'ground'); if (l) addGround(); }

@@ -72,6 +72,7 @@ const TIPS = {
   kGift:['For presents and doors', [], 'A pixel ornament with a frame and a banner for the tree, a tag for presents with a name, or a sign for the door handle.'],
   kRing:['Ring', [], 'Goes around the base of a mini: a word all round, or a small sign with your drawing or a number. For conditions, clans and turn order.'],
   toClans:['Gang colours', [], 'The same mini in several clans, each in the colour of one of your spools, ready for the plates.'],
+  edPose:['New pose', [], 'Raise an arm, lower a weapon, turn the head: draw a loop around the part and turn it. The outline closes again, front and back.'],
   edParts:['Parts shelf', [], 'Hats, helmets, beards, weapons, shields, capes and wings to put on your drawing, front and back. You can also cut parts out of your own minis and keep them here.'],
   edRear:['First draft of the back', [], 'Draws the back from the front: the face disappears, and hair, hood, cloak and armour close over it. You only correct the rest.'],
   scAlive:['Moving mini', [], 'Makes a mini breathe, blink, glow and beat its wings: as a GIF, a video for Instagram, a moving token for an online table, or a sheet of frames.'],

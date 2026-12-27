@@ -82,4 +82,4 @@ function pgPages(items) {
   const [, PW, PH] = CD_PAPER[CD.paper], w = 100, h = PH < 296 ? 134 : 143, M = 4, cols = Math.max(1, Math.floor((PW - 2 * M) / w)), rows = Math.max(1, Math.floor((PH - 2 * M) / h)), per = cols * rows, ox = (PW - cols * w) / 2, oy = (PH - rows * h) / 2, out = []; for (let a = 0; a < items.length; a += per) out.push({marks:true, boxes:items.slice(a, a + per).map((it, i) => ({it, x:ox + (i % cols) * w, y:oy + Math.floor(i / cols) * h, w, h, draw:'paint'}))}); return out;
 }
 /* a guide for this mini: over to the cards */
-async function pgFor(d) { await cdLoad(); const s = setSig(d), i = CD.items.findIndex(x => setSig(Object.assign({name:d.name}, x.d)) === s); if (i < 0) await cdAddMini(d, 1, true); else CD.sel = i; CD.kind = 'paint'; go('cards'); }
+async function pgFor(d) { await cdOnce(d); CD.kind = 'paint'; go('cards'); }

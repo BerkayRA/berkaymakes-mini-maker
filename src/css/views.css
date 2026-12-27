@@ -25,6 +25,7 @@
 @media (pointer:coarse){.zoombar button{min-height:42px;width:42px}}
 .zoombar button[aria-pressed=true]{color:var(--acc);background:transparent}
 .zoom{font:500 12px var(--mono);min-width:38px;text-align:center;color:var(--mute)}
+.livebox.none>*{visibility:hidden}.livebox.none::after{content:attr(data-none);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--stage-ink);opacity:.75}
 .livebox{height:236px;border-radius:var(--r2);overflow:hidden;position:relative;background:var(--stage)}
 .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sides button{display:grid;gap:4px;padding:6px;justify-items:center;background:var(--stage);color:var(--stage-ink);border:2px solid var(--line);min-height:0}

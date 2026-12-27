@@ -15,7 +15,7 @@ function rolesApply(c) {                            // by colour, so they surviv
 /* the drawing becomes the mini's artwork; print settings and colour roles stay as they are */
 async function syncMini(set) {
   if (syncing) await syncing.catch(() => {}); const sig = drawSig(); if (sig === syncSig && LINKED && !set) return;
-  const s = toSVG(); if (!s) return; const keep = set ? set.col : LINKED ? roles() : null;
+  const s = toSVG(); { const l = $('liveBox'); l.classList.toggle('none', !s); l.dataset.none = T('Your mini appears here while you draw.'); } if (!s) return; const keep = set ? set.col : LINKED ? roles() : null;
   LINKED = true; syncSig = sig; S.pic = null; S.front = {name:slug(E.name) + '.svg', svg:s, isDefault:false}; S.name = E.name; S.pixel = true;
   if (backHasColour()) { S.back = {name:slug(E.name) + '_back.svg', svg:toBackSVG()}; S.backMode = 'svg'; } else { if (S.backMode === 'svg') S.backMode = 'none'; S.back = {name:'', svg:''}; }
   if (set) miniApply(set); if (SIZES[E.cls] && (S.size !== 'custom' || !set)) { S.size = E.cls; S.baseD = SIZES[E.cls].base; S.factor = SIZES[E.cls].f; }
@@ -144,7 +144,14 @@ async function shareLink(d) {
 }
 
 /* ---- backup of everything on this device ---- */
-const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts', 'chess'];
+const BK_LS = ['lmm-palettes', 'lmm-lang', 'lmm-five-v1', 'forge-theme', 'forge-mini-set', 'forge-favs', 'lmbox.v2', 'forge-times', 'forge-window', 'forge-stand', 'forge-channels', 'forge-gaps', 'forge-postkit', 'forge-calendar', 'forge-bricks', 'forge-kitfit', 'forge-clip', 'forge-join', 'forge-magnet', 'forge-magplay', 'forge-walls', 'forge-doors', 'forge-tile', 'forge-squares', 'forge-mono', 'forge-paints', 'forge-chips', 'forge-setbox', 'forge-papermap', 'forge-mapfilm', 'forge-shopshots', 'forge-picks', 'forge-enc', 'forge-mix', 'lmm-photo'], BK_KV = ['shelf', 'plate', 'orders', 'calc', 'cards', 'printed', 'showcase', 'boxes', 'rings', 'capsets', 'notes', 'customers', 'maps', 'stock', 'market', 'window', 'money', 'parts', 'chess', 'table', 'tale', 'display'];
+/* a backup joins what is on this device. Lists keep the entries of both sides (one that is in both stays as it is here), what is open on the plates, cards and stage stays, and settings come from the backup */
+const BK_OPEN = ['plate', 'cards', 'showcase'], bkId = x => x && typeof x === 'object' ? x.id || x.s || x.t || '' : '', bkObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function bkJoin(have, got, key) {
+  if (have === undefined || have === null) return got; if (got === undefined || got === null) return have;
+  if (Array.isArray(have) && Array.isArray(got)) { if (!have.length) return got; if (!got.length) return have; if (![...have, ...got].every(bkId)) { if (![...have, ...got].every(bkObj)) return got; const seen = new Set(have.map(x => JSON.stringify(x))); return have.concat(got.filter(x => !seen.has(JSON.stringify(x)))); } const s = new Set(have.map(bkId)), l = have.concat(got.filter(x => !s.has(bkId(x)))), t = have.map(x => x.t0 || x.t); if (l.length > have.length && l.every(x => x.t0 || x.t) && t.every((v, i) => !i || t[i - 1] >= v)) l.sort((a, b) => (b.t0 || b.t) - (a.t0 || a.t)); return l; }
+  if (!bkObj(have) || !bkObj(got)) return got; if (BK_OPEN.includes(key) && have.items && have.items.length) return have; const o = Object.assign({}, have, got); for (const k of Object.keys(have)) o[k] = bkObj(have[k]) && have[k]._d ? have[k] : k === 'own' && bkObj(got[k]) ? Object.assign({}, got[k], have[k]) : bkJoin(have[k], got[k]); return o;
+}
 async function backupSave() {
   const o = {forge:1, kind:'backup', made:new Date().toISOString(), docs:DOCS.list.map(d => Object.assign(docPack(d), {auto:d.auto || undefined})), ls:{}, kv:{}};
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }
@@ -154,7 +161,7 @@ async function backupSave() {
 async function backupLoad(j) {
   const n = (j.docs || []).length; if (!(await ask({title:T('Restore this backup?'), text:T('It adds {0} minis to the ones you have, and brings back palettes, filaments and settings. Nothing you have is deleted.', n), ok:T('Restore')}))) return;
   let k = 0; const have = new Set(DOCS.list.map(docSig)); for (const o of j.docs || []) { const d = docUnpack(o); if (!d) continue; if (o.auto) d.auto = true; if (have.has(docSig(d))) continue; DOCS.list.push(d); await dbPut('docs', d); k++; }
-  for (const key of BK_LS) if (j.ls && typeof j.ls[key] === 'string') { if (key === 'lmm-palettes') { let a = [], b = []; try { a = JSON.parse(lsGet(key) || '[]'); b = JSON.parse(j.ls[key]); } catch (e) {} const s = new Set(a.map(x => JSON.stringify(x))); lsSet(key, JSON.stringify(a.concat(b.filter(x => !s.has(JSON.stringify(x)))))); } else lsSet(key, j.ls[key]); }
-  for (const key of Object.keys(j.kv || {})) if (BK_KV.includes(key) || /^ph:[a-z0-9]+$/.test(key)) await kvSet(key, j.kv[key]);
+  for (const key of BK_LS) if (j.ls && typeof j.ls[key] === 'string') { if (key === 'lmm-palettes') { let a = [], b = []; try { a = JSON.parse(lsGet(key) || '[]'); b = JSON.parse(j.ls[key]); } catch (e) {} const s = new Set(a.map(x => JSON.stringify(x))); lsSet(key, JSON.stringify(a.concat(b.filter(x => !s.has(JSON.stringify(x)))))); } else if (key === 'forge-favs' || key === 'forge-gaps') { const read = v => { try { return JSON.parse(v); } catch (e) { return null; } }, a = read(lsGet(key)), b = read(j.ls[key]), both = (x, y) => [...new Set([...(Array.isArray(x) ? x : []), ...(Array.isArray(y) ? y : [])].map(v => JSON.stringify(v)))].map(v => JSON.parse(v)); if (b) lsSet(key, JSON.stringify(Array.isArray(b) ? both(a, b) : Object.fromEntries(Object.keys(b).map(k => [k, both(a && a[k], b[k])])))); } else lsSet(key, j.ls[key]); }
+  for (const key of Object.keys(j.kv || {})) if (BK_KV.includes(key) || /^ph:[a-z0-9]+$/.test(key)) await kvSet(key, bkJoin(await kvGet(key), j.kv[key], key));
   document.dispatchEvent(new Event('forge-docs')); toast(T('Restored {0} minis. Reloading…', k)); setTimeout(() => location.reload(), 900);
 }

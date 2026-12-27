@@ -115,7 +115,7 @@ function detailCheck(G, P) {
   return {thin: thinComp.size, gaps};
 }
 /* one colour (S.mono): every part in the colour of the slab, or in S.monoC; shapes are told apart by their height alone, and words underneath are cut in instead of filled */
-const monoFit = () => { if (S.mono && (S.kind === 'token' || S.kind === 'ring')) S.mono = 0; };      // these two are flat inlays: in one colour nothing would be left of them
+const monoFit = () => { if (S.mono && ['token', 'ring', 'mark', 'lamp'].includes(S.kind)) S.mono = 0; };      // these two are flat inlays: in one colour nothing would be left of them
 const monoSeen = h => S.mono && lum(h) < 0.02 ? '#26262a' : h;                                         // on the screen only: a black print shows its shape
 function monoIdx() { const i = S.monoC ? S.colors.findIndex(h => h.toLowerCase() === S.monoC.toLowerCase()) : -1; return i < 0 ? S.slab : i; }
 /* the thin lines on the back of a print in one colour. They are cut in, so that the drawing can be seen and the paint finds its edges; the rim of the figure stays on the bed, and so does everything beside a spot of one to three pixels */
@@ -129,7 +129,7 @@ function backLines(G, bl, not) {
 function oneColour(M) { const by = new Map(), ci = monoIdx(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
 const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
 function buildModelIn() {
-  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'riser') return buildRiser(G, P); if (P.kind === 'fly') return buildFly(G, P); if (P.kind === 'step') return buildStep(G, P); if (P.kind === 'leaf') return buildLeaf(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
+  const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'riser') return buildRiser(G, P); if (P.kind === 'fly') return buildFly(G, P); if (P.kind === 'step') return buildStep(G, P); if (P.kind === 'leaf') return buildLeaf(G, P); if (P.mo) return buildMore(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
   const eps = Math.min(0.1, 0.01 / P.cell);
   const toMM = p => [p[0] * P.cell, p[1] * P.cell];
@@ -154,7 +154,7 @@ function buildModelIn() {
   // slab (+ coloured back band); with sinking, the top of the slab has pockets for the sunk areas
   if (P.mag) {                                    // the pocket for the magnet opens at the back, on the print bed
     const gs = mapGroups(trace(mask(inS), G.W, G.H, eps), toMM), at = [P.mag.x, P.mag.y], hole = circle(P.mag.r, 64).map(p => [p[0] + at[0], p[1] + at[1]]);
-    add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) ? {outer:g.outer, holes:[...g.holes, hole]} : g), 0, P.mag.h)); P.backD = P.mag.h;
+    add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) && !g.holes.some(h => pip(at, h)) ? {outer:g.outer, holes:[...g.holes, hole]} : g), 0, P.mag.h)); P.backD = P.mag.h;
   }
   const chan = P.dr ? drChan(G, P) : null;         // doors that open: the channels for their upper pins, see 06r-leaves.js
   if (nSunk) { add('figure', S.slab, body(mask(inS), P.backD, P.T - P.sinkD)); addM('figure', S.slab, i => inS(i) && !sunk[i], P.T - P.sinkD, P.T); }

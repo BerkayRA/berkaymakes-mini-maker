@@ -85,10 +85,11 @@ export function classicPage({ inline = false } = {}) {
 }
 const RAILV = ['plates', 'terrain', 'showcase', 'cards', 'workshop'];
 const encs = dir => fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.enc')).map(f => dir + '/' + f) : [];
-export const partFiles = () => ['print.enc', 'rules.gz', 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');
-export const rulesFile = () => zlib.gzipSync(JSON.stringify(JSON.parse(rd('src/rules/monsters.json'))), { level: 9 });      // the numbers of the monsters (tools/rules.mjs)
+const DATA = { 'rules.gz': 'src/rules/monsters.json', 'rear.gz': 'src/rear/weights.json' };      // the numbers of the monsters (tools/rules.mjs), and of the network that drafts a back (src/rear)
+export const partFiles = () => ['print.enc', ...Object.keys(DATA), 'gallery.enc', ...encs('gal')], archFiles = () => encs('archive');
+export const dataFiles = () => Object.fromEntries(Object.entries(DATA).map(([k, f]) => [k, zlib.gzipSync(JSON.stringify(JSON.parse(rd(f))), { level: 9 })]));
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  fs.writeFileSync(path.join(ROOT, 'rules.gz'), rulesFile());
+  for (const [k, b] of Object.entries(dataFiles())) fs.writeFileSync(path.join(ROOT, k), b);
   const parts = {}, tags = {}; for (const f of partFiles()) { const b = fs.readFileSync(path.join(ROOT, f)); tags[f] = crypto.createHash('sha256').update(b).digest('hex').slice(0, 10); parts[f] = [b.length, tags[f]]; }
   const aparts = {}; for (const f of archFiles()) { const b = fs.readFileSync(path.join(ROOT, f)); tags[f] = crypto.createHash('sha256').update(b).digest('hex').slice(0, 10); aparts[f.slice(8)] = [b.length, tags[f]]; }
   const html = page({ flags: 'window.FORGE_PARTS=' + JSON.stringify(parts) + ';window.FORGE_ARCHIVE=1' }); fs.writeFileSync(path.join(ROOT, 'index.html'), html);
@@ -97,6 +98,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const old = classicPage(); if (old) { fs.mkdirSync(path.join(ROOT, 'classic'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'classic/index.html'), old); const cf = ['../fonts/classic-alegreya-regular.woff', '../fonts/classic-alegreya-bold.woff', '../fonts/classic-germania-one.woff', '../apple-touch-icon.png', '../favicon.png']; fs.writeFileSync(path.join(ROOT, 'classic/classic.appcache'), `CACHE MANIFEST\n# ${VERSION} ${crypto.createHash('sha256').update(old).digest('hex').slice(0, 10)}\nCACHE:\nindex.html\n${cf.join('\n')}\nNETWORK:\n*\n`); }
   const shell = ['./', 'index.html', 'box/index.html', 'box/engine.js', 'box/manifest.webmanifest', 'archive/index.html', 'three.min.js', 'manifest.webmanifest', ...FONTS.map(f => `fonts/${f[1]}.woff2`), 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png'];
   const hash = crypto.createHash('sha256'); for (const f of shell.slice(1)) hash.update(fs.readFileSync(path.join(ROOT, f)));
-  fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc', 'rules.gz'])).replace('__PARTS__', JSON.stringify(tags)));
+  fs.writeFileSync(path.join(ROOT, 'sw.js'), rd('src/sw.js').replace("'__VERSION__'", JSON.stringify('forge-' + VERSION + '-' + hash.digest('hex').slice(0, 8))).replace('__SHELL__', JSON.stringify(shell)).replace('__KEEP__', JSON.stringify(['print.enc', ...Object.keys(DATA)])).replace('__PARTS__', JSON.stringify(tags)));
   console.log('index.html', (html.length / 1e3).toFixed(0) + ' KB', 'box', (box.length / 1e3).toFixed(0) + ' KB', 'archive', (arc.length / 1e3).toFixed(0) + ' KB', 'classic', old ? (old.length / 1e3).toFixed(0) + ' KB' : '-', 'version', VERSION, 'parts', Object.keys(tags).length);
 }

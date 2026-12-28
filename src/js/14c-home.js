@@ -1,7 +1,7 @@
 /* ================= Home ================= */
 /* what other parts of the Forge add to the lower cards: {n, d, icon, run} */
 const HSETS = [];
-const HS_GROUPS = [['From one drawing', ['Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set', 'New pose', 'Moving mini', 'Draw on paper']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'One evening’s adventure']],
+const HS_GROUPS = [['From one drawing', ['You as a mini', 'Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set', 'New pose', 'Moving mini', 'Draw on paper']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'One evening’s adventure']],
   ['For children and capsules', ['Wiggling minis']], ['To show, give and sell', ['Wall shelf', 'Coin maker', 'Pixel mosaic', 'Pixel by numbers', 'Collector’s sheet', 'Let a customer choose']], ['Before you print', ['Test prints', 'Colour chips', 'From across the table']]];
 function homeSets() {
   const box = $('setCards'), rest = new Set(HSETS); box.innerHTML = '';

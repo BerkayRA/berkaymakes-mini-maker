@@ -91,9 +91,11 @@ function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIE
 
 /* ---- files: a .forge project holds one mini with its print settings ---- */
 const hexOK = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+/* how long a setting may be: recipes with lists in them need more room than a word */
+const SETLEN = {vxO:60000, moR:12000, fyM:4000, moT:260, moB:260, tlR:260, vxC:260, xc:260};
 function setClean(s) {                              // settings that come from a file or a link: only known names, each with the kind of value it should have
   if (!s || typeof s !== 'object') return null; const o = {};
-  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, k === 'vxO' ? 60000 : k === 'fyM' ? 4000 : k === 'tlR' || k === 'vxC' ? 260 : 80) : v; }
+  for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, SETLEN[k] || 80) : v; }
   if (s.adv && typeof s.adv === 'object') { o.adv = {}; for (const k of Object.keys(S.adv)) if (typeof s.adv[k] === 'number' && s.adv[k] > 0 && s.adv[k] < 50) o.adv[k] = s.adv[k]; }
   if (s.col && typeof s.col === 'object') { const c = s.col; o.col = {slab:hexOK(c.slab) ? c.slab : undefined, base:hexOK(c.base) ? c.base : undefined, wm:hexOK(c.wm) ? c.wm : undefined}; if (Array.isArray(c.order)) o.col.order = c.order.filter(x => x === 'R' || hexOK(x)); } else o.col = null; if (o.hMed === undefined) o.hMed = REF_H; o.mirror = !!s.mirror; return o;
 }

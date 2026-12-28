@@ -14,7 +14,7 @@ function stkPut(d, q) { const s = stkKey(d); let e = stkFind(s); if (!e) { const
 
 /* a printed plate fills the shelf, sign −1 takes it back. Pieces of a map stay out: nobody sells tile 14 of a dungeon by itself */
 const stkShelf = d => !!d && !['tile', 'clips', 'riser', 'step', 'leaf'].includes((d.s || {}).kind) && !(d.s || {}).bsMap;
-async function stkPrinted(e, sign = 1) { await stkLoad(); if (!STK.used || !STK.auto) return 0; let n = 0; for (const x of e.l) { const d = x.d && docUnpack(x.d); if (!stkShelf(d)) continue; stkPut(d, sign * x.q); n += x.q; } if (n) stkSave(); return n; }
+async function stkPrinted(e, sign = 1) { await stkLoad(); if (!STK.used || !STK.auto) return 0; let n = 0; for (const x of e.l) { const q = wfStock(x), d = q && x.d && docUnpack(x.d); if (!stkShelf(d)) continue; stkPut(d, sign * q); n += q; } if (n) stkSave(); return n; }
 /* orders hold some of it back, and a delivered order takes its minis off the shelf */
 const stkOf = x => { if (!x.d) return ''; let k = STK.keys.get(x.d); if (!k) { const d = docUnpack(x.d); k = d ? stkKey(d) : '?'; STK.keys.set(x.d, k); } return k; };
 function stkPromised(but) { const m = new Map(); for (const o of SHOP.orders) if (o !== but && o.st !== 'done') for (const x of o.l) { const k = stkOf(x); m.set(k, (m.get(k) || 0) + x.q); } return m; }
@@ -25,12 +25,12 @@ function stkOrders() {
   if (hit) stkSave();
 }
 /* what waits on the plate planner and is not printed yet */
-function stkPlanned() { const m = new Map(), add = (d, q) => { const k = stkKey(d); m.set(k, (m.get(k) || 0) + q); }; if (PL.plan) for (const p of PL.plan.plates) { if (PL.done[p.key]) continue; for (const o of p.objs) if (o.role === 'figure') add(o.it.d, 1); } else for (const i of PL.items) add(i.d, i.q); return m; }
+function stkPlanned() { const m = new Map(), add = (d, q) => { const k = stkKey(d); m.set(k, (m.get(k) || 0) + q); }; if (PL.plan) for (const p of PL.plan.plates) { if (PL.done[p.key]) continue; for (const o of p.objs) if (o.role === 'figure' || o.it.only === 'base' && o.it.st) add(o.it.d, 1); } else for (const i of PL.items) add(i.d, i.q); return m; }
 /* every entry with its numbers: free = on the shelf and not promised, need = how many to print so that the shelf is full again */
 function stkRows() { const pr = stkPromised(), pl = stkPlanned(), sold = mktSold(); return STK.l.map(e => { const p = pr.get(e.s) || 0, free = e.q - p, on = pl.get(e.s) || 0, low = free < e.m; return {e, p, free, on, low, need:low && e.d && !e.v ? Math.max(0, e.m - free - on) : 0, sold:sold.get(e.s) || 0}; }); }
 
 /* prices that nobody typed are worked out from the numbers on the Prices page, for ten at a time, a few milliseconds after each other */
-const stkNums = () => ['cur', 'kg', 'watt', 'kwh', 'wear', 'labour', 'mins', 'pack', 'fail', 'margin', 'vat', 'round'].map(k => CALC[k]).join('|');
+const stkNums = () => ['cur', 'kg', 'watt', 'kwh', 'wear', 'labour', 'mins', 'pack', 'fail', 'margin', 'vat', 'round'].map(k => k === 'fail' ? failNow() : CALC[k]).join('|');
 function stkCalc(e, k) { try { const p = priceOf(stkDoc(e), 10); e.a = p.price; e.c = Math.round(p.cost * 100) / 100; } catch (er) { console.warn(er); } e.k = k; }
 /* all of them now, for the till and the price tags */
 async function stkPrices() { const k = stkNums(); let n = 0; for (const e of STK.l) if (e.d && !e.v && e.k !== k) { stkCalc(e, k); if (++n % 3 === 0) await new Promise(r => setTimeout(r)); } if (n) stkSave(); }
@@ -47,7 +47,7 @@ async function smallPhoto(file, N = 260) { const u = URL.createObjectURL(file); 
 
 /* ---- the page ---- */
 async function stkAdd() { const l = await pickMinis({title:'What is on your shelf?', ok:'Add to the stock'}); if (!l.length) return; let n = 0; for (const x of l) { stkPut(x.d, x.q); n += x.q; } stkSave(); STK.f = 'all'; STK.find = ''; shopDraw(); toast(T('{0} minis are in the stock now.', n)); }
-async function stkFromLog() { let n = 0; for (const e of SHOP.log) for (const x of e.l) { const d = x.d && docUnpack(x.d); if (stkShelf(d)) { stkPut(d, x.q); n += x.q; } } stkSave(); shopDraw(); toast(n ? T('{0} minis are in the stock now.', n) : T('The print log holds no minis.')); }
+async function stkFromLog() { let n = 0; for (const e of SHOP.log) for (const x of e.l) { const q = wfStock(x), d = q && x.d && docUnpack(x.d); if (stkShelf(d)) { stkPut(d, q); n += q; } } stkSave(); shopDraw(); toast(n ? T('{0} minis are in the stock now.', n) : T('The print log holds no minis.')); }
 const stkOpenFile = () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.forge,.json,application/json'; f.onchange = () => { if (f.files[0]) fileImport(f.files[0]); }; f.click(); };
 function shStock(b, acts) {
   const main = el$('div', 'shmain scroll stk'); b.append(main); if (!STK.done) { mktLoad().then(shopDraw); return; }

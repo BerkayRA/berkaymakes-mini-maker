@@ -22,9 +22,10 @@ function szFall(x, W, H, key, u, ph = 0) {
     if (bit) bit.forEach((r, j) => [...r].forEach((v, i) => { if (v === '#') put(i, j); })); else if (D.f === 'snow') { if (c > 0.66) { put(1, 0, 1, 3); put(0, 1, 3, 1); } else put(0, 0, c > 0.3 ? 2 : 1, c > 0.3 ? 2 : 1); } else if (D.f === 'petal') { put(0, 0, 2, 1); put(1, 1, 2, 1); } else if (D.f === 'spark') put(0, 0, 1, 1 + (d > 0.5)); else put(0, 0, d > 0.5 ? 2 : 1, d > 0.5 ? 1 : 2);
   } x.globalAlpha = 1;
 }
-function szGarland(x, W, H, key, u) {
+/* crisp: the canvas is scaled itself, so its pixels stay sharp */
+function szGarland(x, W, H, key, u, crisp) {
   const D = SZ_DRESS[key]; if (!D) return; const z = 6 * u, n = Math.max(4, Math.round(W / ((D.tight ? 92 : 112) * u))), step = W / n, per = n >= 8 ? n / Math.round(n / 4) : n, y = X => { const t = X / (per * step) % 1; return 8 * u + 26 * u * 4 * t * (1 - t); };
-  x.save(); x.fillStyle = D.s || '#8A5A34'; for (let X = 0; X < W; X += z) x.fillRect(X, Math.round(y(X + z / 2) / z) * z, z + 0.5, z); const whole = Math.abs(z - Math.round(z)) < 0.02; x.imageSmoothingEnabled = !whole && z < 3; x.imageSmoothingQuality = 'high';
+  x.save(); x.fillStyle = D.s || '#8A5A34'; for (let X = 0; X < W; X += z) x.fillRect(X, Math.round(y(X + z / 2) / z) * z, z + 0.5, z); const whole = !crisp && Math.abs(z - Math.round(z)) < 0.02; x.imageSmoothingEnabled = !crisp && !whole && z < 3; x.imageSmoothingQuality = 'high';
   for (let i = 0; i < n; i++) { const c = szPic(D.l[i % D.l.length]), X = (i + 0.5) * step, Y = Math.round(y(X) / z) * z + (D.tight ? 0 : z); x.drawImage(c, Math.round((X - c.width * z / 2) / (whole ? z : 1)) * (whole ? z : 1), Y, c.width * z, c.height * z); } x.restore();
 }
 /* the choice in the Showcase */

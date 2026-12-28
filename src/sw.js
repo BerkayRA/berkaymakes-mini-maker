@@ -42,6 +42,6 @@ self.addEventListener('fetch', e => {
     const p = await caches.open(PARTS), hit = await p.match(q.url); if (hit) return hit;
     try { const r = await fetch(q); if (r.status === 200) e.waitUntil(p.put(q.url, r.clone())); return r; } catch (err) { return (await p.match(q.url, {ignoreSearch:true})) || Response.error(); }
   })()); return; }
-  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return;
+  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter|approve)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return;
   e.respondWith((async () => { const c = await caches.open(VERSION), hit = await c.match(nav ? page : q, {ignoreSearch:nav}); return hit || fetch(q); })());
 });

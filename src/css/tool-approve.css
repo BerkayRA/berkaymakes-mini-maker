@@ -1,0 +1,5 @@
+/* approve a drawing */
+.appics{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:10px 0}.appics>*{background:var(--stage);border-radius:12px;padding:10px;box-sizing:content-box}.apl svg{transform:scaleX(-1)}.ap-ok{color:#7CC79A!important}.ap-change{color:var(--acc)!important}.apwhich .tbi{width:104px;gap:5px;color:var(--stage-ink)}.apwhich .tbi span{font-size:14px;line-height:1.15}
+#apBar .edtaskb button[aria-pressed=true]{background:#2E8B57;border-color:#2E8B57;color:#fff}#apBar .ghost{color:var(--stage-ink)}#apBar .ghost:disabled{opacity:.3}.f-phone #apBar{position:relative}.f-phone #apBar .grow{padding-right:46px}.f-phone #apBar .edtaskb{display:flex;flex-wrap:nowrap;gap:4px}.f-phone #apBar .edtaskb .icon{min-width:40px;padding-inline:4px}.f-phone #apBar .edtaskb button:nth-last-child(2){margin-left:auto}.f-phone #apBar .apx{position:absolute;right:6px;top:6px}
+.ws-draw.marking{grid-template-rows:auto auto minmax(0,1fr)}.ws-draw.fixing.marking{grid-template-rows:auto auto auto minmax(0,1fr)}
+.appics img,.appics canvas{display:block;width:auto}

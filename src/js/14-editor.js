@@ -503,7 +503,7 @@ function edRender() {
   if (E.grid && Z >= 6) { g.strokeStyle = 'rgba(30,40,45,.13)'; g.lineWidth = 1; g.beginPath();
     for (let x = 0; x <= E.W; x++) { g.moveTo(Math.round(ox + x * Z) + .5, oy); g.lineTo(Math.round(ox + x * Z) + .5, oy + E.H * Z); }
     for (let y = 0; y <= E.H; y++) { g.moveTo(ox, Math.round(oy + y * Z) + .5); g.lineTo(ox + E.W * Z, Math.round(oy + y * Z) + .5); } g.stroke(); }
-  taskGuide(g, Z, ox, oy);
+  taskGuide(g, Z, ox, oy); apPaint(g, Z, ox, oy);
   g.strokeStyle = 'rgba(30,40,45,.45)'; g.lineWidth = 1; g.strokeRect(Math.round(ox) - .5, Math.round(oy) - .5, E.W * Z + 1, E.H * Z + 1);
   if (E.sym) { g.save(); g.strokeStyle = '#F56425'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(ox + E.W * Z / 2, oy - 6); g.lineTo(ox + E.W * Z / 2, oy + E.H * Z + 6); g.stroke(); g.restore(); }
   // selection

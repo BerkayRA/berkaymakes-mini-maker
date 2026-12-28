@@ -71,6 +71,12 @@ function flyFit(m, o) {
 function bodyAxis(f, W, H) {
   let n = 0, sx = 0; for (let i = 0; i < W * H; i++) if (f[i]) { n++; sx += i % W + 0.5; } if (!n) return null; const m = sx / n, r = Math.ceil(W / 5); let best = 0, at = m; for (let k = Math.round((m - r) * 2); k <= (m + r) * 2; k++) { let q = 0; for (let y = 0; y < H; y++) for (let x = Math.max(0, k - W); x < Math.min(W, k); x++) if (f[y * W + x] && f[y * W + k - 1 - x]) q++; if (q > best || q === best && Math.abs(k / 2 - m) < Math.abs(at - m)) { best = q; at = k / 2; } } return best > n * 0.72 ? at : m;
 }
+/* the same line taken away, for things that hang, lie or wiggle and never stand on a base: a line that is mostly free of the figure. The mini itself when there is none */
+const FLY_OFF = new WeakMap();
+function flyOff(d) {
+  if (FLY_OFF.has(d)) return FLY_OFF.get(d); let r = d; const {W, H} = d; let y = H - 1; while (y > 0 && !d.f.subarray(y * W, y * W + W).some(Boolean)) y--; const at = (x, Y) => d.f[Y * W + x]; let a = 0, b = W, bare = 0; while (a < W && !at(a, y)) a++; while (b > a && !at(b - 1, y)) b--; const ink = at(a, y); let line = y > 0 && b - a >= 6; for (let x = a; x < b && line; x++) { if (at(x, y) !== ink) line = false; if (!at(x, y - 1)) bare++; }
+  if (line && bare >= (b - a) * 0.4) { const f = Uint8Array.from(d.f), k = d.b ? Uint8Array.from(d.b) : null; for (let x = a; x < b; x++) { const v = at(x, y - 1); if (v && v !== ink) continue; f[y * W + x] = 0; if (k) k[y * W + W - 1 - x] = 0; } r = Object.assign({}, d, {id:newId(), f, b:k}); } FLY_OFF.set(d, r); return r;
+}
 /* the ground line of a flying mini often lies under its tail, beside the body. A copy with the line under the middle of the body, null when it is there already (or there is none) */
 function flyMid(d) {
   const {W, H} = d; let y = H - 1; while (y > 0 && !d.f.subarray(y * W, y * W + W).some(Boolean)) y--; const on = (x, Y) => x >= 0 && x < W && d.f[Y * W + x]; let a = 0, b = W; while (a < W && !on(a, y)) a++; while (b > a && !on(b - 1, y)) b--; let up0 = W, up1 = 0, bare = 0; for (let x = a; x < b; x++) { if (!on(x, y)) return null; if (y && on(x, y - 1)) { up0 = Math.min(up0, x); up1 = Math.max(up1, x + 1); } else bare++; } if (b - a < 6 || bare < (b - a) * 0.4 || up1 <= up0) return null;

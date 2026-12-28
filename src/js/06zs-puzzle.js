@@ -48,6 +48,7 @@ function pzOwn(nx, ny, p, seed) {
 }
 /* the whole puzzle. d: the mini; o: {nx, ny, cap: room in the capsule in mm, or 0 and wide: mm, bg, pat, edge, seed, f, wm, one, tray, trayC} -> {list: [{d, X, Y, i}], tray, u, p, W, H, f, pal, q, own, ball, fine} */
 function pzMake(d, o) {
+  d = flyOff(d);
   const g = gridOf(d), {nx, ny} = o, bg = o.bg.toLowerCase(), e = o.edge === false ? 0 : 1, use = new Map(), pal = [bg]; let p, k = 1; for (; ; k++) { const m = k * 2 + e * 3; p = Math.max(Math.ceil((g.W * k + 2 * m) / nx), Math.ceil((g.H * k + 2 * m) / ny)); if (p >= PZ.least || k > 8) break; }
   const W = nx * p, H = ny * p, f = new Uint8Array(W * H).fill(1), q = new Uint8Array(W * H), x0 = Math.round((W - g.W * k) / 2), y0 = Math.round((H - g.H * k) * 0.54), no = v => { if (!use.has(v)) { const h = g.pal[v].toLowerCase(); let i = pal.indexOf(h); if (i < 0) i = pal.push(h) - 1; use.set(v, i + 1); } return use.get(v); };
   for (let y = 0; y < g.H * k; y++) for (let x = 0; x < g.W * k; x++) { const v = g.front[Math.floor(y / k) * g.W + Math.floor(x / k)]; if (v >= 0) { const i = (y0 + y) * W + x0 + x; f[i] = no(v); q[i] = 2; } }

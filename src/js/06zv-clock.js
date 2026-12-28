@@ -38,6 +38,7 @@ function clkPlace(l) {
 }
 /* o: {pat, nums: none, four or all, ticks, name, dial, marks, D: mm, hole} -> {list: [{d, q}], dial, at, N, u, fine} */
 function clkMake(l, o) {
+  l = l.map(d => d && flyOff(d));
   const B = clkPlace(l), {N, m, near} = B, c = N / 2, u = Math.round(Math.min(o.D / N, 1.4) * 1000) / 1000, f = new Uint8Array(N * N), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N && f[y * N + x]) f[y * N + x] = v; }, nut = 11 / u; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot(x + 0.5 - c, y + 0.5 - c); if (r < c - 0.4) f[y * N + x] = m[y * N + x] >= 0 ? 2 : r >= c - 0.4 - CLK.rim ? 3 : 1; }
   const word = (t, X, Y, s) => { const gl = pxGlyphs(t); let w = 0; for (const g of gl) w += (g.w + 1) * s; w -= s; let x = Math.round(X - w / 2), y0 = Math.round(Y - 2.5 * s); for (const g of gl) { for (let j = 0; j < 9; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) set(x + i * s + a, y0 + (j - 3) * s + b, 3); x += (g.w + 1) * s; } };
   let r = near - 4; if (o.ticks) { for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, x = c + Math.sin(a) * r, y = c - Math.cos(a) * r; if (i % 5) set(Math.floor(x), Math.floor(y), 3); else for (let k = 0; k < 3; k++) { const X = c + Math.sin(a) * (r - k), Y = c - Math.cos(a) * (r - k); for (const [p, q] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) set(Math.floor(X + p), Math.floor(Y + q), 3); } } r -= 5; }

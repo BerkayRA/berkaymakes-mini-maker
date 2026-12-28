@@ -23,7 +23,7 @@ function gtLay(N, road, rnd) {
 }
 /* the drawing of a tile. layer: 'low' only the ground and the road, 'top' only the round sign, '' both */
 function gtTile(kind, shape = 'S', seed = 1, layer = '') {
-  const N = GT.N, end = kind === 'village' || kind === 'cave', s = end ? 'S' : shape, W = N + (s === 'S' && kind !== 'cave' ? 4 : 0), H = N + (s !== 'S' ? 4 : 0), oy = s === 'L' ? 4 : 0, c = Array(W * H).fill('.'), in_ = (x, y) => x >= 0 && y >= 0 && x < N && y < N, get = (x, y) => in_(x, y) ? c[(y + oy) * W + x] : '', put = (x, y, v) => { const Y = y + oy; if (x >= 0 && Y >= 0 && x < W && Y < H) c[Y * W + x] = v; }, rnd = (a, b, q = 0) => topRnd(a + 3, b + 5, seed * 13 + q), far = (x, y) => Math.hypot(x + 0.5 - 15, y + 0.5 - 15);
+  const N = GT.N, goal = kind === 'cave' || kind === 'chest', end = kind === 'village' || goal, s = end ? 'S' : shape, W = N + (s === 'S' && !goal ? 4 : 0), H = N + (s !== 'S' ? 4 : 0), oy = s === 'L' ? 4 : 0, c = Array(W * H).fill('.'), in_ = (x, y) => x >= 0 && y >= 0 && x < N && y < N, get = (x, y) => in_(x, y) ? c[(y + oy) * W + x] : '', put = (x, y, v) => { const Y = y + oy; if (x >= 0 && Y >= 0 && x < W && Y < H) c[Y * W + x] = v; }, rnd = (a, b, q = 0) => topRnd(a + 3, b + 5, seed * 13 + q), far = (x, y) => Math.hypot(x + 0.5 - 15, y + 0.5 - 15);
   const on = (x, y) => { const X = x + 0.5, Y = y + 0.5; return s === 'S' ? Math.abs(Y - 15) : Math.abs(Math.hypot(X, s === 'L' ? Y : 30 - Y) - 15); }, pic = (rows, x0, y0) => rows.split('/').forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.' && in_(x0 + i, y0 + j)) put(x0 + i, y0 + j, v); })), each = f => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) f(x, y); };
   if (layer !== 'top') {
     each((x, y) => { const d = on(x, y), rim = !x || !y || x === N - 1 || y === N - 1; put(x, y, d < 5 ? 'w' : d < 6 || rim ? 'k' : 'e'); });
@@ -32,7 +32,7 @@ function gtTile(kind, shape = 'S', seed = 1, layer = '') {
     for (let n = 0; n < 3; n++) { const a = 5 + n * 9 + Math.floor(rnd(n, 5) * 4), q = Math.floor(rnd(n, 6) * 7) - 3; each((x, y) => { if (get(x, y) !== 'w' || on(x, y) >= 5) return; const Y = s === 'L' ? y + 0.5 : 29.5 - y, along = s === 'S' ? x : Math.atan2(Y, x + 0.5) / (Math.PI / 2) * 24, side = s === 'S' ? y - 14.5 : Math.hypot(x + 0.5, Y) - 15; if ((Math.floor(along) === a || Math.floor(along) === a + 1) && Math.round(side) === q) put(x, y, 'k'); }); }
     if (kind === 'village') { for (let y = 1; y < N - 1; y++) for (let x = 0; x < 20; x++) if (on(x, y) < 6) put(x, y, x ? 'e' : 'k'); for (let y = 9; y < 21; y++) { put(18, y, 'k'); put(19, y, y === 9 || y === 20 ? 'k' : 'w'); } const D = GT_DECOR; pic(D.house, 3, 2); pic(D.hut, 16, 1); pic(D.house, 6, 17); pic(D.tree, 20, 20); pic(D.flower, 13, 13); pic(D.flower, 2, 20); }
     if (kind === 'plain') { const l = ['pine', 'rock', 'tree', 'sign', 'flower'], m = seed % 5; for (const [x, y, a] of {S:[[3, 1, 0], [19, 1, 1], [4, 20, 2], [20, 20, 3]], L:[[19, 18, 0], [4, 20, 1], [20, 4, 4]], R:[[19, 3, 0], [4, 2, 1], [20, 19, 4]]}[s]) { const r = GT_DECOR[l[(a + m) % 5]], q = r.split('/'); pic(r, Math.min(28 - q[0].length, x), y > 14 && s === 'S' ? 28 - q.length : Math.min(28 - q.length, y)); } }
-    if (kind === 'cave') each((x, y) => { if (x > 15 && on(x, y) < 6) put(x, y, x === N - 1 ? 'k' : 'e'); });
+    if (goal) each((x, y) => { if (x > 15 && on(x, y) < 6) put(x, y, x === N - 1 ? 'k' : 'e'); });
   }
   if (layer !== 'low') {
     if (GT_ICON[kind]) { const q = GT_ICON[kind].split('/'); each((x, y) => { const d = far(x, y); if (d < 11) put(x, y, d >= 10 ? 'y' : 'k'); }); pic(GT_ICON[kind], (N - q[0].length) >> 1, (N - q.length) >> 1); }
@@ -42,7 +42,7 @@ function gtTile(kind, shape = 'S', seed = 1, layer = '') {
       for (const x of [8, 17]) pic('.yyy./yy.yy/yy.yy/.yyy.', x, 10); pic('.....yy...../...yyy.yy.../.yy.yyyyyyy./yyyyyy.yyy.y/.yy.yyyyyyy./...yyyy.y...', 9, 18);
     }
   }
-  if (layer !== 'top') { if (kind !== 'village') for (let x = 0; x < 4; x++) for (let y = x < 2 ? 13 : 11; y < (x < 2 ? 17 : 19); y++) put(x, y, '.'); if (kind !== 'cave') for (let i = 0; i < 4; i++) for (let q = i < 2 ? 13 : 11; q < (i < 2 ? 17 : 19); q++) { if (s === 'S') put(N + i, q, 'w'); else put(q, s === 'L' ? -1 - i : N + i, 'w'); } }
+  if (layer !== 'top') { if (kind !== 'village') for (let x = 0; x < 4; x++) for (let y = x < 2 ? 13 : 11; y < (x < 2 ? 17 : 19); y++) put(x, y, '.'); if (!goal) for (let i = 0; i < 4; i++) for (let q = i < 2 ? 13 : 11; q < (i < 2 ? 17 : 19); q++) { if (s === 'S') put(N + i, q, 'w'); else put(q, s === 'L' ? -1 - i : N + i, 'w'); } }
   return {W, H, c, z:Int8Array.from(c, v => GT.z[v] || 0), s, oy};
 }
 /* room between two tiles: what the seams of the chess board got in the test print, and a little more, as the road is laid and taken apart again and again */

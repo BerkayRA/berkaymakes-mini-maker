@@ -164,7 +164,7 @@ function plTicket(p) {
 async function plPick() { const l = await pickMinis({title:'Add minis', ok:'Add to plates'}); if (l.length) plAddMany(l); }
 
 /* magnets that are closed in: at which heights the plate pauses, and for how many magnets of which size */
-function plPauses(p) { const by = new Map(); for (const o of p.objs) { if (o.role !== 'figure' || !(o.it.d.s && o.it.d.s.magIn)) continue; if (o.it.pz === undefined) o.it.pz = withMini(o.it.d, () => { const P = params(); return P.kind === 'magnet' && P.mag && S.magIn ? {z:r02(0.4 + P.mag.h), m:`Ø ${loc(String(S.magD || 6))} × ${loc(String(S.magH || 2))} mm`} : null; }) || null; if (o.it.pz) { const k = o.it.pz.z + o.it.pz.m, e = by.get(k) || [o.it.pz, 0]; e[1]++; by.set(k, e); } } return [...by.values()].sort((a, b) => a[0].z - b[0].z); }
+function plPauses(p) { const by = new Map(); for (const o of p.objs) { if (o.role !== 'figure' || !(o.it.d.s && (o.it.d.s.magIn || o.it.d.s.kind === 'panel' && /(^|;)m=/.test(o.it.d.s.moR || '')))) continue; if (o.it.pz === undefined) o.it.pz = withMini(o.it.d, () => { const P = params(); const pn = P.kind === 'panel' && thNums((P.pn || {}).m).find(q => q[4] > 0); return P.kind === 'magnet' && P.mag && S.magIn ? {z:r02(0.4 + P.mag.h), m:`Ø ${loc(String(S.magD || 6))} × ${loc(String(S.magH || 2))} mm`} : pn ? {z:r02(pn[4] + pn[3]), m:`Ø ${loc(String(r02(pn[2] - 0.2)))} × ${loc(String(r02(pn[3] - 0.2)))} mm`} : null; }) || null; if (o.it.pz) { const k = o.it.pz.z + o.it.pz.m, e = by.get(k) || [o.it.pz, 0]; e[1]++; by.set(k, e); } } return [...by.values()].sort((a, b) => a[0].z - b[0].z); }
 
 /* ---- printing ---- */
 async function plPrinted(p, c) {

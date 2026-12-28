@@ -16,7 +16,7 @@ const winLoad = () => WIN.ready || (WIN.ready = Promise.all([mktLoad(), kvGet('w
 const winKeep = () => lsSet('forge-window', JSON.stringify(WIN.o)), winMore = () => kvSet('window', {v:1, more:WIN.more.map(x => ({d:docPack(x.d), p:x.p}))});
 /* everything that could stand in the window: the stock first, then minis that were only added here */
 function winRows() {
-  const l = []; for (const {e, free} of stkRows()) if (e.d || e.ph) { const d = stkDoc(e); if (!d && !e.ph) continue; l.push({k:e.s, n:stkName(e.n), z:e.z, d, ph:d ? '' : e.ph, p:stkPrice(e), left:free, neu:Date.now() - (e.t || 0) < 21 * 864e5 && !e.v}); }
+  const l = []; for (const {e, free} of stkRows()) if (e.d || e.ph) { const d = trueDoc(stkDoc(e)); if (!d && !e.ph) continue; l.push({k:e.s, n:stkName(e.n), z:e.z, d, ph:d ? '' : e.ph, p:stkPrice(e), left:free, neu:Date.now() - (e.t || 0) < 21 * 864e5 && !e.v}); }
   const seen = new Set(l.map(x => x.k)); for (const x of WIN.more) { const k = stkKey(x.d); if (!seen.has(k)) { seen.add(k); l.push({k, n:stkName(x.d.name), z:x.d.cls, d:x.d, p:x.p, left:0, own:x}); } } return l;
 }
 const winIn = x => !WIN.o.off.includes(x.k) && (x.left > 0 || !!x.own || WIN.o.none), winTag = x => !WIN.o.tags ? '' : x.left <= 0 ? 'order' : x.left === 1 ? 'last' : x.neu ? 'new' : '';

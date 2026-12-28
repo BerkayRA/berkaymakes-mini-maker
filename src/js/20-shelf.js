@@ -1,9 +1,11 @@
 /* ================= the filament shelf, and any mini measured without opening it ================= */
-/* a spool: {id, n (name), hex, k (key of a default colour, so its name is translated), type, g (grams left), full (grams on a new spool), price (per kg), open (unsealed), slot (1-4 AMS, 5 external, 0 none), off (not to be used)} */
+/* a spool: {id, n (name), hex, k (key of a default colour, so its name is translated), type, g (grams left), full (grams on a new spool), price (per kg), open (unsealed), slot (1-4 AMS, 5 external, 0 none), more (sealed spools of the same colour behind it), off (not to be used)} */
 const SHELF = {list:[], ready:null, learn:{}};
 const SHELF0 = [['Black', '#161616'], ['White', '#F2F2EE'], ['Silver', '#A9ADB3'], ['Yellow', '#F5D21E'], ['Green', '#3FA34A'], ['Dark green', '#1F4D2B'], ['Gold', '#C9A23A'], ['Blue', '#2F4FA0'], ['Brown', '#7A4A28'], ['Violet', '#6A3FA0'], ['Red', '#B8262E'], ['Skin', '#E3B48A']];
 const shelfNew = o => Object.assign({id:newId(), n:'', hex:'#888888', type:'PLA', g:1000, full:1000, price:null, open:false, slot:0, off:false}, o);
 const filName = f => f ? (f.k && f.n === f.k ? T(f.k) : f.n || f.hex) : '';
+/* everything of one colour: what is on the open spool, and the sealed ones behind it (more) */
+const spoolAll = f => f.g + (f.more || 0) * (f.full || 1000);
 const shelfOn = () => SHELF.list.filter(f => !f.off);
 const shelfGet = id => SHELF.list.find(f => f.id === id);
 function shelfLoad() { return SHELF.ready || (SHELF.ready = kvGet('shelf').then(v => { SHELF.list = v && Array.isArray(v.list) && v.list.length ? v.list.map(shelfNew) : SHELF0.map(([n, hex], i) => shelfNew({id:'d' + i, n, k:n, hex})); SHELF.learn = v && v.learn || {}; return SHELF; })); }

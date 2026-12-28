@@ -2,6 +2,7 @@
 const TASK_KEY = 'forge-paint', TASK = {on:null};
 /* what is painted: its name, what it starts from, and the pixels that stay open or hidden */
 function taskOf(k, key) {
+  if (TASKX[k]) return TASKX[k].of(key);
   if (key === 'emb') { const q = TB.emb, W = 24, H = 26, rows = q ? null : thEmb(TH_EMB[TB[k].emb] ? TB[k].emb : TH_EMB0); const A = thArt(W, H); if (q) { const B = thOwn(q, q.W, q.H), dx = W - q.W >> 1, dy = H - q.H >> 1; A.cols = B.cols; B.c.forEach((v, i) => { if (v !== '.') A.put(i % q.W + dx, Math.floor(i / q.W) + dy, v, B.z[i]); }); } else A.pic(W - rows[0].length >> 1, H - rows.length >> 1, rows); return {n:'Emblem for the banners', A, tip:'Use a few of the colours of the walls. What you leave empty shows the cloth.', cols:'kyawe', back:'Use it'}; }
   if (k === 'order') return {n:'Frame for the turn', A:thFrameArt(TB.order.own || TB.order.frames.find(q => TH_FRAME[q]) || 'fire'), hole:thFrameHole, tip:'The sign stands behind the marked opening, so that stays free. All the rest is yours.', back:'Use it'};
   if (k === 'tray') { const [W, H] = TRAYS[TB.tray.size] || TRAYS.m, l = thTray(Object.assign({}, tbLook(), TB.tray, {one:undefined}))[0].d, A = thArt(W, H); A.cols = {}; l.pal.forEach((h, i) => { A.cols['ABCDEFGH'[i]] = h; }); for (let i = 0; i < W * H; i++) if (l.f[i]) A.put(i % W, Math.floor(i / W), lum(l.pal[l.f[i] - 1]) < 0.012 ? 'k' : 'ABCDEFGH'[l.f[i] - 1]); return {n:'Floor of the dice tray', A, tip:'The dice roll over it: everything stays flat, only the colours change.', back:'Use it'}; }
@@ -9,12 +10,12 @@ function taskOf(k, key) {
   return {n:T(k === 'tower' ? 'Dice tower' : 'Screen') + ' · ' + T(tbSides(k).find(q => String(q[0]) === String(key))[1]), A, hole:key === 'front' ? (x, y) => open.has(y * A.W + x) : null, edge:(x, y) => y >= top && (x < e || x >= A.W - e), tip:k === 'tower' ? 'The marked gate stays open. The marked edges join the other walls.' : 'The marked edges go into the towers.', back:'Use it'};
 }
 async function tbPaint(k, key) {
-  await tbLoad(); const t = taskOf(k, key), d = thDoc(T(t.n), t.A, 'panel', {}, {cols:TB.cols}); d.s = null; if (t.cols) for (const v of t.cols) { const h = (TB.cols[v] || TH_COL[v][1]).toLowerCase(); if (!d.pal.includes(h) && d.pal.length < 8) d.pal.push(h); } if (TB.win) TB.win.close(); await docOpen(d, 'draw'); taskSet(k, key, t);
+  await (TASKX[k] ? TASKX[k].load() : tbLoad()); const t = taskOf(k, key), d = thDoc(T(t.n), t.A, 'panel', {}, {cols:TASKX[k] ? TASKX[k].cols() : TB.cols}); d.s = null; if (t.cols) for (const v of t.cols) { const h = (TB.cols[v] || TH_COL[v][1]).toLowerCase(); if (!d.pal.includes(h) && d.pal.length < 8) d.pal.push(h); } if (TB.win) TB.win.close(); await docOpen(d, 'draw'); taskSet(k, key, t);
 }
 function taskSet(k, key, t) { TASK.on = Object.assign(t || taskOf(k, key), {k, key, W:E.W, H:E.H}); try { localStorage.setItem(TASK_KEY, JSON.stringify({k, key, W:E.W, H:E.H})); } catch (e) {} taskBar(); edFit(); edDraw(); }
 function taskEnd() { if (!TASK.on) return; TASK.on = null; try { localStorage.removeItem(TASK_KEY); } catch (e) {} taskBar(); edDraw(); }
 function taskBar() {
-  const b = $('edTask'), t = TASK.on; b.hidden = !t; $('tabEditor').classList.toggle('tasking', !!t); b.innerHTML = ''; $('pReady').querySelector('h2').textContent = T(t ? 'Help with drawing' : 'Make it mini-ready'); if (!t) { FIX.bar = '-'; fixBar(); return; } $('tabEditor').classList.remove('fixing'); const w = el$('div', 'grow', `<b>${esc(T(t.n))}</b><span>${esc(T(t.tip))}</span>`), r = el$('div', 'edtaskb'); r.append(btn$('Add a mini', 'mini', taskMini), btn$('Leave it', 'x', async () => { const k = t.k; if (docDirty() && E.undo.length) docStash(); taskEnd(); await tbOpen(k); }), btn$(t.back, 'check', taskDone, 'primary')); b.append(w, r);
+  const b = $('edTask'), t = TASK.on; b.hidden = !t; $('tabEditor').classList.toggle('tasking', !!t); b.innerHTML = ''; $('pReady').querySelector('h2').textContent = T(t ? 'Help with drawing' : 'Make it mini-ready'); if (!t) { FIX.bar = '-'; fixBar(); return; } $('tabEditor').classList.remove('fixing'); const w = el$('div', 'grow', `<b>${esc(T(t.n))}</b><span>${esc(T(t.tip))}</span>`), r = el$('div', 'edtaskb'); r.append(btn$('Add a mini', 'mini', taskMini), btn$('Leave it', 'x', async () => { const k = t.k; if (docDirty() && E.undo.length) docStash(); taskEnd(); await (TASKX[k] ? TASKX[k].open() : tbOpen(k)); }), btn$(t.back, 'check', taskDone, 'primary')); b.append(w, r);
 }
 /* the mini lands on the drawing as a floating piece, its colours join the palette */
 async function taskMini() {
@@ -23,6 +24,7 @@ async function taskMini() {
 }
 async function taskDone() {
   const t = TASK.on; if (!t) return; commitFloat(); const f = Uint8Array.from(E.pages.front, v => v > E.pal.length ? 1 : v); if (!f.some(Boolean)) { toast(T('Draw something first.')); return; } const q = {id:null, name:E.name || T(t.n), W:E.W, H:E.H, cls:'medium', pal:E.pal.slice(0, 8), f, b:null, s:null, t:Date.now(), u:Date.now()}, {k, key} = t; await tbLoad(); let lost = 0;
+  if (TASKX[k]) { await TASKX[k].load(); lost = TASKX[k].done(key, q); if (E.undo.length) docStash(); taskEnd(); await TASKX[k].open(); if (lost > 3) toast(T('Loose pieces that touched nothing were left out.')); return; }
   if (key === 'emb') { TB.emb = q; TB[k].emb = 'own'; } else if (k === 'order') { TB.order.own = q; TB.order.frames = ['own', ...TB.order.frames.filter(v => v !== 'own')]; lost = thFrameArt(q).lost; } else if (k === 'tray') TB.tray.paint = q; else { TB[k].own[key] = q; lost = tbArt(k, key).lost; } await tbKeep(); if (E.undo.length) docStash(); taskEnd(); await tbOpen(k); if (lost > 3) toast(T('Loose pieces that touched nothing were left out.'));
 }
 /* the marks in the editor: hatched where the wall is open, tinted where its edge goes into another part */
@@ -32,5 +34,5 @@ function taskGuide(g, Z, ox, oy) {
   if (t.hole) { g.beginPath(); each(t.hole, (x, y, w, h) => g.rect(x, y, w, h)); g.clip(); g.fillStyle = 'rgba(255,253,246,.9)'; g.fillRect(ox, oy, E.W * Z, E.H * Z); g.strokeStyle = 'rgba(245,100,37,.8)'; g.lineWidth = 2; g.beginPath(); for (let d = -E.H * Z; d < E.W * Z; d += 12) { g.moveTo(ox + d, oy + E.H * Z); g.lineTo(ox + d + E.H * Z, oy); } g.stroke(); } g.restore();
 }
 /* after a reload the same drawing is there again, and so is its line */
-function taskBack() { let o = null; try { o = JSON.parse(localStorage.getItem(TASK_KEY) || 'null'); } catch (e) {} if (!o || !TB_KIND[o.k] || E.W !== o.W || E.H !== o.H) return; tbLoad().then(() => { if (E.W === o.W && E.H === o.H) { TASK.on = Object.assign(taskOf(o.k, o.key), {k:o.k, key:o.key, W:o.W, H:o.H}); taskBar(); edDraw(); } }).catch(() => {}); }
+function taskBack() { let o = null; try { o = JSON.parse(localStorage.getItem(TASK_KEY) || 'null'); } catch (e) {} if (!o || !TB_KIND[o.k] && !TASKX[o.k] || E.W !== o.W || E.H !== o.H) return; (TASKX[o.k] ? TASKX[o.k].load() : tbLoad()).then(() => { if (E.W === o.W && E.H === o.H) { TASK.on = Object.assign(taskOf(o.k, o.key), {k:o.k, key:o.key, W:o.W, H:o.H}); taskBar(); edDraw(); } }).catch(() => {}); }
 document.addEventListener('forge-ready', taskBack);

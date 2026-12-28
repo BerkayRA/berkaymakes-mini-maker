@@ -26,3 +26,5 @@ function pickMinis(o = {}) { return new Promise(res => {
   sel.onchange = draw; let t = 0; inp.oninput = () => { clearTimeout(t); t = setTimeout(draw, 140); }; v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-x]')) done([]); }); if (multi) q('[data-ok]').onclick = () => done([...got.values()].map(g => ({d:galDoc(g.it), q:g.q, it:g.it})));
   addEventListener('keydown', key, true); if (window.FORGE_LEAN) q('[data-src]').hidden = true; document.body.append(v); count(); if (LOCK_KEY && !docsSorted().some(d => !d.auto)) src = 'set'; draw(); if (FINE) inp.focus();
 }); }
+/* windows that have something to paint in the Pixel Editor (27ua-wallpaint.js): {load, of(key) -> what taskOf gives, cols(), done(key, drawing) -> pixels left out, open()} */
+const TASKX = {};

@@ -1,0 +1,5 @@
+/* a scene in a frame */
+.distrip .tbi{width:76px;height:76px;padding:4px}.distrip .tbi canvas{width:66px;height:66px;max-width:none;max-height:none;border-radius:6px;image-rendering:pixelated}
+.diframes .tbi{width:62px;height:62px;padding:4px}.diframes .tbi canvas{width:52px;height:52px;max-width:none;max-height:none;border-radius:4px;image-rendering:pixelated}
+.dilays .tbi{display:flex;flex-direction:column;align-items:center;gap:3px;width:auto;height:auto;padding:5px 7px}.dilays .tbi canvas{height:66px;width:auto;max-width:none;max-height:none;background:#8b95a3;image-rendering:pixelated}.dilays .tbi small{font-size:12.5px;color:var(--stage-ink)}
+.dilay{display:grid;place-items:center;background:var(--stage);border-radius:12px;padding:14px}.dilay canvas{width:min(100%,420px);height:auto;max-height:46vh;object-fit:contain;image-rendering:pixelated;background:#8b95a3}

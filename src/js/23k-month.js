@@ -2,10 +2,11 @@
    A post: {id, k (kind), d (packed minis), t (when), sc (scene), v (which of the texts), seed, w {tr, en} (own words), ok (when its files were made), done (when it was posted)}. The files lie beside the plan, under 'month-' + id */
 const MTH = {l:[], days:[2, 4, 6], at:'19:00', lang:'', story:false, seed:1, pool:null, ready:null, D:null, busy:false, stop:false, docs:new WeakMap(), vp9:false, k:1};
 /* c: how many minis it takes, film: 1 when it moves, two: 1 when it has two pictures to swipe, back: it needs a drawn back */
-const MTH_KIND = {new:{n:'New mini', c:1, i:'spark'}, turn:{n:'Turntable', c:1, film:1, i:'rot'}, vote:{n:'Which one?', c:3, i:'heart'}, both:{n:'Front and back', c:1, back:1, i:'flipH'}, make:{n:'From drawing to mini', c:1, film:1, i:'pencil'}, guess:{n:'Whose shadow?', c:1, two:1, i:'help'}, duel:{n:'Duel', c:2, film:1, i:'duel'}, group:{n:'The whole party', c:5, i:'grid'}, size:{n:'True size', c:1, i:'ruler'}, move:{n:'Moving mini', c:1, film:1, i:'pulse'}, own:{n:'Your own mini', c:1, i:'paper'}, rare:{n:'The lucky one', c:1, i:'star'}, print:{n:'Layer by layer', c:1, film:1, i:'layers'}};
+const MTH_KIND = {season:{n:'A special day', c:1, i:'calendar'}, new:{n:'New mini', c:1, i:'spark'}, turn:{n:'Turntable', c:1, film:1, i:'rot'}, vote:{n:'Which one?', c:3, i:'heart'}, both:{n:'Front and back', c:1, back:1, i:'flipH'}, make:{n:'From drawing to mini', c:1, film:1, i:'pencil'}, guess:{n:'Whose shadow?', c:1, two:1, i:'help'}, duel:{n:'Duel', c:2, film:1, i:'duel'}, group:{n:'The whole party', c:5, i:'grid'}, size:{n:'True size', c:1, i:'ruler'}, move:{n:'Moving mini', c:1, film:1, i:'pulse'}, own:{n:'Your own mini', c:1, i:'paper'}, rare:{n:'The lucky one', c:1, i:'star'}, print:{n:'Layer by layer', c:1, film:1, i:'layers'}};
 const MTH_PIC = ['new', 'vote', 'both', 'guess', 'group', 'size', 'own', 'rare'], MTH_FILM = ['turn', 'make', 'duel', 'move'], MTH_SLOT = [0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0], MTH_SCENE = ['forge', 'meadow', 'dungeon', 'map', 'tavern', 'studio'];
 /* the words. {n} the mini, {a} and {b} the two of a duel, {abc} the minis with their letters, {l} all names, {k} colours, {mm} height, {w} × {h} squares; ask: 1 when they end with how to order */
 const MTH_SAY = {
+  season:[['{n} says hello.', '{n} selam söylüyor.']],
   new:[['{n} is out of the forge.\n\nPixel art you can hold: every colour is its own filament, so there is no paint on it.', '{n} ocaktan çıktı.\n\nElinize alabildiğiniz piksel sanatı: Her renk ayrı bir filament, üzerinde hiç boya yok.', 1], ['Say hello to {n}.\n\nDrawn pixel by pixel, then printed in {k} colours. Ready for the table, the shelf or a gift.', '{n} ile tanışın.\n\nÖnce piksel piksel çizildi, sonra {k} renkte basıldı. Masaya, rafa ya da hediyeye hazır.', 1]],
   turn:[['{n}, once around.\n\nThe back is drawn as well. Watch it come by.', '{n}, bir tam tur.\n\nArkası da çizili. Dönerken göreceksiniz.'], ['Which side of {n} do you like better, front or back?', '{n} size hangi taraftan daha güzel geliyor: Önden mi, arkadan mı?']],
   vote:[['Which one comes to your table?\n\n{abc}\n\nWrite your letter in the comments.', 'Masanıza hangisi gelsin?\n\n{abc}\n\nHarfini yorumlara yazın.'], ['There is one place left in the party. Who gets it?\n\n{abc}', 'Grupta tek kişilik yer kaldı. Kim gelsin?\n\n{abc}']],
@@ -34,17 +35,17 @@ async function mthPool() {
 }
 const mthRnd = seed => { let s = seed * 2654435761 % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }, mthMix = (l, r) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 /* the days of the posts: n times on the chosen days of the week, from a moment on */
-function mthDates(n, from = Date.now()) { const [h, m] = MTH.at.split(':').map(Number), out = [], d = new Date(from); d.setHours(h, m, 0, 0); const days = MTH.days.length ? MTH.days : [2, 4, 6]; for (let i = 0; i < 400 && out.length < n; i++) { if (days.includes(d.getDay()) && d.getTime() > from) out.push(d.getTime()); d.setDate(d.getDate() + 1); } return out; }
+function mthDates(n, from = Date.now()) { const [h, m] = MTH.at.split(':').map(Number), out = [], d = new Date(from); d.setHours(h, m, 0, 0); const days = MTH.days.length ? MTH.days : [2, 4, 6]; for (let i = 0; i < 400 && out.length < n; i++) { if (days.includes(d.getDay()) && d.getTime() > from && !seQuiet(d.getTime())) out.push(d.getTime()); d.setDate(d.getDate() + 1); } return out; }
 /* gives a kind of post its minis: the next ones in the row, small ones where several stand together */
 function mthPick(k, pool, turn) { const K = MTH_KIND[k], small = pool.filter(d => !mthBig(d)), l = K.c > 1 && small.length >= Math.min(K.c, 2) ? small : K.back && pool.some(d => d.b) ? pool.filter(d => d.b && d.b.some(v => v > 1)) : pool, src = l.length ? l : pool, out = []; for (let i = 0; i < Math.min(K.c, src.length); i++) out.push(src[(turn.n + i) % src.length]); turn.n += K.c > 2 ? 1 : K.c; return out; }
 function mthPlan(pool, seed) {
   const r = mthRnd(seed), pics = seed === 1 ? MTH_PIC.slice() : mthMix(MTH_PIC, r), films = seed === 1 ? MTH_FILM.slice() : mthMix(MTH_FILM, r), sc = seed === 1 ? MTH_SCENE : mthMix(MTH_SCENE, r), when = mthDates(12), turn = {n:0}, order = seed === 1 ? pool : mthMix(pool, r); return MTH_SLOT.map((f, i) => { const k = (f ? films : pics).shift(); return {id:newId(), k, d:mthPick(k, order, turn).map(mthAdd), t:when[i], sc:sc[i % sc.length], v:seed === 1 ? 0 : Math.floor(r() * 9), seed:1 + Math.floor(r() * 9999)}; });
 }
 /* ---- the pictures ---- */
-const MTH_KEEP = ['items', 'mode', 'scene', 'fmt', 'th', 'ph', 'zoom', 'title', 'sub', 'price', 'sign', 'names', 'spools', 'back', 'spin', 'add', 'span', 'pick', 'len', 'tale', 'at', 'real', 'rows'];
+const MTH_KEEP = ['items', 'mode', 'scene', 'fmt', 'th', 'ph', 'zoom', 'title', 'sub', 'price', 'sign', 'names', 'spools', 'back', 'spin', 'add', 'span', 'pick', 'len', 'tale', 'at', 'real', 'rows', 'dress'];
 /* the Showcase paints; what stands on it now comes back afterwards */
-const mthHold = () => { const was = {}; for (const k of MTH_KEEP) was[k] = SC[k]; SC.hold = true; return () => { Object.assign(SC, was, {dirty:true, hold:false}); SP.key = ''; MK.key = ''; }; };
-const mthSet = (p, items, W, H, o) => Object.assign(SC, {items, mode:'scene', scene:p.sc, fmt:W / H < 0.7 ? 'story' : 'post', th:0.36, ph:0.13, zoom:1, title:'', sub:'', price:'', sign:true, names:true, spools:false, back:false, spin:0, add:null, span:null, pick:0, len:'short', tale:'both', at:0, real:true, rows:0, dirty:true}, o);
+const mthHold = () => { const was = {}; for (const k of MTH_KEEP) was[k] = SC[k]; SC.hold = true; SC.dress = ''; return () => { Object.assign(SC, was, {dirty:true, hold:false}); SP.key = ''; MK.key = ''; }; };
+const mthSet = (p, items, W, H, o) => Object.assign(SC, {items, mode:'scene', scene:p.sc, fmt:W / H < 0.7 ? 'story' : 'post', th:0.36, ph:0.13, zoom:1, title:'', sub:'', price:'', sign:true, names:true, spools:false, back:false, spin:0, add:null, span:null, pick:0, len:'short', tale:'both', at:0, real:true, rows:0, dress:p.dr || '', dirty:true}, o);
 function mthScene(p, items, W, H, o) { const c = document.createElement('canvas'); mthSet(p, items, W, H, o); scPaint(c, W, H); const G = SC.G; return {c, x:c.getContext('2d'), minis:G ? G.minis : [], at:(X, Y, Z) => { const v = new THREE.Vector3(X, Y, Z).project(G.cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }}; }
 const mthU = (W, H) => Math.min(W, H * 0.8) / 1080, mthDark = p => lum(SC_SCENE[p.sc].sky[1]) < 0.3;
 /* a round badge with a letter */
@@ -87,6 +88,7 @@ async function mthPics(p, W, H) {
       case 'size': { const was = SP.lang; SP.lang = lang; SP.key = ''; let c; try { c = spShot('size', [d], W, H); } finally { SP.lang = was; } mthSet(p, [d], W, H, {scene:'white', title:name}); scWords(c.getContext('2d'), W, H); return [c]; }
       case 'move': { const st = mthAlive(p, d), c = document.createElement('canvas'); c.width = W; c.height = H; mthMoves(st, c, W, H, 0); return [c]; }
       case 'rare': return [one({title:T('The lucky one'), th:0.34, ph:0.13, scene:mthDark(p) ? p.sc : 'forge'}, [d, rvrMake(d, 'ghost', 2), rvrMake(d, 'gold', 2)]).c];
+      case 'season': return [one({title:p.ti && p.ti[lang] || name, sub:p.su && p.su[lang] || ''}, l).c];
       default: return [one({title:name, sub:T('Fresh from the forge')}).c]; } });
   } finally { free(); }
 }

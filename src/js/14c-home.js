@@ -1,7 +1,7 @@
 /* ================= Home ================= */
 /* what other parts of the Forge add to the lower cards: {n, d, icon, run} */
 const HSETS = [];
-const HS_GROUPS = [['From one drawing', ['You as a mini', 'Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set', 'New pose', 'Moving mini', 'Draw on paper']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'One evening’s adventure']],
+const HS_GROUPS = [['From one drawing', ['You as a mini', 'Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set', 'New pose', 'Moving mini', 'Draw on paper']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'Old board games', 'One evening’s adventure']],
   ['For children and capsules', ['Game in a box', 'Reward road', 'Birthday party', 'Wiggling minis', 'Mixed-up minis', 'Letters for the fridge', 'Capsule puzzle', 'Rare versions', 'Small things for school', 'Advent castle', 'Flip book', 'Card games']], ['To show, give and sell', ['Season calendar', 'Approve a drawing', 'A month of posts', 'Photos of real prints', 'Stop motion', 'Duel film', 'Scene in a frame', 'Things for the desk', 'Trophy', 'Wall clock', 'Wall shelf', 'Coin maker', 'Pixel mosaic', 'Pixel by numbers', 'Collector’s sheet', 'Letter writer', 'Let a customer choose']], ['Before you print', ['Plate labels', 'Test prints', 'Colour chips', 'True colours', 'From across the table', 'Shopping list']]];
 function homeSets() {
   const box = $('setCards'), rest = new Set(HSETS.filter(t => !t.when || t.when())); box.innerHTML = '';

@@ -11,8 +11,8 @@ function leafParams(P) {
   return Object.assign(P, {cell:t.cx, T:t.T, backD:G.back && t.T > 1.5 ? 0.4 : 0, ft:Math.max(t.T, ...P.reliefIdx.map(i => P.tops[i])), figW:W, figH:H, tabCx:W / 2, raiseTop:t.T, rN:0, nSunk:0, sinkD:0, hull:[[0, 0], [W, 0], [W, H], [0, H]]});
 }
 /* a pin lying along y, eight-sided, flat on the bed, with narrower ends */
-function pinBody(x, y0, y1, thin) {
-  const r = LEAF.pin / 2, s = r * Math.tan(Math.PI / 8), k = thin ? 0.6 : 1, b = extrude([{outer:[[s, 0], [r, r - s], [r, r + s], [s, 2 * r], [-s, 2 * r], [-r, r + s], [-r, r - s], [-s, 0]].map(p => [x + p[0] * k, p[1]]), holes:[]}], y0, y1); for (let i = 0; i < b.pos.length; i += 3) { const z = b.pos[i + 1]; b.pos[i + 1] = b.pos[i + 2]; b.pos[i + 2] = z; } for (let i = 0; i < b.idx.length; i += 3) { const q = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = q; }
+function pinBody(x, y0, y1, thin, rr) {
+  const r = rr || LEAF.pin / 2, s = r * Math.tan(Math.PI / 8), k = thin ? 0.6 : 1, b = extrude([{outer:[[s, 0], [r, r - s], [r, r + s], [s, 2 * r], [-s, 2 * r], [-r, r + s], [-r, r - s], [-s, 0]].map(p => [x + p[0] * k, p[1]]), holes:[]}], y0, y1); for (let i = 0; i < b.pos.length; i += 3) { const z = b.pos[i + 1]; b.pos[i + 1] = b.pos[i + 2]; b.pos[i + 2] = z; } for (let i = 0; i < b.idx.length; i += 3) { const q = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = q; }
   return Object.assign(b, {g:[{outer:[[x - r * k, y0], [x + r * k, y0], [x + r * k, y1], [x - r * k, y1]], holes:[]}], z:[0, 2 * r]});
 }
 function buildLeaf(G, P) {

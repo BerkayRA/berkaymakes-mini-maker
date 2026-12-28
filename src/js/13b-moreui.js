@@ -1,5 +1,6 @@
 /* ================= the choices for a pin, earrings, a bookmark, a cake topper, a cookie cutter, a stamp and a lamp (06u-more.js), an ornament, a gift tag and a door sign (06w-gifts.js) ================= */
 const MO_UI = {
+  trophy:[['lines', 'Words on the plate, up to three lines'], ['k', 'Pedestal', [['stone', 'Stones'], ['plain', 'Plain']]], ['rim', 'Colour of the plate'], ['ink', 'Colour of the words'], ['q', 'Which pieces', [['all', 'All'], ['mini', 'Mini'], ['stand', 'Pedestal'], ['plate', 'Name plate']]], ['names']],
   pencil:[['d', 'Pencil', [[7, 'As usual'], [10, 'Thick']]]],
   zip:[['k', 'At the top', [['ring', 'Hole'], ['cord', 'Slot for a cord']]], ['d', 'Hole for the ring (mm)', [2.5, 7, 0.5], o => o.k === 'ring']],
   clog:[['d', 'Width of the button (mm)', [10, 14, 0.5]], ['l', 'Length of the stem (mm)', [3, 6, 0.5]]],
@@ -16,6 +17,7 @@ const MO_UI = {
   gift:[['lines', 'Words, up to three lines'], ['rim', 'Colour of the edge'], ['ink', 'Colour of the words'], ['d', 'Hole for the ribbon (mm)', [2, 6, 0.5]], ['names']],
   door:[['lines', 'Words, up to three lines'], ['back', 'Words on the back'], ['rim', 'Colour of the edge'], ['ink', 'Colour of the words'], ['d', 'Hole for the handle (mm)', [35, 80, 1]]]};
 const MO_NOTE = {
+  trophy:'The plate slides into the front from above and comes out again, so the trophy can get a new name. The mini goes into the slot on top. Without words the pedestal stays without a plate.',
   pencil:'Press the mini into the slot of the cap with a drop of glue, and push the pencil into the sleeve. Six sides or round, both hold. Small parts: not for children under three.', zip:{ring:'Hang it on the zip with a small ring.', cord:'Pull a loop of cord or ribbon through the slot and through the hole of the zip.'}, clog:'Glue the square peg into the pocket on the back, then press the button through a hole of the clog from outside. Clogs differ a little: print one and try it. Small parts: not for children under three.',
   pin:{bar:'The pocket on the back takes a metal bar pin of that length. Glue it in.', pad:'The pocket on the back takes the round plate of a clutch pin, 10 mm wide. Glue it in.', mag:'The pocket on the back takes a magnet. A second one behind the cloth holds the badge without a hole.'},
   ear:'Put a small ring through the hole and hang it on the hook. The backs show the back of the mini.', mark:'The strip goes between the pages and the figure looks out on top. Everything lies flush, so the book closes.',
@@ -46,7 +48,7 @@ function moUI(P) {
 /* one piece for every name: the name takes the place of the first line */
 function moNames() {
   const w = el$('details', 'sub'), t = document.createElement('textarea'), f = el$('label', 'fld', esc(T('Names, with commas between them'))), b = el$('button', '', ic('plates') + `<span>${esc(T('One for each name, to the plates'))}</span>`); w.append(el$('summary', '', esc(T('A whole list of names')))); t.rows = 2; t.id = 'moN'; t.maxLength = 900; t.spellcheck = false; t.placeholder = T('For example: Ada, Efe, Zeynep'); f.append(t); f.style.marginTop = '6px'; b.type = 'button'; b.id = 'moNGo'; b.style.marginTop = '8px'; w.append(f, b);
-  b.onclick = async () => { const l = moNameList(t.value); if (!l.length) { t.focus(); toast(T('Type at least one name.')); return; } const d0 = docSnap(), rest = S.kind === 'gift' ? String(S.moT || '').split('\n').slice(1) : []; d0.name = (S.name || d0.name).trim() || d0.name; await plAddMany(l.map(n => ({d:Object.assign({}, d0, {name:d0.name + ' · ' + n, s:Object.assign({}, d0.s, {moT:[n, ...rest].join('\n')})}), q:1}))); toast(T('{0} pieces are on the plate planner.', l.length), {label:T('Show'), action:() => go('plates'), id:'plate'}); }; return w;
+  b.onclick = async () => { const l = moNameList(t.value); if (!l.length) { t.focus(); toast(T('Type at least one name.')); return; } const d0 = docSnap(), rest = S.kind === 'gift' || S.kind === 'trophy' ? String(S.moT || '').split('\n').slice(1) : []; d0.name = (S.name || d0.name).trim() || d0.name; await plAddMany(l.map(n => ({d:Object.assign({}, d0, {name:d0.name + ' · ' + n, s:Object.assign({}, d0.s, {moT:[n, ...rest].join('\n')})}), q:1}))); toast(T('{0} pieces are on the plate planner.', l.length), {label:T('Show'), action:() => go('plates'), id:'plate'}); }; return w;
 }
 const moNameList = s => [...new Set(String(s || '').split(/[,;\n]+/).map(t => t.replace(/\s+/g, ' ').trim().slice(0, 26)).filter(Boolean))].slice(0, 60);
 /* a lamp needs a light colour behind the figure, a cutter and a stamp one that is not the outline's black */

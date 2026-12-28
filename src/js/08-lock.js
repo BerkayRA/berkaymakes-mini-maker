@@ -22,8 +22,10 @@ const cuNorm = s => String(s).toUpperCase().replace(/[^0-9A-Z]/g, ''), cuLike = 
 async function cuOpen(key) { for (const q of (LOCK.c && LOCK.c.l) || []) try { XKEY = await rawKey(await openBox(key, q.v, q.c)); return q.n; } catch (e) {} return 0; }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+/* a key that is not to be kept lives in this tab only, so that coming back from the letter writer finds it (24l-letter.js) */
+const ssKey = v => { try { if (v === undefined) return sessionStorage.getItem('lmm-key-v1'); v === null ? sessionStorage.removeItem('lmm-key-v1') : sessionStorage.setItem('lmm-key-v1', v); } catch (e) {} return null; };
 const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
-  const r = lsGet('lmm-key-v1'); if (r) { const k = await rawKey(lockB(r)); if (await lockCheck(k)) { LOCK_KEY = k; XKEY = await xFromG(k); } else lsSet('lmm-key-v1', null); }
+  const r = lsGet('lmm-key-v1') || ssKey(); if (r) { const k = await rawKey(lockB(r)); if (await lockCheck(k)) { LOCK_KEY = k; XKEY = await xFromG(k); } else { lsSet('lmm-key-v1', null); ssKey(null); } }
   const x = lsGet('forge-xkey-v1'); if (x && !XKEY) try { XKEY = await fileKey(lockB(x)); } catch (e) { lsSet('forge-xkey-v1', null); }
   const c = lsGet('forge-ckey-v1'); if (c && !XKEY && !(await cuOpen(await rawKey(lockB(c))))) lsSet('forge-ckey-v1', null); } catch (e) {} })();
 const unlocked = kind => kind === 'print' ? !!XKEY : !!LOCK_KEY;
@@ -60,7 +62,7 @@ $('lockForm').addEventListener('submit', async e => {
 $('lockCancel').onclick = () => lockEnd(false);
 $('lockEye').onclick = () => { const i = $('lockPw'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; $('lockEye').setAttribute('aria-pressed', on); i.focus(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lock').hidden) { e.stopImmediatePropagation(); lockEnd(false); } }, true);
-function lockForget() { LOCK_KEY = null; XKEY = null; XP = null; xpLoading = null; lsSet('lmm-key-v1', null); lsSet('forge-xkey-v1', null); lsSet('forge-ckey-v1', null); GAL.data = null; GAL.loading = null; GAL.cards.clear(); GAL.chunks.clear(); lockChanged(); }
+function lockForget() { LOCK_KEY = null; XKEY = null; XP = null; xpLoading = null; ssKey(null); lsSet('lmm-key-v1', null); lsSet('forge-xkey-v1', null); lsSet('forge-ckey-v1', null); GAL.data = null; GAL.loading = null; GAL.cards.clear(); GAL.chunks.clear(); lockChanged(); }
 
 /* an encrypted file of the app: "LMM1", 12-byte iv, AES-GCM over gzip ("LMM2": over data that is packed already). Offline files carry it inside the page instead. */
 const partURL = f => { const p = window.FORGE_PARTS && FORGE_PARTS[f]; return p ? f + '?v=' + p[1] : f; };      // name and checksum, see sw.js

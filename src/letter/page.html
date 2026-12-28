@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BerkayMakes letter writer</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17120e">
+<link rel="icon" href="../favicon.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="manifest" href="../manifest.webmanifest">
+<style>html{background:#1d1510;color:#f1e6cf;font:18px/1.5 Georgia,serif}body{min-height:100vh;margin:0;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}a{color:#ff8a55}p{max-width:24em}</style>
+</head>
+<body><p id="m"></p>
+<script>
+/* the page of the letter writer lies here encrypted (letter.enc). It opens with the key that the Forge keeps on its owner's devices */
+(async () => {
+  const get = k => { for (const s of ['localStorage', 'sessionStorage']) try { const v = window[s].getItem(k); if (v) return v; } catch (e) {} return ''; }, tr = get('lmm-lang') === 'tr' || !get('lmm-lang') && /^tr/i.test(navigator.language || ''), say = (a, b) => { document.getElementById('m').innerHTML = (tr ? b : a); };
+  try {
+    const raw = get('lmm-key-v1'); if (!raw || !window.crypto || !crypto.subtle) { say('The letter writer opens from inside the Forge. <a href="../#letter">Open the Forge</a>', 'Mektup sayfası Forge’un içinden açılır. <a href="../#letter">Forge’u aç</a>'); return; }
+    const bin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), key = await crypto.subtle.importKey('raw', bin(raw), 'AES-GCM', false, ['decrypt']), r = await fetch('../letter.enc?v=__TAG__'); if (!r.ok) throw new Error(r.status);
+    const b = new Uint8Array(await r.arrayBuffer()), z = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:b.subarray(4, 16)}, key, b.subarray(16))), html = new TextDecoder().decode(await gunzip(z)); document.open(); document.write(html.replace('<head>', '<head><script>window.FORGE_HOME="../"<\/script>')); document.close();
+  } catch (e) { console.error(e); say('The page could not be opened. Check your connection and <a href="">try again</a>, or go <a href="../">back to the Forge</a>.', 'Sayfa açılamadı. Bağlantını kontrol edip <a href="">yeniden dene</a> ya da <a href="../">Forge’a dön</a>.'); }
+  /*INFLATE*/
+})();
+</script>
+</body>
+</html>

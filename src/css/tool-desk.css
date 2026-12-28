@@ -1,9 +1,6 @@
-/* on your own desk: the dialog with the button that opens the camera */
-.dlg.deskd{width:min(480px,100%)}.f-phone .dlg.full.deskd{height:auto}
-.deskd .dbody{display:grid;gap:12px;align-content:start;justify-items:stretch}
-.deskp{display:flex;justify-content:center;align-items:flex-end;padding:16px;border-radius:var(--r3);background:var(--stage)}
-.deskp img,.deskp canvas{flex:none;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
-.f-phone #viewReset{display:none}      /* two taps on the view do the same */
-.deskn{display:grid;gap:2px;text-align:center}.deskn b{font:400 1.35em/1.15 var(--display)}.deskn span{color:var(--mute)}
-.arb{position:relative;overflow:hidden}.arl,.arl img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
-.deskd .qrc{width:min(300px,100%);margin:0 auto}
+/* things for the desk */
+.dkmini{display:flex;align-items:center;gap:14px;text-align:left;justify-content:flex-start;padding:8px 14px 8px 8px;min-height:92px;border-radius:12px}.dkmini canvas,.dkmini img{background:var(--stage);border-radius:9px;padding:5px;width:auto;max-width:84px;max-height:84px;object-fit:contain;image-rendering:pixelated;flex:none}.dkmini .grow{display:grid;gap:2px;min-width:0}.dkmini b{font-size:17px;line-height:1.2}.dkmini small{color:var(--mute);font-size:14.5px}
+.dkfaces .tbi{display:grid;justify-items:center;gap:4px;width:auto;height:auto;padding:6px 7px}.dkfaces .tbi canvas{height:88px;width:auto;max-width:none;image-rendering:pixelated}.dkfaces .tbi small{font-size:12.5px;color:var(--stage-ink)}
+.dkrows{display:grid;gap:5px}.dkrow{display:flex;align-items:center;gap:9px;min-width:0}.dkrow .grow{min-width:0;overflow-wrap:anywhere;line-height:1.2}.dkrow .tbi{width:44px;height:44px;display:grid;place-items:center;background:#8a5a34}.dklv{display:flex;gap:3px;align-items:center;padding:6px 8px;min-height:44px;flex:none}.dklv canvas{image-rendering:pixelated;flex:none}.dklv canvas.off{opacity:.2;filter:grayscale(1)}
+.dkpics{flex-wrap:wrap}.dkpics .tbi{display:grid;justify-items:center;gap:4px;width:92px;padding:9px 4px;background:#8a5a34}.dkpics .tbi small{font-size:13px;color:#fff}.dkpics .tbi:hover,.dkpics .tbi[aria-pressed=true],.dkrow .tbi:hover{background:#8a5a34}
+.dkpick .tbc canvas{height:158px;width:auto;max-width:none;max-height:none}.f-phone .dkpick .tbc canvas{height:128px}.dkd textarea{resize:vertical}

@@ -14,7 +14,7 @@ function params() {
   const tf = S.thickScale ? f : Math.min(f, 1); // thickness factor: small minis always thin down; scaling up is optional
   const cell = S.hMed * f / G.H;
   const backD = back ? r02(S.adv.back) : 0;
-  const T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), kind === 'magnet' ? r02((S.magH || 2) + 0.8) : 1.2);
+  const T = Math.max(r02(S.adv.slab * tf), r02(backD + 1.0), kind === 'magnet' ? r02((S.magH || 2) + (S.magIn ? 1.2 : 0.8)) : 1.2);
   let rN = 0; if (G.raise) for (let i = 0; i < G.W * G.H; i++) if (G.raise[i] && G.front[i] === S.slab) rN++;
   const own = isSteps() && rN > 0 && S.raiseLevel === 'own';
   const levels = S.order.filter(i => i === 'R' ? own : i !== S.slab && G.frontCount[i] > 0);   // 'R' = the raised outline's own step
@@ -154,7 +154,8 @@ function buildModelIn() {
   // slab (+ coloured back band); with sinking, the top of the slab has pockets for the sunk areas
   if (P.mag) {                                    // the pocket for the magnet opens at the back, on the print bed
     const gs = mapGroups(trace(mask(inS), G.W, G.H, eps), toMM), at = [P.mag.x, P.mag.y], hole = circle(P.mag.r, 64).map(p => [p[0] + at[0], p[1] + at[1]]);
-    add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) && !g.holes.some(h => pip(at, h)) ? {outer:g.outer, holes:[...g.holes, hole]} : g), 0, P.mag.h)); P.backD = P.mag.h;
+    const z0 = S.magIn ? 0.4 : 0; if (z0) add('figure', S.slab, extrude(gs, 0, z0)); P.backD = r02(z0 + P.mag.h); if (z0) P.pause = P.backD;      // closed in: a skin of two layers below, and the print pauses before the pocket is covered
+    add('figure', S.slab, extrude(gs.map(g => pip(at, g.outer) && !g.holes.some(h => pip(at, h)) ? {outer:g.outer, holes:[...g.holes, hole]} : g), z0, P.backD));
   }
   const chan = P.dr ? drChan(G, P) : null;         // doors that open: the channels for their upper pins, see 06r-leaves.js
   if (nSunk) { add('figure', S.slab, body(mask(inS), P.backD, P.T - P.sinkD)); addM('figure', S.slab, i => inS(i) && !sunk[i], P.T - P.sinkD, P.T); }
@@ -210,7 +211,7 @@ function buildModelIn() {
   if (S.bnOn && P.kind === 'mini') { const n = namePlan(P); if (n && n.bad) warn.push(T('The name does not fit on this base. Choose a shorter one or a bigger size.')); else if (n && n.u < 0.6) warn.push(T('The letters on the base are only {0} mm per pixel, too fine for a 0.4 mm nozzle. Choose a shorter name or a bigger size.', fx(n.u, 2))); if (n && !n.bad && contrast(S.colors[bestInk(S.bnC)], S.colors[S.baseC]) < 1.6) warn.push(T('The name has nearly the same colour as the base. Choose another one.')); }
   if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
   if ((P.bd ? Math.max(P.figW, P.D) : P.figW + P.D + 12) > BED - 6 || Math.max(P.figH + P.tabD, P.bd ? 0 : P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));
-  if (P.ft < (P.bd && P.figW > 20 ? 0.06 : 0.08) * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
+  if (P.ft < (P.kind === 'magnet' ? 0.05 : P.bd && P.figW > 20 ? 0.06 : 0.08) * P.figH) warn.push(T('The figure is {0} mm thick for {1} mm tall and may be fragile.', fx(P.ft), fx(P.figH)) + (S.thickScale ? '' : ' ' + T('Turn on "Scale thickness up with size" under Size for a sturdier print.')));
   return {P, parts:[...parts.values()].sort((a, b) => (a.role > b.role ? -1 : a.role < b.role ? 1 : a.ci - b.ci)), warn};
 }
 

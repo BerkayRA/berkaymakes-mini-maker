@@ -1,0 +1,4 @@
+/* letters for the fridge */
+.frd .frs{background:#E3EAE7;height:min(60vh,540px)}.f-phone .frd .frs{height:min(40vh,330px)}.frd textarea{resize:vertical;min-height:62px;font-size:20px;letter-spacing:.04em}
+.frone{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;gap:9px}.frone[hidden]{display:none}.frone h3{margin:0}.frone .frq{width:66px;flex:none}.frcols{display:flex;gap:8px;flex-wrap:wrap}.frcol{width:40px;min-height:40px;height:40px;padding:0;border-radius:50%;border:2px solid var(--line)}.frcol[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--acc)}
+.frstrip .tbi{width:62px;height:60px;place-items:center}.frstrip .tbi canvas{height:46px;width:auto;max-width:52px;image-rendering:pixelated}.frstrip .tbi .note{color:var(--stage-ink);font-size:14px}

@@ -19,7 +19,7 @@ async function stkPrinted(e, sign = 1) { await stkLoad(); if (!STK.used || !STK.
 const stkOf = x => { if (!x.d) return ''; let k = STK.keys.get(x.d); if (!k) { const d = docUnpack(x.d); k = d ? stkKey(d) : '?'; STK.keys.set(x.d, k); } return k; };
 function stkPromised(but) { const m = new Map(); for (const o of SHOP.orders) if (o !== but && o.st !== 'done') for (const x of o.l) { const k = stkOf(x); m.set(k, (m.get(k) || 0) + x.q); } return m; }
 /* how many of each thing in an order are on the shelf and not promised to another one */
-function stkReady(o) { const m = new Map(); if (!STK.used) return m; const pr = stkPromised(o); for (const x of o.l) { const e = stkFind(stkOf(x)); if (e) { const n = Math.min(x.q, e.q - (pr.get(e.s) || 0)); if (n > 0) m.set(x, n); } } return m; }
+function stkReady(o) { const m = new Map(); if (!STK.used) return m; if (SHOP.orders.includes(o) && o.st !== 'done') return ordShare().get(o) || m; const pr = stkPromised(o); for (const x of o.l) { const e = stkFind(stkOf(x)); if (e) { const n = Math.min(x.q, e.q - (pr.get(e.s) || 0)); if (n > 0) m.set(x, n); } } return m; }
 function stkOrders() {
   if (!STK.used) return; let hit = false; for (const o of SHOP.orders) if (o.st === 'done' && !o.out) { o.out = []; if (STK.auto) for (const x of o.l) { const e = stkFind(stkOf(x)); if (e) { e.q -= x.q; o.out.push([e.s, x.q]); hit = true; } } } else if (o.st !== 'done' && o.out) { for (const [s, q] of o.out) { const e = stkFind(s); if (e) { e.q += q; hit = true; } } delete o.out; }
   if (hit) stkSave();

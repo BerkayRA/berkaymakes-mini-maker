@@ -1,7 +1,7 @@
 /* ================= does it fit into the capsule of a vending machine? ================= */
 /* the corners of the finished piece, in mm: x across, y through it, z up. A flat piece stands on its edge, so every piece turns in the plane of its picture. */
 function piecePts(P) {
-  const G = S.grid, p = [], h = P.ft / 2, o = [], disc = (r, z) => { for (let i = 0; i < 40; i++) p.push([r * Math.cos(i * Math.PI / 20), r * Math.sin(i * Math.PI / 20), z]); };
+  const G = S.grid, p = [], h = (P.capT || P.ft) / 2, o = [], disc = (r, z) => { for (let i = 0; i < 40; i++) p.push([r * Math.cos(i * Math.PI / 20), r * Math.sin(i * Math.PI / 20), z]); };
   if (P.hull) for (const q of P.hull) o.push([q[0] - P.figW / 2, q[1]]); else if (P.tok) for (let i = 0; i < 48; i++) o.push([P.figW / 2 * Math.cos(i * Math.PI / 24), P.figW / 2 * (1 + Math.sin(i * Math.PI / 24))]);
   else { for (let y = 0; y < G.H; y++) { let a = -1, b = -1; for (let x = 0; x < G.W; x++) if (G.front[y * G.W + x] >= 0) { if (a < 0) a = x; b = x; } if (a >= 0) for (const x of [a * P.cell - P.tabCx, (b + 1) * P.cell - P.tabCx]) for (const z of [(G.H - y) * P.cell, (G.H - y - 1) * P.cell]) o.push([x, z + P.Hb]); }
     if (P.ring) for (let i = 0; i <= 12; i++) o.push([P.ring.x + P.ring.R * Math.cos(Math.PI * i / 12) - P.tabCx, P.ring.y + P.ring.R * Math.sin(Math.PI * i / 12)]); if (P.bd) for (const u of [-1, 1]) for (const v of [-1, 1]) { p.push([u * P.D / 2, v * P.bd / 2, 0], [u * P.D / 2, v * P.bd / 2, BAND], [u * P.rt, v * (P.bd / 2 - P.rb + P.rt), P.Hb]); } else if (P.D) { disc(P.D / 2, 0); disc(P.D / 2, BAND); disc(P.rt, P.Hb + (P.top || 0)); } }

@@ -1,5 +1,8 @@
 /* ================= the choices for a pin, earrings, a bookmark, a cake topper, a cookie cutter, a stamp and a lamp (06u-more.js), an ornament, a gift tag and a door sign (06w-gifts.js) ================= */
 const MO_UI = {
+  pencil:[['d', 'Pencil', [[7, 'As usual'], [10, 'Thick']]]],
+  zip:[['k', 'At the top', [['ring', 'Hole'], ['cord', 'Slot for a cord']]], ['d', 'Hole for the ring (mm)', [2.5, 7, 0.5], o => o.k === 'ring']],
+  clog:[['d', 'Width of the button (mm)', [10, 14, 0.5]], ['l', 'Length of the stem (mm)', [3, 6, 0.5]]],
   arm:[['x', 'Hole: from the left (pixels)', [0, 250, 0.5]], ['y', 'Hole: from the top (pixels)', [0, 250, 0.5]], ['g', 'Room around the peg, per side (mm)', [0, 0.4, 0.01]]],
   coin:[['t', 'Thickness (mm)', [2, 8, 0.2]], ['k', 'What it shows', [['all', 'Whole figure'], ['head', 'Portrait']]], ['m', 'A magnet in the back', [0, 1]], ['mag', 'Magnet', null, o => o.m]],
   pin:[['k', 'On its back', [['bar', 'Bar pin'], ['pad', 'Round pin'], ['mag', 'Magnet']]], ['l', 'Length of the pin', [[15, '15 mm'], [20, '20 mm'], [25, '25 mm'], [30, '30 mm']], o => o.k === 'bar'], ['mag', 'Magnet', null, o => o.k === 'mag']],
@@ -13,6 +16,7 @@ const MO_UI = {
   gift:[['lines', 'Words, up to three lines'], ['rim', 'Colour of the edge'], ['ink', 'Colour of the words'], ['d', 'Hole for the ribbon (mm)', [2, 6, 0.5]], ['names']],
   door:[['lines', 'Words, up to three lines'], ['back', 'Words on the back'], ['rim', 'Colour of the edge'], ['ink', 'Colour of the words'], ['d', 'Hole for the handle (mm)', [35, 80, 1]]]};
 const MO_NOTE = {
+  pencil:'Press the mini into the slot of the cap with a drop of glue, and push the pencil into the sleeve. Six sides or round, both hold. Small parts: not for children under three.', zip:{ring:'Hang it on the zip with a small ring.', cord:'Pull a loop of cord or ribbon through the slot and through the hole of the zip.'}, clog:'Glue the square peg into the pocket on the back, then press the button through a hole of the clog from outside. Clogs differ a little: print one and try it. Small parts: not for children under three.',
   pin:{bar:'The pocket on the back takes a metal bar pin of that length. Glue it in.', pad:'The pocket on the back takes the round plate of a clutch pin, 10 mm wide. Glue it in.', mag:'The pocket on the back takes a magnet. A second one behind the cloth holds the badge without a hole.'},
   ear:'Put a small ring through the hole and hang it on the hook. The backs show the back of the mini.', mark:'The strip goes between the pages and the figure looks out on top. Everything lies flush, so the book closes.',
   topper:'Wrap the stick or put it into a straw before it goes into the cake: printed plastic is not made for food.', cutter:'It prints with its blade up. It cuts the cookie the way you drew it. Wash it by hand in lukewarm water, and do not leave dough on it.', stamp:'It prints mirrored, so that the stamp comes out right. Glue the handle into its slot.',

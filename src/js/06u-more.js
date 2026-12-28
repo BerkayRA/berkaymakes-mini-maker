@@ -4,6 +4,7 @@
 const MORE = {
   pin:{n:'Pin badge', h:[36, 18, 70], k:'bar', l:20}, ear:{n:'Earrings', h:[24, 14, 45], d:1.6, p:2}, mark:{n:'Bookmark', h:[38, 20, 70], l:110, w:22}, topper:{n:'Cake topper', h:[80, 40, 150], l:90, n2:1},
   cutter:{n:'Cookie cutter', h:[75, 40, 130], d:14, s:1}, stamp:{n:'Stamp', h:[40, 18, 90], k:'line', r:1.8, s:1}, lamp:{n:'Pixel lamp', h:[100, 60, 190], d:32, p:'all'}};
+const UP_KIND = {};      // kinds that lie on the plate and stand up, put together, in pictures: (model, material by colour) -> group
 const moRead = (r = S.moR, k = S.kind) => { const M = MORE[k], o = Object.assign({}, M, {h:M.h[0]}); for (const q of String(r || '').split(';')) { const [a, b] = q.split('='); if (b === undefined || o[a] === undefined || a === 'n') continue; o[a] = typeof o[a] === 'number' ? Math.max(0, Math.min(400, +b || 0)) : b; } o.h = Math.max(M.h[1], Math.min(M.h[2], o.h)); o.txt = pxUpper(S.moT).slice(0, 26); return o; };
 function moSet(k, v) { const o = moRead(); o[k] = v; const M = MORE[S.kind]; S.moR = Object.keys(M).filter(q => q !== 'n' && o[q] !== (q === 'h' ? M.h[0] : M[q])).map(q => q + '=' + o[q]).join(';'); }
 Object.assign(OWN0, {moR:'', moT:''}); Object.assign(S, {moR:'', moT:''}); for (const [k, m] of Object.entries(MORE)) { KINDS[k] = m.n; FLAT[k] = 1; NOCLASS[k] = 1; }

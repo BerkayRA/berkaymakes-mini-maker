@@ -1,0 +1,4 @@
+/* mixed-up minis */
+.mxs{position:relative}.mxa{position:absolute;right:10px;transform:translateY(-50%);background:rgba(27,21,17,.62);border-color:transparent;color:#F4EAD2;width:44px;height:44px}.mxa.back{right:auto;left:10px}.mxa.back svg{transform:rotate(180deg)}@media (hover:hover){.mxa:hover{background:rgba(27,21,17,.85)}}
+.mxn{position:absolute;left:14px;top:12px;font:400 28px/1.1 var(--display);color:#2A211B;pointer-events:none}.f-phone .mxn{font-size:23px;left:12px;top:9px}.mxstrip .tbi canvas{height:74px;image-rendering:pixelated}.mxstrip .tbi[aria-pressed=false]{opacity:.42}.mxtop>.primary{font-size:1.06em}.mxown{border-style:dashed!important}
+.dlg.mxe{width:min(520px,calc(100vw - 32px))}.mxebox{display:grid;place-items:center;background:var(--stage);border-radius:12px;padding:12px;margin:10px 0}.mxebox canvas{display:block;border-radius:4px;max-width:100%}

@@ -67,7 +67,15 @@ function listDraw() {
   D.groups.forEach((g, gi) => { let part = ''; g.cards.forEach((c, ci) => { const name = (g.name + ' ' + c.title).toLowerCase(), found = w.length ? c.versions.filter(v => hits(w, (name + ' ' + v.ver + ' ' + (v.note || '') + ' ' + v.status).toLowerCase())).length : c.versions.length; if (w.length && !found) return; n++; vs += found; const l = c.versions[c.versions.length - 1], byName = w.length && hits(w, name);
       part += `<button type="button" class="aset" data-g="${gi}" data-c="${ci}"${gi === Q.g && ci === Q.c ? ' aria-current="true"' : ''}><span class="ath"><img alt="" data-th="${gi},${ci},-1"></span><span class="atx"><b>${esc(c.title)}</b><small>${w.length && !byName ? `<mark>${esc(T('{0} of {1} versions', found, c.versions.length))}</mark>` : esc(T('{0} versions', c.versions.length))} · ${esc(day(l.when))}</small></span></button>`; });
     if (part) html += `<div class="agrp"><h3>${esc(g.name)}</h3>${part}</div>`; });
-  box.innerHTML = html || `<p class="empty">${esc(T('Nothing found.'))}</p>`; $('sum').textContent = T('{0} sets, {1} versions', n, vs) + (ARC.part ? ' · ' + ARC.part : ''); lazy(box);
+  box.innerHTML = html || `<p class="empty">${esc(T('Nothing found.'))}</p>`; $('sum').textContent = T('{0} sets, {1} versions', n, vs) + (ARC.part ? ' · ' + ARC.part : ''); lazy(box); elseDraw(w);
+}
+/* what the other families have for the same words, below the list */
+let elseN = 0;
+async function elseDraw(w) {
+  const my = ++elseN, box = $('list'), i0 = F.i; if (!w.length || F.all.length < 2 || w.join('').length < 3) return; let own = null;
+  for (let i = 0; i < F.all.length; i++) { if (i === i0 || !F.all[i].load) continue; let D = F.data.get(i); if (!D) { try { D = await F.all[i].load(); D.k = D.k || 'a'; F.data.set(i, D); } catch (e) { continue; } } if (my !== elseN || F.i !== i0) return;
+    const l = []; for (const g of D.groups) for (const c of g.cards) { let v = c.versions.length - 1; while (v >= 0 && !hits(w, (g.name + ' ' + c.title + ' ' + c.versions[v].ver + ' ' + (c.versions[v].note || '') + ' ' + c.versions[v].status).toLowerCase())) v--; if (v >= 0) l.push([c, c.versions[v], hits(w, c.title.toLowerCase())]); } if (!l.length) continue; const [c, v] = l.find(x => x[2]) || l[0];
+    if (!own) { own = document.createElement('div'); own.className = 'agrp'; own.innerHTML = `<h3>${esc(T('In the other archives'))}</h3>`; box.append(own); const e = box.querySelector('.empty'); if (e) e.classList.add('few'); } const b = document.createElement('button'); b.type = 'button'; b.className = 'aelse'; b.innerHTML = `<b>${esc(T(F.all[i].t))}</b><small>${esc(l.length === 1 ? c.title : T('{0} sets', l.length))}</small>`; b.onclick = () => family(i, {c:slug(c.title), v:slug(v.ver)}); own.append(b); }
 }
 let IO = null; const lazyIO = () => IO || (IO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { IO.unobserve(e.target); const d = e.target.dataset; if (d.th) { const [g, c, v] = d.th.split(',').map(Number), D = F.D; (v < 0 ? cardURL(D, D.groups[g].cards[c]) : thumbURL(D, D.groups[g].cards[c].versions[v])).then(u => { e.target.src = u; }).catch(() => {}); } else if (d.fig) figImg(e.target); } }, {rootMargin: '500px 400px'}));
 const lazy = box => { for (const i of box.querySelectorAll('img[data-th],img[data-fig]')) lazyIO().observe(i); };

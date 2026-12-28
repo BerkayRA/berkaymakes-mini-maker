@@ -5,6 +5,7 @@
 #back{display:none}#back .ic,.figback .ic,#older .ic{transform:scaleX(-1)}
 .alist{border-right:1px solid var(--line);background:var(--panel)}
 .ahead{position:sticky;top:0;z-index:3;background:var(--panel);padding:12px 12px 8px;display:grid;gap:7px;border-bottom:1px solid var(--line)}.ahead .searchbox{max-width:none}.ahead .note{font-size:13px}
+.aelse{width:calc(100% - 24px);margin:4px 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;padding:10px 12px}.aelse small{color:var(--mute);text-align:right}.empty.few{padding:22px 14px 6px}
 .agrp h3{font-size:17px;color:var(--mute);padding:14px 14px 5px}
 .aset{width:100%;display:grid;grid-template-columns:78px minmax(0,1fr);gap:11px;align-items:center;justify-content:start;text-align:left;border:0;border-radius:0;background:transparent;padding:6px 12px;position:relative}
 .aset[aria-current]{background:var(--panel2)}.aset[aria-current]::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}

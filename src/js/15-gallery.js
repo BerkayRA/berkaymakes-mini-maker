@@ -39,7 +39,7 @@ function galPic(W, H, cell, pal) {
 }
 
 /* ---- collections, grouped ---- */
-const GAL_GROUPS = [['Dragons', ['vintage-r', 'vintage', 'dragons-v18', 'dragons', 'dragon-sheets', 'class-dragons']], ['Heroes and races', ['characters', 'human-heroes', 'race-heroes', 'class-sheets', 'default', 'default-wide', 'bold', 'mixed', 'new-races', 'race-variants']],
+const GAL_GROUPS = [['Dragons', ['vintage-r', 'vintage', 'dragons-v18', 'dragons', 'dragon-sheets', 'class-dragons']], ['Heroes and races', ['characters', 'paper', 'human-heroes', 'race-heroes', 'class-sheets', 'default', 'default-wide', 'bold', 'mixed', 'new-races', 'race-variants']],
   ['Creatures', ['creatures', 'creatures-hl', 'creatures-med', 'phoenix', 'sea', 'goblin-gang', 'sheets']], ['Specials', ['prime', 'nov-minis', 'sculpts']], ['Experimental', ['vintage-v21', 'vintage-v20']]];
 const MINE = {mine:['My minis', 'heart'], drafts:['Put away by itself', 'clock'], favs:['Favourites', 'star'], fixes:['My corrections', 'pencil']};
 const isMine = k => k in MINE;

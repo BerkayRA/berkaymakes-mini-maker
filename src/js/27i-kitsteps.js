@@ -26,7 +26,7 @@ function vxStepPics(k, hx, w, h, paper = '#EFEBE1') {
 }
 /* the card, or the loose parts, with the number of the step on every part. z: pixels for one printed pixel */
 function vxCardPic(k, hx, name, loose, z = 6) {
-  const c = vxCard(k, name, loose), o = document.createElement('canvas'); o.width = c.W * z; o.height = c.H * z; const x = o.getContext('2d'), book = vxBook(k); c.f.forEach((l, i) => { if (l === '.') return; x.fillStyle = l === 'k' && c.frame[i] ? '#3a3531' : hx(l); x.fillRect(i % c.W * z, Math.floor(i / c.W) * z, z, z); });
+  const c = vxCard(k, name, loose), o = document.createElement('canvas'); o.width = c.W * z; o.height = c.H * z; const x = o.getContext('2d'), book = vxBook(k); c.f.forEach((l, i) => { if (l === '.') return; x.fillStyle = !c.frame[i] || c.txt[i] ? hx(l) : l === 'k' ? '#3a3531' : mixHex(hx(l), '#000000', 0.22); x.fillRect(i % c.W * z, Math.floor(i / c.W) * z, z, z); });
   for (const t of c.place) { const small = Math.min(t.w, t.h) < 9, r = z * 3.1, X = small ? (t.x + t.w) * z : (t.x + t.w / 2) * z, Y = small ? (t.y) * z + r * 0.3 : (t.y + t.h / 2) * z; x.beginPath(); x.arc(Math.min(o.width - r - 1, X), Math.max(r + 1, Y), r, 0, 7); x.fillStyle = '#F4ECD2'; x.fill(); x.lineWidth = z * 0.45; x.strokeStyle = '#15100D'; x.stroke(); x.fillStyle = '#15100D'; x.textAlign = 'center'; x.font = `600 ${z * 4}px "IBM Plex Mono",monospace`; x.fillText(String(book.part[t.q.i]), Math.min(o.width - r - 1, X), Math.max(r + 1, Y) + z * 1.4); } return o;
 }
 

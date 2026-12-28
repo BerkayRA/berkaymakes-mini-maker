@@ -2,7 +2,7 @@
 /* what other parts of the Forge add to the lower cards: {n, d, icon, run} */
 const HSETS = [];
 const HS_GROUPS = [['From one drawing', ['Light and shadow', 'Size up', 'Gang colours', 'Weapons to swap', 'Mini in 3D', 'Brick set', 'New pose', 'Moving mini', 'Draw on paper']], ['For the game table', ['Helpers for your table', 'Spell areas', 'Hit point base', 'Pixel dice', 'Chess set', 'One evening’s adventure']],
-  ['To show, give and sell', ['Wall shelf', 'Coin maker', 'Pixel mosaic', 'Pixel by numbers', 'Collector’s sheet', 'Let a customer choose']], ['Before you print', ['Test prints', 'Colour chips', 'From across the table']]];
+  ['For children and capsules', ['Wiggling minis']], ['To show, give and sell', ['Wall shelf', 'Coin maker', 'Pixel mosaic', 'Pixel by numbers', 'Collector’s sheet', 'Let a customer choose']], ['Before you print', ['Test prints', 'Colour chips', 'From across the table']]];
 function homeSets() {
   const box = $('setCards'), rest = new Set(HSETS); box.innerHTML = '';
   const put = (name, l) => { if (!l.length) return; const g = el$('section', 'setgroup', `<h3>${esc(T(name))}</h3>`), w = el$('div', 'toolcards sets'); for (const t of l) { rest.delete(t); const c = el$('button', '', `${ic(t.icon)}<b>${esc(T(t.n))}</b><span>${esc(T(t.d))}</span>`); c.type = 'button'; c.onclick = () => t.run(); w.append(c); } g.append(w); box.append(g); };

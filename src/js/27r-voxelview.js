@@ -46,7 +46,7 @@ function voDoc(v, pal, name) {
 }
 /* and back: the voxels and colours of a document, or of a built-in piece */
 function veRead(d) {
-  const s = d.s || {}, v = s.vxO ? voUnpack(s.vxO) : null, own = vxCols(s.vxC); if (!v) { if (!VOX[s.vx]) return null; const q = voFrom(s.vx, own), l = Object.keys(q.cols); return {v:{W:q.v.W, D:q.v.D, H:q.v.H, L:q.v.L}, pal:l.map(k => q.cols[k])}; }
+  const s = d.s || {}, v = s.vxO ? voUnpack(s.vxO) : null, own = vxCols(s.vxC); if (!v) { if (!VOX[s.vx]) return null; const q = voFrom(vxKey(s), own), l = Object.keys(q.cols); return {v:{W:q.v.W, D:q.v.D, H:q.v.H, L:q.v.L}, pal:l.map(k => q.cols[k])}; }
   const have = [...VO_LT].map((l, i) => own[l] ? i + 1 : 0).filter(c => c), keep = [...new Set([1, ...have, ...v.L])].filter(c => c).sort((a, b) => a - b), no = new Map(keep.map((c, i) => [c, i + 1])); return {v:{W:v.W, D:v.D, H:v.H, L:v.L.map(c => no.get(c) || 0)}, pal:keep.map(c => own[VO_LT[c - 1]] || (c === 1 ? '#000000' : '#8a8a8a'))};
 }
 function veTake(r, name, id) { VE.saveT && veSave(); Object.assign(VE, {W:r.v.W, D:r.v.D, H:r.v.H, L:Uint8Array.from(r.v.L), pal:r.pal.slice(), name:name || '', id:id || null, undo:[], redo:[], open:true, cur:Math.min(2, r.pal.length), deep:1, skin:false}); if (VE.W < 4) veResize(4, VE.D, VE.H, true); VE.undo = []; veClamp(); V3.dirty = true; V3.zoom = 1; if (VIEW === 'voxel') { veFit(); vePanel(); veDraw(); v3Soon(); } $('veSaved').textContent = id ? T('In My minis') : ''; }

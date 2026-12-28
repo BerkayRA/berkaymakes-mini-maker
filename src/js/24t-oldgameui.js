@@ -1,7 +1,9 @@
 /* ================= the old board games: the window with the board in 3D, the rules on paper, and everything that can be chosen ================= */
 /* the picture: the stage is only set up again when another group stands on it */
 const OG_CLOTH = {n:'', sky:['#35594A', '#4C7863', '#3A6150'], ink:'#F4ECD2', glow:'rgba(150,200,170,.3)', floor:'cloth', key:[0xfff6e6, 1.05], fill:[0xcfe4ff, 0.3], amb:[0xffffff, 0x50604f, 0.55]}, OGV = {g:null, key:''};
-function ogView(W, H, g, o = {}) { if (OGV.g !== g || SP.key !== OGV.key) SP.key = ''; SC_SCENE._cloth = OG_CLOTH; let c; try { c = spView(W, H, {items:[], add:[g], scene:o.scene || '_cloth', th:o.th || 0, ph:o.ph === undefined ? 0.8 : o.ph, room:o.room === undefined ? 0.03 : o.room}).c; } finally { delete SC_SCENE._cloth; } Object.assign(OGV, {g, key:SP.key}); return c; }
+/* a picture on the green cloth of a table */
+function clothView(W, H, o) { SC_SCENE._cloth = OG_CLOTH; try { return spView(W, H, Object.assign({}, o, {scene:o.scene || '_cloth'})).c; } finally { delete SC_SCENE._cloth; } }
+function ogView(W, H, g, o = {}) { if (OGV.g !== g || SP.key !== OGV.key) SP.key = ''; const c = clothView(W, H, {items:[], add:[g], scene:o.scene, th:o.th || 0, ph:o.ph === undefined ? 0.8 : o.ph, room:o.room === undefined ? 0.03 : o.room}); Object.assign(OGV, {g, key:SP.key}); return c; }
 /* the corners of both halves while the right one turns by a about the seam; the seam is the middle */
 function ogCorners(S, a) { const w = S.W / 2, h = OG_M.H * S.u / 2, l = [], c = Math.cos(a), s = Math.sin(a); for (const y of [-h, h]) for (const z of [0, S.T]) { l.push([-w, y, z], [0, y, z]); for (const x of [0, w]) l.push([x * c - (z - S.T) * s, y, S.T + x * s + (z - S.T) * c]); } return l; }
 /* the board that closes, as one group: g.userData.turn(f) lays it from open (0) to shut (1) */

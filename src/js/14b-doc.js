@@ -85,7 +85,7 @@ function docPic(d, side) {
 
 /* ---- front and back side by side under the live preview ---- */
 let sidesT = 0;
-function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIEW !== 'draw' || !$('edSides').offsetParent) return; const box = $('edSides'), d = {W:E.W, H:E.H, pal:E.pal, f:E.pages.front, b:E.pages.back}; box.innerHTML = '';
+function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIEW !== 'draw' || !$('edSides') || !$('edSides').offsetParent) return; const box = $('edSides'), d = {W:E.W, H:E.H, pal:E.pal, f:E.pages.front, b:E.pages.back}; box.innerHTML = '';
     for (const [k, n] of [['front', 'Front'], ['back', 'Back']]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', E.page === k); const im = docPic(d, k[0]); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; im.onload = () => c.getContext('2d').drawImage(im, 0, 0);
       const s = document.createElement('span'); s.textContent = T(n); b.append(c, s); b.onclick = () => setPage(k); box.append(b); } }, 180); }
 

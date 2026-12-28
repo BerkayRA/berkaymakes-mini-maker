@@ -20,7 +20,7 @@ $('hOpen').onchange = async e => { const fs = [...e.target.files]; e.target.valu
 /* the picture beside the title: the current mini on its base, with sparks off the forge */
 let heroRaf = 0;
 function heroDraw() {
-  cancelAnimationFrame(heroRaf); const cv = $('heroArt'); if (!cv.offsetParent) return; const g = cv.getContext('2d'), W = cv.width = 160, H = cv.height = 126, bb = bbox(E.pages.front); g.imageSmoothingEnabled = false;
+  cancelAnimationFrame(heroRaf); const cv = $('heroArt'); if (!cv || !cv.offsetParent) return; const g = cv.getContext('2d'), W = cv.width = 160, H = cv.height = 126, bb = bbox(E.pages.front); g.imageSmoothingEnabled = false;
   const d = bb ? {W:E.W, H:E.H, pal:E.pal, f:E.pages.front, b:E.pages.back} : null, k = bb ? Math.min(2, Math.max(0.5, Math.floor(Math.min(70 / bb.h, 60 / bb.w) * 2) / 2)) : 1, pics = d ? [docPic(d, 'f'), docPic(d, 'b')] : [];
   const sp = Array.from({length:26}, (_, i) => ({x:20 + (i * 47) % 120, y:(i * 31) % 100, v:0.10 + (i % 5) * 0.035, p:i * 1.7})), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const frame = t => { if (VIEW !== 'home' || cv.hidden) return; g.clearRect(0, 0, W, H); g.save(); g.translate(80, 94); g.scale(1, 0.39); const gl = g.createRadialGradient(0, 0, 4, 0, 0, 80); gl.addColorStop(0, 'rgba(245,100,37,.42)'); gl.addColorStop(1, 'rgba(245,100,37,0)'); g.fillStyle = gl; g.fillRect(-80, -80, 160, 160); g.restore();

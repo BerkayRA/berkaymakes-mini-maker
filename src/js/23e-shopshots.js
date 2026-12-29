@@ -60,4 +60,4 @@ async function spOpen() {
   async function give() { const m = made; if (TOUCH && navigator.canShare) { await saveMany(m.filter(q => !q.text), q => toast(q)); return; } const l = [], top = slug(SC.title || (SC.items.length > 1 ? 'shop pictures' : spBare(SC.items[0].name))); for (const q of m) l.push({name:[top + '_shop', m.some(z => z.dir !== m[0].dir) ? q.dir : '', q.name].filter(Boolean).join('/'), data:new Uint8Array(await q.blob.arrayBuffer())}); await save(top + '_shop.zip', await zipNew(l), q => toast(q)); }
   D.show = show; show();
 }
-$('scShop').onclick = spOpen; act$('Showcase', 'Shop pictures: front, back, close-up, true size', 'shop', async () => { go('showcase'); await scLoad(); spOpen(); });
+$('scShop').onclick = spOpen; act$('Showcase', 'Shop pictures: front, back, close-up, true size', 'shop', async () => { go('showcase'); await scFirst(); spOpen(); });

@@ -35,4 +35,4 @@ async function pkOpen() {
   async function give() { const m = made; if (TOUCH && navigator.canShare) { await saveMany(m.files.filter(x => !x.text), t => toast(t)); return; } const l = []; for (const x of m.files) l.push({name:`${m.base}_post/${x.name}`, data:new Uint8Array(await x.blob.arrayBuffer())}); await save(m.base + '_post.zip', await zipNew(l), t => toast(t)); }
   await new Promise(r => setTimeout(r, 30)); for (const [k, box, w] of [['post', a, 220], ['square', s, 220], ['story', q, 200]]) { if (PK.D !== D) return; put(box, pkShot(k, w * 1.6)); await new Promise(r => setTimeout(r, 0)); } await reel();
 }
-$('scKit').onclick = pkOpen; act$('Showcase', 'Post kit: pictures, film and words', 'share', async () => { go('showcase'); await scLoad(); pkOpen(); });
+$('scKit').onclick = pkOpen; act$('Showcase', 'Post kit: pictures, film and words', 'share', async () => { go('showcase'); await scFirst(); pkOpen(); });

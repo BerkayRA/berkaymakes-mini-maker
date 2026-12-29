@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
     const p = await caches.open(PARTS), hit = await p.match(q.url); if (hit) return hit;
     try { const r = await fetch(q); if (r.status === 200) e.waitUntil(p.put(q.url, r.clone())); return r; } catch (err) { return (await p.match(q.url, {ignoreSearch:true})) || Response.error(); }
   })()); return; }
-  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter|approve)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return; if (nav) { e.respondWith(newest(page, q)); return; }
+  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter|approve|make)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return; if (nav) { e.respondWith(newest(page, q)); return; }
   /* a file that a page asks for by version: from the kept copy only if it is of that version */
   const v = new URL(q.url).searchParams.get('v'); e.respondWith((async () => { const c = await caches.open(VERSION), hit = await c.match(v ? f : q); if (!v || v === VERSION) return hit || fetch(q); try { return await fetch(q); } catch (err) { return hit || Response.error(); } })());
 });

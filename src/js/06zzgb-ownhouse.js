@@ -23,6 +23,11 @@ function ohFace(A, g, o, m) {
 }
 /* the house among the kinds of the village. The colours are its own */
 const ohKey = m => 'my-' + m.id; function ohPut(m) { const d = m.el.find(q => q.k === 'door'), big = m.el.filter(q => q.k === 'win' && q.w > 9 && q.h > 8 && q.y > -4).sort((a, b) => b.w * b.h - a.w * a.h)[0], cols = Object.fromEntries(Object.entries(m.c).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v))); VL_HOUSE[ohKey(m)] = {mine:m, n:m.n || m.t || T('Your own house'), W:m.W, H:m.H, roof:m.roof, set:'', tint:'white', cols, wall:m.wall === 'x' ? 'h' : m.wall, low:m.low && m.cut ? m.low === 'x' ? 'h' : m.low : '', cut:m.cut, door:d ? d.x + d.w / 2 : m.W / 2, big:big ? [Math.round(big.x + big.w / 2), m.H - big.y - big.h + 1, Math.floor(big.w / 2) - 1, big.h - 1] : undefined, face:(A, g, o) => ohFace(A, g, o, m)}; return ohKey(m); }
+/* a house that came with a link: only what a house may have, everything within its bounds */
+function ohClean(m) {
+  if (!ohGood(m)) return null; const n = (v, a, b, d) => isFinite(v) ? Math.max(a, Math.min(b, Math.round(+v))) : d, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : d, D = ohNew(), kind = k => OH_WALL[k] ? k : ''; const px = typeof m.px === 'string' && /^[hqwk/]{0,9000}$/.test(m.px) && m.px.split('/').every(r => r.length === m.W) ? m.px : '', o = {id:newId(), n:String(m.n || '').slice(0, 24), t:String(m.t || '').slice(0, 24), W:m.W, H:m.H, roof:m.roof, wall:m.wall === 'x' && !px ? 'h' : m.wall, low:kind(m.low) === 'x' && !px ? 'h' : kind(m.low), cut:n(m.cut, 0, m.H - 8, 0), c:Object.fromEntries(Object.keys(D.c).map(k => [k, hex(m.c[k], D.c[k])])), el:[], px};
+  o.el = m.el.slice(0, 40).filter(q => q && ['win', 'door', 'awn', 'sign', 'beam'].includes(q.k)).map(q => { const e = {k:q.k}; for (const [k, a, b] of [['x', 0, 60], ['y', -40, 84], ['w', 3, 60], ['h', 3, 40], ['r', 0, 1], ['s', 0, 1], ['b', 0, 99], ['c', 0, 1], ['g', 0, 9], ['f', 0, 1], ['j', 0, 1]]) if (q[k] !== undefined) e[k] = n(q[k], a, b, 0); return ohFit(o, e); }); return o;
+}
 const ohGood = m => m && typeof m.id === 'string' && OH_W.includes(m.W) && m.H >= OH_MIN && m.H <= OH_MAX && ['g', 'h'].includes(m.roof) && OH_WALL[m.wall] && Array.isArray(m.el) && m.c && typeof m.c === 'object';
 
 /* ================= looking at the photo ================= */

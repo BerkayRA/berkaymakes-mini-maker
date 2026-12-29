@@ -30,6 +30,8 @@ button,.btn{font:600 var(--fs)/1.15 var(--body);min-height:var(--ctl);padding:5p
 @media (hover:hover){button:hover,.btn:hover{border-color:var(--mute);background:var(--raise)}}
 button:active,.btn:active{transform:translateY(1px)}
 button:disabled,.btn[aria-disabled=true]{opacity:.42;cursor:default;transform:none}
+/* fields fill their window from side to side: the ring goes inside, so nothing cuts it */
+.dbody input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=radio]):focus-visible,.dbody select:focus-visible,.dbody textarea:focus-visible{outline-offset:-2px}
 button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 @media (hover:hover){.primary:hover{background:var(--acc);border-color:var(--acc);filter:brightness(1.1)}}

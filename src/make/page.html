@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BerkayMakes: made for you</title>
+<meta name="description" content="Choose the word, the houses or the name, look at it from all sides, and send it to us.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0B0A">
+<meta property="og:title" content="BerkayMakes: made for you">
+<meta property="og:description" content="Choose the word, the houses or the name, look at it from all sides, and send it to us.">
+<meta property="og:image" content="https://berkayra.github.io/berkaymakes-mini-maker/icon-512.png">
+<link rel="icon" href="../favicon.png">
+<style>body{margin:0;background:#0E0B0A;color:#F4ECD2;font:19px/1.45 Georgia,serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px;box-sizing:border-box}p{max-width:32em}</style>
+</head>
+<body>
+<p id="p">BerkayMakes</p>
+<script>var NEW = null; NEW ??= 1;</script>
+<script>
+/* the page itself is the Forge in its customer form: this small one only gives chats a picture and a title, and leads there */
+(function () {
+  var m = /^#d=([\w-]+)/.exec(location.hash), tr = /^tr/i.test(navigator.language || ''), p = document.getElementById('p');
+  if (!window.NEW) { p.textContent = tr ? 'Bu tarayıcı 3D görünüm için fazla eski. Linki başka bir telefonda aç ya da bize yaz: @berkaymakes' : 'This browser is too old for the 3D view. Open the link on another phone, or write to us: @berkaymakes'; return; }
+  if (!m) { p.textContent = tr ? 'Bu bağlantı eksik. Lütfen bizden yeniden iste.' : 'This link is not complete. Please ask us for it again.'; return; }
+  location.replace('../#make=' + m[1]);
+})();
+</script>
+</body>
+</html>

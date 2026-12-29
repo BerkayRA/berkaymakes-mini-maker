@@ -23,7 +23,7 @@
   if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   r.setAttribute('data-theme', t); window.__form = function () { var w = window.innerWidth, h = window.innerHeight;
     return w < 700 || (h < 500 && w < 960) ? 'f-phone' : w < 1000 ? 'f-pad' : 'f-desk'; };
-  r.className = window.__form() + (window.innerWidth < 1400 ? ' one-dock' : ''); })();
+  r.className = window.__form() + (window.innerWidth < 1400 ? ' one-dock' : ''); if (/^#make=/.test(location.hash)) { r.className += ' cust'; r.setAttribute('data-theme', 'dark'); } })();
 </script>
 </head>
 <body>
@@ -52,6 +52,7 @@
     <button type="button" id="tabMore">{{i:more}}<span>More</span></button>
   </nav>
 </div>
+<div id="made" class="made" hidden></div>
 <!--DIALOGS-->
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <!--LIBS-->

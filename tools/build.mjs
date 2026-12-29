@@ -20,10 +20,12 @@ const BESIDE = '<script src="forge-offline.js"></script>\n';      // names the o
 const OLD = /<!--OLD-->(.*?)<!--\/OLD-->/;      // browsers before Safari 14 cannot read the first of these two scripts and go to classic/
 const KEEP = '<!--OLD-->$1<!--/OLD-->', heads = s => '<!--HL-->' + s + '<!--/HL-->';      // marks that stay in the pages online: src/js/18d-offline.js makes offline files out of them
 const once = (s, a, b) => { if (!s.includes(a)) throw new Error('missing ' + a); return s.split(a).join(b); };
+/* the page of the shop: it goes into the app as a text, src/js/23mc-shoppage.js fills it */
+export const shopPage = () => { let h = rd('src/shop/page.html'); h = once(h, '[[FACE]]', rd('src/brand/face.path').trim()); return once(h, '[[BOX]]', '0 0 100 100'); };
 export function page({ inline = false, flags = '', data = '' } = {}) {
   const js = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => f.endsWith('.js')).sort().map(f => rd('src/js/' + f)).join('\n');
   /* the Box Maker's layout goes in too, so that the booklet of a set shows its box as it will be */
-  let app = once(js, '__TR__', JSON.stringify(tr())); app = once(app, '__LOCK__', ring()); app = once(app, '/*BOXLAYOUT*/null', '(() => {\n' + rd('src/box/layout.js') + '\nreturn {planBoxes, setParams, blockLabel, linePieces, anySizes, PLAY};\n})()'); app = once(app, "'__VERSION__'", JSON.stringify(VERSION));
+  let app = once(js, '__TR__', JSON.stringify(tr())); app = once(app, '__LOCK__', ring()); app = once(app, '/*BOXLAYOUT*/null', '(() => {\n' + rd('src/box/layout.js') + '\nreturn {planBoxes, setParams, blockLabel, linePieces, anySizes, PLAY};\n})()'); app = once(app, "'__VERSION__'", JSON.stringify(VERSION)); app = once(app, "'__SHOPPAGE__'", JSON.stringify(shopPage()));
   app = shrinkJS('{\n' + app + '\n}').replace(/<\/script/g, '<\\/script');
   const css = ['forge.css', 'shell.css', 'views.css', ...fs.readdirSync(path.join(ROOT, 'src/css')).filter(f => /^tool-/.test(f)).sort()].map(f => rd('src/css/' + f)).join('\n');
   const order = ['home', 'draw', 'mini', 'gallery', 'plates', 'terrain', 'voxel', 'showcase', 'cards', 'workshop', 'settings'], views = order.filter(v => fs.existsSync(path.join(ROOT, 'src/views', v + '.html'))).map(v => rd('src/views/' + v + '.html')).join('\n');

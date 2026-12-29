@@ -274,6 +274,7 @@ function dmOpen() {
   v.onclick = e => { if (e.target === v || e.target.closest('[data-x]')) return close(); const b = e.target.closest('[data-by]'); if (b) { const r = b.closest('.dmr'), k = r.dataset.k, st = DM_L.find(d => d[0] === k)[4]; DMS.n[k] = Math.max(0, Math.min(300, DMS.n[k] + +b.dataset.by * st)); r.querySelector('input').value = DMS.n[k]; draw(); } else if (e.target.closest('[data-ok]')) { close(); use({...S, ...dmSet(), kept: undefined}, T('Your box is ready. Every tray shows what belongs where.')); } }; addEventListener('keydown', key, true); document.body.append(v); draw(); if (FINE) q('[data-title]').focus();
 }
 $('dmBtn').onclick = dmOpen; $('helpBtn').onclick = () => { if (!ALONE) location.href = '../#helpers'; else if (FOLDER && FOLDER.forge) location.href = encodeURI(FOLDER.forge) + '#helpers'; else toast(T('This needs the whole suite.')); };
+$('chestBtn').onclick = () => { if (!ALONE) location.href = '../#chest'; else if (FOLDER && FOLDER.forge) location.href = encodeURI(FOLDER.forge) + '#chest'; else toast(T('This needs the whole suite.')); };
 
 /* ---- undo and redo ---- */
 const HIST = {u: [], r: [], now: ''};

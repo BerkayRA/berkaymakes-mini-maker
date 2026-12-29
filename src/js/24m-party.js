@@ -5,10 +5,14 @@ const PAR_THING = {ring:['Key ring', 'keychain'], mini:['Mini', 'mini'], letter:
 const parLoad = () => PAR.ready || (PAR.ready = kvGet('party').then(o => { if (!o) return; for (const k of PAR_KEEP) if (typeof o[k] === typeof PAR[k] && Array.isArray(o[k]) === Array.isArray(PAR[k])) PAR[k] = o[k]; PAR.pool = (o.pool || []).map(docUnpack).filter(Boolean); PAR.names = PAR.names.filter(q => q && typeof q.n === 'string'); if (!PAR_THING[PAR.thing]) PAR.thing = 'ring'; }).catch(e => console.warn(e))), parKeep = () => kvSet('party', Object.assign(Object.fromEntries(PAR_KEEP.map(k => [k, PAR[k]])), {pool:PAR.pool.map(docPack)}));
 /* animals that are no compliment as somebody's animal in one of the two languages, and those that are there twice */
 const PAR_NOT = new Set(['donkey', 'cow', 'snake', 'yak', 'monkey', 'walrus', 'xerus', 'bug', 'honey']), parAll = () => Object.keys(FR_C).filter(k => !PAR_NOT.has(k));
-/* every guest without a creature gets one: the one of the first letter when it is still free, else one that nobody has */
+/* everybody without a creature gets one: the one of the first letter when it is still free, else one that nobody has, else the one that is there least often. l: [{n, w}], all: the creatures to choose from */
+function dealBeasts(l, seed, all = parAll()) {
+  const used = new Map(), take = w => used.set(w, (used.get(w) || 0) + 1); for (const q of l) { if (!all.includes(q.w)) q.w = ''; else take(q.w); }
+  for (const q of l) { if (q.w) continue; const own = frWho((pxUpper(pxSay(q.n)) || ' ')[0], LANG === 'tr' ? 'tr' : 'en'); let w = own && all.includes(own) && !used.has(own) ? own : ''; if (!w) { const h = parseInt(fnv(new TextEncoder().encode(q.n + seed)).toString(36).slice(0, 5), 36) % all.length, least = Math.min(...all.map(k => used.get(k) || 0)); for (let i = 0; i < all.length && !w; i++) if ((used.get(all[(h + i) % all.length]) || 0) === least) w = all[(h + i) % all.length]; } q.w = w; take(w); }
+}
 function parGive() {
   const l = PAR.names; if (PAR.src === 'mine' && PAR.pool.length) { l.forEach((q, i) => { if (!/^m\d+$/.test(q.w || '') || +q.w.slice(1) >= PAR.pool.length) q.w = 'm' + i % PAR.pool.length; }); return; }
-  const all = parAll(), used = new Set(); for (const q of l) { if (!FR_C[q.w]) q.w = ''; else used.add(q.w); } for (const q of l) { if (q.w) continue; const own = frWho((pxUpper(q.n) || ' ')[0], LANG === 'tr' ? 'tr' : 'en'); let w = own && !PAR_NOT.has(own) && !used.has(own) ? own : ''; if (!w) { const h = parseInt(fnv(new TextEncoder().encode(q.n + PAR.seed)).toString(36).slice(0, 5), 36) % all.length; for (let i = 0; i < all.length && !w; i++) if (!used.has(all[(h + i) % all.length])) w = all[(h + i) % all.length]; } q.w = w || all[Math.abs(q.n.length * 7 + l.indexOf(q)) % all.length]; used.add(q.w); }
+  dealBeasts(l, PAR.seed);
 }
 /* a creature as a drawing with a dark line around it */
 const PAR_MEMO = new Map();

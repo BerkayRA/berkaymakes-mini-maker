@@ -1,6 +1,6 @@
 /* ================= the booklet: small pages, a picture of the stage at the beginning of every scene, and beside every line what the players do ================= */
 /* the stage as it stands in line n, w × h mm */
-function kzShot(n, w, h, px) { const s = kzAt(n), c = document.createElement('canvas'), z = Math.max(4, Math.min(12, px)); c.width = Math.round(w * z); c.height = Math.round(h * z); const figs = s.p.map((v, i) => ({i, x:v[0], on:v[1], f:v[2], up:0})).filter(f => KZ.figs[f.i]); kzPaint(c.getContext('2d'), c.width, c.height, {bg:s.b, light:KZT.light, figs}); return c; }
+function kzShot(n, w, h, px) { const s = kzAt(n), c = document.createElement('canvas'), z = Math.max(4, Math.min(12, px)); c.width = Math.round(w * z); c.height = Math.round(h * z); const figs = s.p.map((v, i) => ({i, x:v[0], on:v[1], f:v[2], up:0, po:kzRig(i) ? kzSwing(kzRig(i), 0.35, kzLines()[n] && kzLines()[n].w === i ? 1 : 0.3, 0, i) : null})).filter(f => KZ.figs[f.i]); kzPaint(c.getContext('2d'), c.width, c.height, {bg:s.b, light:KZT.light, figs}); return c; }
 const kzRuler = document.createElement('canvas').getContext('2d');
 /* what stands on the pages: the lines flow, and a scene never begins at the very end of a page */
 function kzBook() {

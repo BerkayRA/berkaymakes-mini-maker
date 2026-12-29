@@ -15,5 +15,5 @@ function khPut(k) { const l = khDocs(k); if (l.some(d => !d)) return false; l.fo
 async function khPick(then) {
   if (!GAL.data && !(await galUnlock())) return; if (!GAL.data) try { await galLoad(); } catch (e) {} if (!GAL.data || khDocs('fix').some(d => !d)) { toast(T('Karagöz and Hacivat live in the Gallery. Open it once, then try again.')); return; }
   const D = dlg$({title:T('Karagöz and Hacivat'), cls:'lists khd'}); for (const k of Object.keys(KH)) { const b = el$('button', 'khb'), p = el$('span', 'khp'); b.type = 'button'; for (const d of khDocs(k)) p.append(fitPic(docPic(d, 'f'), 92, 104)); const t = el$('span', 'grow'); t.append(el$('b', '', esc(T(KH_SAY[k][0]))), el$('small', '', esc(T(KH_SAY[k][1])))); b.append(p, t); b.onclick = () => { D.close(); if (khPut(k)) then(k); }; D.body.append(b); }
-  D.body.append(el$('p', 'note', esc(T('They take the first two places, and the play with them is chosen. Pegs and caps: the test print “Bricks with ridged studs” says how tight a cap sits.')))); return D;
+  D.body.append(el$('p', 'note', esc(T('They take the first two places, and the play with them is chosen. How tight the caps sit: see “Peg and cap of a shadow figure” among the test prints.')))); return D;
 }

@@ -30,8 +30,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-t
 .word{display:flex;align-items:center;gap:11px;font-size:23px;letter-spacing:.02em;color:inherit;text-decoration:none}.word svg{width:38px;height:38px;fill:currentColor;flex:none}
 .lang{display:flex;border:1px solid #6b5a48;border-radius:9px;overflow:hidden;flex:none}.lang button{min-width:48px;min-height:44px;border:0;background:none;color:#cdbfa6;font-size:16px}.lang [aria-pressed=true]{background:var(--bone);color:var(--ink)}
 .hero h1{font-size:clamp(33px,5vw,52px);max-width:18ch;margin-top:clamp(4px,1.6vw,18px)}.hero h1+p{max-width:60ch;margin-top:12px;color:#ddd0b4;font-size:clamp(17px,1.5vw,19px)}
-.pics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:clamp(20px,2.8vw,36px);height:clamp(230px,38vw,520px);overflow:hidden}.pics img{width:100%;height:100%;object-fit:cover}
-@media (max-width:600px){.pics img:nth-child(n+3){display:none}}
+.pics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:clamp(20px,2.8vw,36px);height:clamp(230px,38vw,520px);overflow:hidden}.pics img{width:100%;height:100%;object-fit:cover}.pics picture{display:block;height:100%}
+@media (max-width:600px){.pics img:nth-child(n+3){display:none}.pics.one{height:min(96vw,56vh)}}
 nav{background:var(--ink);z-index:5}nav .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:8px}nav .in::-webkit-scrollbar{display:none}nav a{flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding-inline:11px;color:var(--bone);text-decoration:none;border-radius:8px}nav a:hover{background:#2b211a}nav i{width:15px;height:15px;box-shadow:0 0 0 1px #6b5a48}
 @media (min-width:900px){nav{position:sticky;top:0}}
 </style>
@@ -45,7 +45,7 @@ nav{background:var(--ink);z-index:5}nav .in{display:flex;gap:4px;overflow-x:auto
 <style>
 main section{background:var(--b);color:var(--i);padding-block:clamp(36px,4.6vw,70px)}
 h2{font-size:clamp(31px,3.7vw,46px);margin-bottom:clamp(16px,2vw,28px)}
-.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}
+.g{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}.wide{grid-column:span 2}.wide .pic{aspect-ratio:2.085}
 .c{display:flex;flex-direction:column;gap:9px}
 .pic{position:relative;display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--paper);aspect-ratio:1}
 .pic img{width:100%;height:100%;object-fit:contain;transition:transform .3s cubic-bezier(.2,.7,.3,1)}.pic img.r{object-fit:cover}.pic img.m{mix-blend-mode:multiply}
@@ -54,7 +54,7 @@ h2{font-size:clamp(31px,3.7vw,46px);margin-bottom:clamp(16px,2vw,28px)}
 .a{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding-top:3px}.pr{font-size:21px}.a .b{flex:1 1 130px}
 .c.off{opacity:.45}
 @media (max-width:599px){.c p{display:none}.n{font-size:18px}.a .b{padding-inline:9px;font-size:16px}}
-@media (max-width:639px){.o>.c:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:6px 14px}.o>.c:last-child .pic{grid-row:1/-1}.o>.c:last-child p{display:-webkit-box;-webkit-line-clamp:4}.o>.c:last-child .a{align-self:end}}
+@media (max-width:639px){.o>.c:last-child:not(.wide){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:6px 14px}.o>.c:last-child:not(.wide) .pic{grid-row:1/-1}.o>.c:last-child:not(.wide) p{display:-webkit-box;-webkit-line-clamp:4}.o>.c:last-child:not(.wide) .a{align-self:end}}
 @media (min-width:640px){.g{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 22px}}
 @media (min-width:640px) and (max-width:999px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1000px){.g{grid-template-columns:repeat(4,minmax(0,1fr));gap:42px 26px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.n{font-size:22px}}
@@ -100,16 +100,16 @@ const PX = [['....kkkk....', '...krrrrk...', '..krrrrrrk..', '..krkkkkrk..', '..
 const pix = a => { const h = a.length, w = a[0].length; return `<svg viewBox="${(w - 12) / 2} ${(h - 12) / 2} 12 12" aria-hidden="true" shape-rendering="crispEdges">${a.flatMap((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path fill="${PC[c]}" d="M${x} ${y}h1v1h-1z"/>`)).join('')}</svg>`; };
 let D = null, L = 'tr', bag = {}, ed = null, at = '';
 const safe = (f, d) => { try { return f(); } catch (e) { return d; } }, tx = o => o ? o[L] || o.tr || o.en || '' : '', price = q => D.pr && q.pr ? q.pr : '', by = id => D.l.find(q => q.id === id), shown = () => D.l.filter(q => ed || !q.off);
-/* columns without holes: 1, 2 or 3 pieces have their own look, 5, 6 and 9 stand in threes, the others in fours */
-const cols = n => 'g ' + (n < 4 ? 'g' + n : (3 - n % 3) % 3 < (4 - n % 4) % 4 ? 'g3' : 'g4') + (n % 2 ? ' o' : '') + (n === 4 ? ' q' : '');
+/* columns without holes: 1, 2 or 3 pieces have their own look, 5, 6 and 9 stand in threes, the others in fours. A piece with a wide picture (w) counts as two */
+const cols = l => { const w = l.filter(q => q.w).length, n = l.length + w; return 'g ' + (!w && n < 4 ? 'g' + n : (3 - n % 3) % 3 < (4 - n % 4) % 4 ? 'g3' : 'g4') + (n % 2 ? ' o' : '') + (n === 4 ? ' q' : ''); };
 const keep = () => safe(() => localStorage.setItem('bm-shop', JSON.stringify({L, bag})));
 const img = (q, i = 0, lazy = true) => { const p = q.i[i]; return p ? `<img src="${esc(p.s)}" width="${+p.w || 900}" height="${+p.h || 900}" alt="${i ? esc(W[L].pic + ' ' + (i + 1)) : ''}" class="${p.r ? 'r' : p.m ? 'm' : ''}"${lazy ? ' loading="lazy"' : ''}>` : ''; };
 const main = q => q.u ? `<a class="b" href="${esc(/^https:\/\//.test(q.u) ? q.u : '#')}" target="_blank" rel="noopener">${esc(W[L].choose)}</a>` : `<button class="b" type="button" data-add="${esc(q.id)}">${esc(W[L].order)}</button>`;
 function draw() {
   const w = W[L]; document.documentElement.lang = L; document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L)); $('t').textContent = tx(D.t); $('p').textContent = tx(D.p); $('home').href = 'https://instagram.com/' + encodeURIComponent(D.ig || 'berkaymakes');
-  $('hero').innerHTML = (D.hero || []).slice(0, 3).map(p => `<img src="${esc(p.s)}" alt="" width="${+p.w || 1200}" height="${+p.h || 800}">`).join(''); $('hero').hidden = !(D.hero || []).length;
+  const H = (D.hero || []).slice(0, 3); $('hero').innerHTML = H.map(p => { const i = `<img src="${esc(p.s)}" alt="" width="${+p.w || 1200}" height="${+p.h || 800}">`; return p.p ? `<picture><source media="(max-width:600px)" srcset="${esc(p.p)}">${i}</picture>` : i; }).join(''); $('hero').hidden = !H.length; $('hero').classList.toggle('one', H.length === 1);
   const gs = Object.keys(G).filter(g => shown().some(q => q.g === g)); $('nav').firstElementChild.innerHTML = gs.map(g => `<a href="#${g}"><i style="background:${G[g][0]}"></i>${esc(w.g[g])}</a>`).join(''); $('nav').hidden = gs.length < 2;
-  $('m').innerHTML = gs.map(g => `<section id="${g}" style="--b:${G[g][0]};--i:${G[g][1]}"><div class="in"><h2>${esc(w.g[g])}</h2><div class="${cols(shown().filter(q => q.g === g).length)}">${shown().filter(q => q.g === g).map(q => `<article class="c${q.off ? ' off' : ''}" data-id="${esc(q.id)}"><button class="pic" type="button" data-see="${esc(q.id)}" aria-label="${esc(tx(q.n))}">${img(q)}</button><div class="n">${esc(tx(q.n))}</div><p>${esc(tx(q.d))}</p>${ed ? own(q) : `<div class="a">${price(q) ? `<span class="pr">${esc(price(q))}</span>` : ''}${main(q)}</div>`}</article>`).join('')}</div></div></section>`).join('');
+  $('m').innerHTML = gs.map(g => `<section id="${g}" style="--b:${G[g][0]};--i:${G[g][1]}"><div class="in"><h2>${esc(w.g[g])}</h2><div class="${cols(shown().filter(q => q.g === g))}">${shown().filter(q => q.g === g).map(q => `<article class="c${q.off ? ' off' : ''}${q.w ? ' wide' : ''}" data-id="${esc(q.id)}"><button class="pic" type="button" data-see="${esc(q.id)}" aria-label="${esc(tx(q.n))}">${img(q)}</button><div class="n">${esc(tx(q.n))}</div><p>${esc(tx(q.d))}</p>${ed ? own(q) : `<div class="a">${price(q) ? `<span class="pr">${esc(price(q))}</span>` : ''}${main(q)}</div>`}</article>`).join('')}</div></div></section>`).join('');
   $('h').textContent = w.h; $('how').innerHTML = w.how.map(([a, b], i) => `<li>${pix(PX[i])}<h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join(''); $('f').textContent = [tx(D.note), w.f].filter(Boolean).join(' '); $('to').innerHTML = [`<a href="https://instagram.com/${esc(encodeURIComponent(D.ig || 'berkaymakes'))}" target="_blank" rel="noopener">@${esc(D.ig || 'berkaymakes')}</a>`, D.em ? `<a href="mailto:${esc(D.em)}">${esc(D.em)}</a>` : '', D.wa ? `<a href="https://wa.me/${esc(D.wa)}" target="_blank" rel="noopener">WhatsApp +${esc(D.wa)}</a>` : ''].filter(Boolean).join('<br>'); count();
 }
 const count = () => { const n = Object.values(bag).reduce((s, v) => s + v, 0); $('bag').hidden = !n || !!ed; $('bag').textContent = W[L].list + ' · ' + n; };

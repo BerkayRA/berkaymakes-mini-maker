@@ -13,7 +13,7 @@ async function pdWith(p, fn) {
 /* the words of a product, as they stand in its window: the title, the lines below it, and the points */
 function shpWords(p, l) { const t = String((p.w || {})[l] || '').split('\n').map(s => s.trim()), i = t.findIndex(s => /^•/.test(s)), top = (i < 0 ? t : t.slice(0, i)).filter(Boolean); return {t:top[0] || '', d:top.slice(1).join(' '), b:t.filter(s => /^•/.test(s)).map(s => s.replace(/^•\s*/, ''))}; }
 const shpPrice = p => p.mt && p.mt.p || (p.price > 0 && !(MTO_KIND[p.k] || {}).single ? money(p.price) : ''), shpNames = p => ({tr:(p.n || {}).tr || (p.nn || {}).tr || pdT(PDK[p.k].n, 'tr'), en:(p.n || {}).en || (p.nn || {}).en || PDK[p.k].n});
-const shpBase = p => { const a = shpWords(p, 'tr'), b = shpWords(p, 'en'); return {id:p.id, g:shpSet(p), n:shpNames(p), t:{tr:a.t, en:b.t}, d:{tr:a.d, en:b.d}, b:{tr:a.b, en:b.b}, pr:shpPrice(p), i:[]}; };
+const shpBase = p => { const a = shpWords(p, 'tr'), b = shpWords(p, 'en'); return {id:p.id, k:p.k, g:shpSet(p), n:shpNames(p), t:{tr:a.t, en:b.t}, d:{tr:a.d, en:b.d}, b:{tr:a.b, en:b.b}, pr:shpPrice(p), i:[]}; };
 const shpHead = l => ({v:1, shop:1, made:new Date().toISOString().slice(0, 10), t:SHP.o.t, p:SHP.o.p, note:SHP.o.note, ig:SHP.o.ig.trim().replace(/^@/, ''), wa:CP.o.wa.replace(/\D/g, ''), em:CP.o.em.trim(), pr:SHP.o.pr ? 1 : 0, hero:[], l});
 /* everything with its small pictures, to look at it at once */
 const shpQuick = () => { const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), o = shpHead(l.map(p => Object.assign(shpBase(p), {i:[{s:p.th, w:300, h:300, r:p.ph && p.ph.length ? 1 : 0, m:p.ph && p.ph.length ? 0 : 1}], u:MTO_KIND[p.k] && SHP.o.ch[p.id] !== 0 ? SITE + 'make/' : ''}))); return o; };

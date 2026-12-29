@@ -32,7 +32,7 @@ const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
   const c = lsGet('forge-ckey-v1'); if (c && !XKEY && !(await cuOpen(await rawKey(lockB(c))))) lsSet('forge-ckey-v1', null); } catch (e) {} })();
 const unlocked = kind => kind === 'print' ? !!XKEY : kind === 'words' ? !!WKEY : !!LOCK_KEY;
 function lockEnd(ok) { $('lock').hidden = true; $('lockPw').value = ''; const w = lockWait; lockWait = null; if (w) w(ok); lockChanged(); }
-function lockChanged() { document.dispatchEvent(new Event('forge-lock')); if (WKEY) wordsLoad(); }
+function lockChanged() { document.dispatchEvent(new Event('forge-lock')); if (WKEY && typeof wordsLoad === 'function') wordsLoad(); }      // the page of the archive has only the first part of this file
 async function lockGate(kind = 'gallery') {
   await lockReady; if (unlocked(kind)) return true;
   if (lockWait) lockEnd(false); lockKind = kind;

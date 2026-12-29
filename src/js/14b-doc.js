@@ -163,6 +163,7 @@ async function backupSave() {
   for (const k of BK_LS) { const v = lsGet(k); if (v !== null) o.ls[k] = v; } for (const k of BK_KV) { const v = await kvGet(k); if (v !== undefined) o.kv[k] = v; }
   if (o.kv.month && Array.isArray(o.kv.month.l)) o.kv.month = Object.assign({}, o.kv.month, {l:o.kv.month.l.map(p => Object.assign({}, p, {ok:undefined}))});      // the films and pictures of the posts are too big for a backup and are made again
   for (const n of o.kv.notes || []) if (n.ph) { const p = await kvGet('ph:' + n.id); if (p) o.kv['ph:' + n.id] = p; }      // the photos of the test prints
+  for (const p of o.kv.products || []) for (const q of p.ph || []) { const v = await kvGet('ph:' + q.id); if (v) o.kv['ph:' + q.id] = v; }      // and those of the products
   const d = new Date(), z = n => String(n).padStart(2, '0'); await save(`berkaymakes-forge-backup_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`, new Blob([JSON.stringify(o)], {type:'application/json'}), m => { $('bkMsg').textContent = m; }); lsSet('forge-backup', String(Date.now()));
 }
 async function backupLoad(j) {

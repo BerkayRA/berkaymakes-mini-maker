@@ -16,8 +16,10 @@ async function dbDo(store, mode, fn) {
 async function dbAll(store) { const d = await dbOpen(); return d ? dbDo(store, 'readonly', s => s.getAll()) : [...DB.mem[store].values()]; }
 async function dbPut(store, v) { const d = await dbOpen(); if (!d) { DB.mem[store].set(v.id || v.k, v); return; } await dbDo(store, 'readwrite', s => s.put(v)); }
 async function dbDel(store, id) { const d = await dbOpen(); if (!d) { DB.mem[store].delete(id); return; } await dbDo(store, 'readwrite', s => s.delete(id)); }
-async function kvGet(k, dflt) { try { const d = await dbOpen(), r = d ? await dbDo('kv', 'readonly', s => s.get(k)) : DB.mem.kv.get(k); return r ? r.v : dflt; } catch (e) { return dflt; } }
-async function kvSet(k, v) { try { await dbPut('kv', {k, v}); } catch (e) { console.warn(e); } }
+/* for a moment a tool can work with other settings than its own: key -> value. What it keeps meanwhile goes there too (22s-product.js) */
+const KV_ALT = new Map();
+async function kvGet(k, dflt) { if (KV_ALT.has(k)) return KV_ALT.get(k); try { const d = await dbOpen(), r = d ? await dbDo('kv', 'readonly', s => s.get(k)) : DB.mem.kv.get(k); return r ? r.v : dflt; } catch (e) { return dflt; } }
+async function kvSet(k, v) { if (KV_ALT.has(k)) { KV_ALT.set(k, v); return; } try { await dbPut('kv', {k, v}); } catch (e) { console.warn(e); } }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* My minis: {id, name, W, H, pal, cls, f, b, s (print settings), t (made), u (changed), auto (kept by itself), star} */

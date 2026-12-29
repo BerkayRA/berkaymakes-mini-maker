@@ -90,7 +90,7 @@ async function gmOpen() {
   };
   /* ---------- the foot ---------- */
   const pdf = D.btn('Papers as PDF', 'print', async () => { if (GM.pap.lid) boxOf(); const P = gmPages(); if (!P.length) { toast(T('No paper is chosen.')); return; } const s = pdf.querySelector('span'), was = s.textContent; pdf.disabled = true; try { const blob = await cdMakePDF(P, (i, n) => { s.textContent = `${i} / ${n}`; }, {w:210, h:297, paint:gmPaint}); await save((slug(gmL(gmTitle)) || 'game') + '.pdf', blob, m => toast(m)); } catch (e) { console.error(e); toast(T('The PDF could not be made.')); } finally { pdf.disabled = false; s.textContent = was; } });
-  D.btn('Put on plates', 'plates', async () => { const l = gmItems(); D.close(); await plAddMany(l); go('plates'); }, 'primary');
+  pdBtn(D, 'game'); D.btn('Put on plates', 'plates', async () => { const l = gmItems(); D.close(); await plAddMany(l); go('plates'); }, 'primary');
   let at = null; cv.onpointerdown = e => { if (tab !== 'print') return; at = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }; cv.onpointermove = e => { if (!at) return; turn = Math.max(-1.3, Math.min(1.3, turn - (e.clientX - at[0]) * 0.006)); up = Math.max(0.12, Math.min(1.45, up + (e.clientY - at[1]) * 0.005)); at = [e.clientX, e.clientY]; soon(); }; cv.onpointerup = cv.onpointercancel = () => { at = null; };
   addEventListener('resize', function f() { if (!cv.isConnected) removeEventListener('resize', f); else { G0.lowKey = ''; soon(); } }); draw(); bar(); nav.dataset.k = 'play'; soon(); weigh(); D.redraw = draw; D.tab = k => { tab = k; soon(); }; D.page = n => { tab = 'paper'; page = n; soon(); }; D.game = game; D.state = G0; D.speed = v => { fast = v; }; D.boxOf = boxOf; return D;
 }

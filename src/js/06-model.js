@@ -27,18 +27,18 @@ function params() {
     : own ? stepTop(levels.indexOf('R')) : reliefIdx.length ? tops[reliefIdx[0]] : stepTop(0);
   const dr = kind === 'mini' && S.bsK === 'strip' && S.drR ? drRead(S.drR, G) : null, sinkD = dr ? 0 : 0.2 * (S.sink || 0);                   // whole layers below the top of the base layer
   const ft = Math.max(T, raiseTop, ...reliefIdx.map(i => tops[i]));
-  const strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = strip ? Math.max(4, +S.bsH || 0) : baseHb(D), bd = strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
-  const rb = D / 2, rt = rb - (strip ? dr ? 0.5 : 1 : 0.25 * Hb);
+  const duo = S.bsK === 'duo' && kind === 'mini' ? duoPlan(G, cell, T, ft) : null, strip = S.bsK === 'strip' && kind === 'mini', Lw = G.W * cell, sA = strip ? +S.bsA || 0 : 0, sB = strip ? +S.bsB || 0 : 0, own2 = sA + sB > 0, D = duo ? duo.D : strip ? own2 ? Math.max(Lw - sA - sB, 6) : Math.max(Lw, 20) : S.baseD, Hb = duo ? duo.Hb : strip ? Math.max(4, +S.bsH || 0) : baseHb(D), bd = duo ? duo.bd : strip ? +S.bsD || Math.max(10, Math.min(40, 0.32 * G.H * cell)) : 0;      // sA, sB: how much shorter the foot is at each end
+  const rb = D / 2, rt = rb - (duo ? 0.8 : strip ? dr ? 0.5 : 1 : 0.25 * Hb);
   const floorMin = S.wm ? BAND + 0.4 : 0.7;
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
-  const extent = (bx1 - bx0 + 1) * cell, tabCx = own2 ? (sA + Lw - sB) / 2 : (bx0 + bx1 + 1) / 2 * cell, fy = bd && S.bsEdge ? 0.15 + ft / 2 - bd / 2 : 0;      // fy: the figure stands that far from the middle of the foot, toward its front edge
-  const tabW = strip ? Math.min(D - (dr ? 3 : own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
+  const extent = (bx1 - bx0 + 1) * cell, tabCx = duo ? duo.cx : own2 ? (sA + Lw - sB) / 2 : (bx0 + bx1 + 1) / 2 * cell, fy = duo ? duo.fy : bd && S.bsEdge ? 0.15 + ft / 2 - bd / 2 : 0;      // fy: the figure stands that far from the middle of the foot, toward its front edge
+  const tabW = duo ? Math.min(...duo.tabs.map(t => t.w)) : strip ? Math.min(D - (dr ? 3 : own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
   const tabD = Math.max(1, Math.min(3 * f, Hb - floorMin - 0.3));
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2 + fy};
-  return kindParams({f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:strip ? Math.max(D, Lw) : groundRoom(D, ft),
+  return kindParams({duo, f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:duo || strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -185,10 +185,10 @@ function buildModelIn() {
   let wmStroke = 0; P.top = 0; if (P.kind === 'mini') {
   // tab
   const ch = P.tabCh;
-  for (const [x0, x1] of P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
+  for (const [x0, x1] of P.duo ? P.duo.tabs.map(t => [t.x0, t.x1]) : P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
-  const mg = P.bm && P.bm.at.length ? P.bm : null; if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
-  if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));
+  const mg = P.bm && P.bm.at.length ? P.bm : null; if (P.duo) for (const b of duoBase(P)) add('base', S.baseC, b); else if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
+  if (P.duo) { duoBand(add, P, warn); duoSay(P, warn); } else if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));
   for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
   } else if (P.kind === 'key') { loopSay(P.ring, warn); if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
   else if (!P.mag) warn.push(T('There is no room for a {0} mm magnet with a full wall around it. Choose a smaller magnet or a bigger size.', fx(S.magD, 0)));
@@ -198,7 +198,7 @@ function buildModelIn() {
     for (let s0 = 0; s0 < G.W * G.H; s0++) { if (G.front[s0] < 0 || comp[s0] >= 0) continue; parts++; const st = [s0]; comp[s0] = parts;
       while (st.length) { const q = st.pop(), x = q % G.W, y = (q - x) / G.W;
         for (const r of [x > 0 ? q - 1 : -1, x < G.W - 1 ? q + 1 : -1, y > 0 ? q - G.W : -1, y < G.H - 1 ? q + G.W : -1]) if (r >= 0 && G.front[r] >= 0 && comp[r] < 0) { comp[r] = parts; st.push(r); } } }
-    if (parts > 1) warn.push(T('The artwork has {0} separate pieces that are not joined by the outline; all but the main one will print loose.', parts)); }
+    if (parts > 1 && !P.duo) warn.push(T('The artwork has {0} separate pieces that are not joined by the outline; all but the main one will print loose.', parts)); }
   if (tinyFree) warn.push(T(tinyFree === 1 ? '1 coloured detail is only 1–2 pixels and stands free on the base layer, so it may snap off. Sink small details above, or make it bigger in the pixel editor.' : '{0} coloured details are only 1–2 pixels and stand free on the base layer, so they may snap off. Sink small details above, or make them bigger in the pixel editor.', tinyFree));
   if (tinyR) warn.push(T(tinyR === 1 ? '1 raised outline detail is only 1–2 pixels and may snap off.' : '{0} raised outline details are only 1–2 pixels and may snap off.', tinyR));
   { const D = detailCheck(G, P);

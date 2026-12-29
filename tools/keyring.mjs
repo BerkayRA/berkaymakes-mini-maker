@@ -19,6 +19,7 @@ export async function keys() {
   if (process.env.LMM_PW) { const g = await derive(process.env.LMM_PW, R.g.s, R.g.i); if (new TextDecoder().decode(await open(g, R.g)) !== 'berkaymakes-ok') throw new Error('wrong password'); out.g = g; if (R.gx) out.p = await raw(await open(g, R.gx)); }
   if (!out.p && process.env.LMM_XPW && R.x) out.p = await raw(await open(await derive(process.env.LMM_XPW, R.x.s, R.x.i), R.x));
   if (out.p) out.x = R.f ? await raw(await open(out.p, R.f)) : out.p;      // the key of the file itself: f holds it for the two passwords, c for each customer
+  if (out.g && R.w) out.w = await raw(await open(out.g, R.w));      // own words under a base: opened by the first password, and by the customers of the second list
   return out;
 }
 // file format: "LMM1", 12-byte iv, AES-GCM over gzip; "LMM2" is the same without the gzip, for data that is packed already

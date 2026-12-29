@@ -49,6 +49,7 @@ const TIPS = {
   kKey:['Keychain', [], 'The same drawing as one flat piece with a ring on top, printed on both sides.'],
   kMagnet:['Magnet', [], 'A flat piece with a pocket on the back for a small round magnet.'],
   kToken:['Token', [], 'A round token for the battle map: the whole figure or a portrait, with a rim and a number.'],
+  bsDuo:['Wide', [], 'A wide base with two lines of words in front. Every figure in the drawing gets a slot of its own.'],
   bsStrip:['Strip', [], 'A slim foot as long as the drawing is wide, for walls, doors, fences and hedges.'],
   kTile:['Tile', [], 'The drawing as a floor tile in whole squares of 25.4 mm, with pockets for clips below. The Terrain Maker paints whole maps from such tiles.'],
   tmPaint:['Paint', ['B'], 'Drag over the squares. The right mouse button erases.'], tmRect:['Rectangle', ['U'], 'Drag from corner to corner to fill a room.'], tmFill:['Fill', ['G'], 'Fills squares that touch and have the same ground.'], tmErase:['Erase', ['E'], 'Takes squares away. Empty squares are not printed.'], tmPan:['Move', ['H'], 'Move the map. Holding the space bar does the same.'],

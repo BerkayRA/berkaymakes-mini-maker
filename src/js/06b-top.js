@@ -39,7 +39,7 @@ function topPlan(P) {                               // {N, v, c (mm per cell)} o
 }
 /* the bodies: [palette index, height above the base's top, groups in mm] */
 function topBodies(P) {
-  const T_ = topPlan(P), nm = namePlan(P), nl = nm && !nm.bad ? [[bestInk(S.bnC), S.topH || 0.4, nm.at.flatMap(a => arcText(nm.gl, nm.Rb, nm.u, a))]] : []; if (!T_) return nl; const {N, v, c} = T_, ca = topCol('a'), cb = topCol('b'), out = new Map(), hi = S.topH || 0.4, put = (ci, z, k) => { const key = ci + ':' + z; if (!out.has(key)) out.set(key, {ci, z, s:new Set()}); out.get(key).s.add(k); };
+  if (P.duo) return duoTop(P); const T_ = topPlan(P), nm = namePlan(P), nl = nm && !nm.bad ? [[bestInk(S.bnC), S.topH || 0.4, nm.at.flatMap(a => arcText(nm.gl, nm.Rb, nm.u, a))]] : []; if (!T_) return nl; const {N, v, c} = T_, ca = topCol('a'), cb = topCol('b'), out = new Map(), hi = S.topH || 0.4, put = (ci, z, k) => { const key = ci + ':' + z; if (!out.has(key)) out.set(key, {ci, z, s:new Set()}); out.get(key).s.add(k); };
   put(ca, hi, 1); put(cb, hi, 2); put(ca, P.layer, 3); put(cb, P.layer, 4); const l = [];
   for (const {ci, z, s} of out.values()) { const m = new Uint8Array(N * N); let n = 0; for (let i = 0; i < m.length; i++) if (s.has(v[i])) { m[i] = 1; n++; } if (n) l.push([ci, z, mapGroups(trace(m, N, N, Math.min(0.1, 0.01 / c)), p => [(p[0] - N / 2) * c, (p[1] - N / 2) * c])]); }
   return l.concat(nl);

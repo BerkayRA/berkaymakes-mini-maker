@@ -94,7 +94,7 @@ function sidesDraw() { clearTimeout(sidesT); sidesT = setTimeout(() => { if (VIE
 /* ---- files: a .forge project holds one mini with its print settings ---- */
 const hexOK = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /* how long a setting may be: recipes with lists in them need more room than a word */
-const SETLEN = {vxO:60000, moR:12000, fyM:4000, moT:260, moB:260, tlR:260, vxC:260, xc:260};
+const SETLEN = {vxO:60000, mvp:240, moR:12000, fyM:4000, moT:260, moB:260, tlR:260, vxC:260, xc:260};
 function setClean(s) {                              // settings that come from a file or a link: only known names, each with the kind of value it should have
   if (!s || typeof s !== 'object') return null; const o = {};
   for (const k of SETK) { const v = s[k], d = k in OWN0 ? OWN0[k] : S[k]; if (v === undefined) continue; if (d === null ? v === null || hexOK(v) : typeof v === typeof d && (typeof v !== 'number' || isFinite(v) && Math.abs(v) < 1e4)) o[k] = typeof v === 'string' ? v.slice(0, SETLEN[k] || 80) : v; }

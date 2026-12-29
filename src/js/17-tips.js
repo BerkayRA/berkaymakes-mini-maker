@@ -79,6 +79,7 @@ const TIPS = {
   edSize:['Size up', [], 'Draws this mini again with twice as many pixels, for the next larger size: lines one pixel wide, sharp corners and smooth slants, front and back.'],
   edShade:['Light and shadow', [], 'Gives the colours you choose a lighter and a darker tone from your spools, front and back, always from the same side.'],
   edPose:['New pose', [], 'Raise an arm, lower a weapon, turn the head: draw a loop around the part and turn it. The outline closes again, front and back.'],
+  edMove:['Moving arm', [], 'Draw a loop around an arm, a wing or a tail: it prints as a piece of its own, turns on a peg and stays on with a cap.'],
   edParts:['Parts shelf', [], 'Hats, helmets, beards, weapons, shields, capes and wings to put on your drawing, front and back. You can also cut parts out of your own minis and keep them here.'],
   edRear:['First draft of the back', [], 'Draws the back from the front: the face disappears, and hair, hood, cloak and armour close over it. You only correct the rest.'],
   scAlive:['Moving mini', [], 'Makes a mini breathe, blink, glow and beat its wings: as a GIF, a video for Instagram, a moving token for an online table, or a sheet of frames.'],

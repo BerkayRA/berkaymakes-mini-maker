@@ -180,7 +180,7 @@ function buildModelIn() {
     const gs = insetGroups(G, P, ci, sel, S.blackKeep ? 0 : S.edgeIn, S.colGap, sk && !S.blackKeep ? S.sinkClear : 0);
     if (gs.length) add('figure', ci, extrude(gs, z0, z1));
   }
-  if (P.rN) addM('figure', S.slab, raisedAt, P.T, P.raiseTop); pegBodies(G, P, add, warn);
+  if (P.rN) addM('figure', S.slab, raisedAt, P.T, P.raiseTop); pegBodies(G, P, add, warn); mvBodies(G, P, parts, add, warn);
   if (ring) add('figure', S.slab, extrude(P.ring.groups, 0, P.T));
   let wmStroke = 0; P.top = 0; if (P.kind === 'mini') {
   // tab

@@ -6,30 +6,43 @@ const PXF_AS = {'&':'+', '’':'\'', '‘':'\'', '–':'-', '—':'-', '_':'-', 
 /* small letters become capitals the Turkish way when the words are Turkish: ı → I and i → İ. A ğ, ş or ı says so at once; while the app speaks Turkish an ö, ü or ç does too, and so does every word that only the Turkish side of the app has */
 let PX_TR = null; const pxSplit = s => low(s).match(/[a-zçğıöşüâîû]+/g) || [];
 function pxTurkish(s) { if (/[ğşıĞŞİ]/.test(s)) return true; if (LANG !== 'tr') return false; if (/[çöüÇÖÜ]/.test(s)) return true; if (!PX_TR) { PX_TR = new Set(Object.values(TR).flatMap(pxSplit)); for (const k of Object.keys(TR)) for (const w of pxSplit(k)) PX_TR.delete(w); } const l = pxSplit(s).filter(w => w.includes('i')); return l.length > 0 && l.every(w => PX_TR.has(w)); }
-const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.toLocaleUpperCase(pxTurkish(s) ? 'tr' : 'en'); };
-/* {w, m: 9 rows of w cells (3 for accents, 5 for the letter, 1 for a cedilla), up: rows used above, dn: rows used below} for every letter */
+/* a line with this mark at its start keeps its small letters. The mark cannot be seen; pxKeys() puts it into the field */
+const PXLOW = '\u2063', PXH = 10, PX_TOK = /:[^\s:]{1,14}:/g, pxPics = {}, pxPicOf = t => { const k = Object.keys(pxPics).length ? 0 : 1; if (k) for (const [n, [a, b]] of Object.entries(PXP)) pxPics[n] = pxPics[a] = pxPics[b.toLocaleLowerCase('tr')] = n; t = t.slice(1, -1); return pxPics[t.toLowerCase()] || pxPics[t.toLocaleLowerCase('tr')] || null; };
+const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.includes(PXLOW)) return s; const l = pxTurkish(s) ? 'tr' : 'en'; let o = '', i = 0; for (const m of s.matchAll(PX_TOK)) if (pxPicOf(m[0])) { o += s.slice(i, m.index).toLocaleUpperCase(l) + m[0]; i = m.index + m[0].length; } return o + s.slice(i).toLocaleUpperCase(l); };
+/* one letter or one picture less, for lines that have to become shorter */
+const pxLess = s => { const m = /:[^\s:]{1,14}:$/.exec(s); return m && pxPicOf(m[0]) ? s.slice(0, m.index).trim() : s.slice(0, -1).trim(); };
+const pxCut = (s, n) => { s = String(s || ''); while (s.length > n) { const t = pxLess(s); if (t.length >= s.length) break; s = t; } return s; };
+/* a part of a line keeps the mark of the whole line */
+const pxKeep = (from, t) => String(from).includes(PXLOW) && t && !t.includes(PXLOW) ? PXLOW + t : t;
+const pxPlain = s => String(s || '').replace(/\u2063/g, '').trim();
+/* the words as they are read in a text or a file name: without the mark and without the small pictures. Pictures alone are called by their names */
+const pxSay = s => { const t = pxPlain(s), q = t.replace(PX_TOK, m => pxPicOf(m) ? ' ' : m).replace(/\s+/g, ' ').trim(); return q || t.replace(PX_TOK, m => { const n = pxPicOf(m); return n ? ' ' + PXP[n][LANG === 'tr' ? 1 : 0] + ' ' : m; }).replace(/\s+/g, ' ').trim(); };
+/* a drawing of the typeface as a letter: low = no dots or hooks to move closer */
+const pxDraw = d => { const [t, r] = d.split(':'), l = r.split('/'), w = l[0].length, m = new Uint8Array(w * PXH), top = +t; l.forEach((q, y) => { for (let x = 0; x < w; x++) if (q[x] === '1') m[(top + y) * w + x] = 1; }); return {w, m, up:Math.max(0, 3 - top), dn:Math.max(0, top + l.length - 8), low:1}; };
+/* {w, m: PXH rows of w cells (3 for accents, 5 for the letter, 2 for tails and the cedilla), up: rows used above, dn: rows used below} for every letter; low: a small letter, a sign or a picture; pic: its name */
 function pxGlyphs(str) {
-  const out = []; let t = ''; for (const c of pxUpper(str)) t += PXF_AS[c] || c;
-  for (const g of t.normalize('NFD').match(/[^\u0300-\u036f][\u0300-\u036f]*/g) || []) { const d = g[0] >= '0' && g[0] <= '9', r = d ? DIGIT[+g[0]].match(/.../g) : (PXF[g[0]] || '').split('/'); if (r.length !== 5) continue; const w = r[0].length, m = new Uint8Array(w * 9); let up = 0, dn = 0; r.forEach((q, y) => { for (let x = 0; x < w; x++) if (q[x] === '1') m[(y + 3) * w + x] = 1; });
-    for (const a of g.slice(1)) { if (a === '\u0308' || a === '\u0307' || a === '\u030a') { if (w > 1 && a === '\u0308') m[w] = m[2 * w - 1] = 1; else m[w + (w >> 1)] = 1; up = Math.max(up, 2); } else if (a === '\u0306') { m[0] = m[w - 1] = 1; for (let x = 0; x < w; x++) m[w + x] = 1; up = 3; } else if (a === '\u0327') { m[8 * w + (w >> 1)] = 1; dn = 1; } } out.push({w, m, up, dn}); }
-  return out;
+  const out = [], line = pxUpper(str), keep = line.includes(PXLOW), one = (c, small) => {
+    if (small && PXSM[c]) { out.push(pxDraw(PXSM[c])); return; } if (PXG[c]) { out.push(pxDraw(PXG[c])); return; } const t = PXF_AS[c] || c;
+    for (const g of t.normalize('NFD').match(/[^\u0300-\u036f][\u0300-\u036f]*/g) || []) { if (small && PXSM[g[0]] && !PXF[g[0]]) { out.push(pxDraw(PXSM[g[0]])); continue; } const d = g[0] >= '0' && g[0] <= '9', r = d ? DIGIT[+g[0]].match(/.../g) : (PXF[g[0]] || '').split('/'); if (r.length !== 5) continue; const w = r[0].length, m = new Uint8Array(w * PXH); let up = 0, dn = 0; r.forEach((q, y) => { for (let x = 0; x < w; x++) if (q[x] === '1') m[(y + 3) * w + x] = 1; });
+      for (const a of g.slice(1)) { if (a === '\u0308' || a === '\u0307' || a === '\u030a') { if (w > 1 && a === '\u0308') m[w] = m[2 * w - 1] = 1; else m[w + (w >> 1)] = 1; up = Math.max(up, 2); } else if (a === '\u0306') { m[0] = m[w - 1] = 1; for (let x = 0; x < w; x++) m[w + x] = 1; up = 3; } else if (a === '\u0327') { m[8 * w + (w >> 1)] = 1; dn = 1; } } out.push({w, m, up, dn}); } };
+  let i = 0; const run = t => { for (const c of t.normalize('NFC')) if (c !== PXLOW) one(c, keep); }; for (const m of line.matchAll(PX_TOK)) { const n = pxPicOf(m[0]); if (!n) continue; run(line.slice(i, m.index)); out.push(Object.assign(pxDraw(PXP[n][2]), {pic:n})); i = m.index + m[0].length; } run(line.slice(i)); return out;
 }
 /* a line of big letters, every pixel of the font z cells wide. Dots, hooks and tails stand closer to big letters than in the font, so that a line needs less height.
    l: [[x, y]…] from the left end and from the upper edge of the letters (above it: negative); w, and up and dn: rows used above and below the 5·z rows of the letters. tight: closer still, for a long name or a low board */
 function pxLine(str, z = 1, tight = 0) {
-  const gap = z > 1 && !tight ? z - 1 : 1, sp = z > 1 && tight ? z - 1 : z, l = []; let x = 0, up = 0, dn = 0; for (const g of pxGlyphs(str)) { for (let j = 0; j < 9; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) { const [y, n] = j > 2 ? [(j - 3) * z, z] : j ? [-gap - z, z] : [-2 * gap - z, gap]; up = Math.max(up, -y); dn = Math.max(dn, y + n - 5 * z); for (let b = 0; b < n; b++) for (let a = 0; a < z; a++) l.push([x + i * z + a, y + b]); } x += g.w * z + sp; }
+  const gap = z > 1 && !tight ? z - 1 : 1, sp = z > 1 && tight ? z - 1 : z, l = []; let x = 0, up = 0, dn = 0; for (const g of pxGlyphs(str)) { for (let j = 0; j < PXH; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) { const [y, n] = j > 2 || g.low ? [(j - 3) * z, z] : j ? [-gap - z, z] : [-2 * gap - z, gap]; up = Math.max(up, -y); dn = Math.max(dn, y + n - 5 * z); for (let b = 0; b < n; b++) for (let a = 0; a < z; a++) l.push([x + i * z + a, y + b]); } x += g.w * z + sp; }
   return {l, w:Math.max(0, x - sp), up, dn};
 }
 /* letters along a circle around (0, 0), upright for a reader outside it: Rb = where they stand, u = one pixel in mm, at = the middle (−90° is the front).
    Neighbours stand one pixel apart where they come closest, measured in every row at its own radius, so L and T move together and no two touch */
-const pxSides = g => { if (g.L) return g; g.L = []; g.R = []; for (let j = 0; j < 9; j++) { let a = -1, b = -1; for (let x = 0; x < g.w; x++) if (g.m[j * g.w + x]) { if (a < 0) a = x; b = x; } g.L.push(a < 0 ? null : g.w / 2 - a); g.R.push(a < 0 ? null : b + 1 - g.w / 2); } g.ink = g.L.some(v => v !== null); return g; };
+const pxSides = g => { if (g.L) return g; g.L = []; g.R = []; for (let j = 0; j < PXH; j++) { let a = -1, b = -1; for (let x = 0; x < g.w; x++) if (g.m[j * g.w + x]) { if (a < 0) a = x; b = x; } g.L.push(a < 0 ? null : g.w / 2 - a); g.R.push(a < 0 ? null : b + 1 - g.w / 2); } g.ink = g.L.some(v => v !== null); return g; };
 function arcSpan(gl, Rb, u) {
   const up = Math.max(0, ...gl.map(g => g.up)), rr = j => Math.max(0.2, Rb - (8 - j) * u), side = (g, k) => Math.max(...g[k].map((v, j) => v === null ? -9 : v * u / rr(j))), pos = gl.map(() => 0); let last = null, a = 0, gap = 0, a0 = 0;
-  gl.forEach((g, i) => { pxSides(g); if (!g.ink) { gap += (g.w + 0.5) * u / (Rb - 2.5 * u); return; } if (last === null) a0 = side(g, 'L'); else { const q = gl[last]; let d = 0; for (let j = 0; j < 9; j++) for (let k = Math.max(0, j - 1); k <= Math.min(8, j + 1); k++) if (q.R[j] !== null && g.L[k] !== null) d = Math.max(d, (q.R[j] + g.L[k] + (j === k ? 1 : 0.75)) * u / rr(Math.min(j, k))); a += Math.max(d, 2 * u / rr(5)) + gap; } gap = 0; pos[i] = a; last = i; });
+  gl.forEach((g, i) => { pxSides(g); if (!g.ink) { gap += (g.w + 0.5) * u / (Rb - 2.5 * u); return; } if (last === null) a0 = side(g, 'L'); else { const q = gl[last]; let d = 0; for (let j = 0; j < PXH; j++) for (let k = Math.max(0, j - 1); k <= Math.min(PXH - 1, j + 1); k++) if (q.R[j] !== null && g.L[k] !== null) d = Math.max(d, (q.R[j] + g.L[k] + (j === k ? 1 : 0.75)) * u / rr(Math.min(j, k))); a += Math.max(d, 2 * u / rr(5)) + gap; } gap = 0; pos[i] = a; last = i; });
   return {Ri:Rb - (5 + up) * u, pos:pos.map(p => p + a0), span:last === null ? 0 : a + a0 + side(gl[last], 'R')};
 }
 function arcText(gl, Rb, u, at) {
-  const {pos, span} = arcSpan(gl, Rb, u), gs = []; gl.forEach((g, i) => { if (!g.ink) return; const th = at - span / 2 + pos[i], c = Math.cos(th), s = Math.sin(th); gs.push(...mapGroups(trace(g.m, g.w, 9, 0.02), p => { const l = (p[0] - g.w / 2) * u, r = Rb - (p[1] - 1) * u; return [c * r - s * l, s * r + c * l]; })); }); return gs;
+  const {pos, span} = arcSpan(gl, Rb, u), gs = []; gl.forEach((g, i) => { if (!g.ink) return; const th = at - span / 2 + pos[i], c = Math.cos(th), s = Math.sin(th); gs.push(...mapGroups(trace(g.m, g.w, PXH, 0.02), p => { const l = (p[0] - g.w / 2) * u, r = Rb - (p[1] - PXH + 8) * u; return [c * r - s * l, s * r + c * l]; })); }); return gs;
 }
 const bestInk = own => { const i = own ? S.colors.findIndex(h => h.toLowerCase() === own.toLowerCase()) : -1; if (i >= 0) return i; const G = S.grid, l = S.colors.map((h, k) => k).filter(k => k !== S.baseC && (G.frontCount[k] || G.backCount && G.backCount[k])); return l.length ? l.reduce((a, k) => contrast(S.colors[k], S.colors[S.baseC]) > contrast(S.colors[a], S.colors[S.baseC]) ? k : a, l[0]) : S.wmC; };
 
@@ -43,7 +56,7 @@ function namePlan(P) {
   for (; u >= 0.36; u -= 0.02) { const Rb = inCircle(gl, P.rt - 0.6, u) - dn * u, a = arcSpan(gl, Rb, u); if (a.Ri > clear && a.span / 2 <= Math.acos(clear / a.Ri)) { q = Object.assign(a, {u, Rb}); break; } } if (!q) return {bad:true};
   q.at = S.bnBack ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI / 2]; q.gl = gl; return q;
 }
-const nameHit = (n, x, y, pad) => { const r = Math.hypot(x, y); if (r < n.Ri - 0.4 - pad || r > n.Rb + n.u + 0.5 + pad) return false; const a = Math.atan2(y, x); return n.at.some(t => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) < n.span / 2 + (0.5 + pad) / r); };
+const nameHit = (n, x, y, pad) => { const r = Math.hypot(x, y); if (r < n.Ri - 0.4 - pad || r > n.Rb + Math.max(1, ...n.gl.map(g => g.dn)) * n.u + 0.5 + pad) return false; const a = Math.atan2(y, x); return n.at.some(t => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) < n.span / 2 + (0.5 + pad) / r); };
 
 /* ---- a ring that goes around a base: with a word all round, or with a small sign that sticks out in front ---- */
 function ringPlan(G) {

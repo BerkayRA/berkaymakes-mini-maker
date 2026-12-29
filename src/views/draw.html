@@ -29,6 +29,7 @@
       <button type="button" data-tool="line" data-tip="line" aria-label="Line">{{i:line}}</button>
       <button type="button" data-tool="rect" data-tip="rect" aria-label="Rectangle">{{i:rect}}</button>
       <button type="button" data-tool="ellipse" data-tip="ellipse" aria-label="Ellipse">{{i:ellipse}}</button>
+      <button type="button" data-tool="text" data-tip="text" aria-label="Write">{{i:text}}</button>
       <i class="tsep"></i>
       <button type="button" data-tool="select" data-tip="select" aria-label="Select">{{i:select}}</button>
       <button type="button" data-tool="move" data-tip="move" aria-label="Move">{{i:move}}</button>
@@ -46,6 +47,7 @@
       <div class="optbar" id="edOpts">
         <div class="quick" id="edQuick" role="group" aria-label="Colour"></div>
         <div class="optgrp" id="edBrushGrp"><span class="olab">Brush</span><div class="seg" id="edBrush"><button type="button" data-b="1" data-tip="brush">1</button><button type="button" data-b="2" data-tip="brush">2</button><button type="button" data-b="3" data-tip="brush">3</button></div></div>
+        <div class="optgrp" id="edTextGrp" hidden><input type="text" id="edTxt" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Your words" aria-label="Your words"><div class="seg" id="edTxtZ" role="group" aria-label="Size of the letters"><button type="button" data-z="1">1×</button><button type="button" data-z="2">2×</button><button type="button" data-z="3">3×</button></div><button type="button" class="ghost" id="edTxtEdge" aria-pressed="false">Edge</button><button type="button" class="primary icon" id="edTxtOk" aria-label="Put it there">{{i:check}}</button></div>
         <div class="optgrp" id="edShapeGrp"><div class="seg" id="edShape"><button type="button" data-f="0" data-tip="outlineShape">Outline</button><button type="button" data-f="1" data-tip="filledShape">Filled</button></div></div>
       </div>
       <div class="edstage" id="edStage">

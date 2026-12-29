@@ -17,6 +17,7 @@ const TIPS = {
   line:['Line', [['L']], 'Drag to draw a straight line.'],
   rect:['Rectangle', [['U']], 'Drag to draw a box, outlined or filled. Hold Shift for a square.'],
   ellipse:['Ellipse', [['O']], 'Drag to draw an oval, outlined or filled. Hold Shift for a circle.'],
+  text:['Write', [['T']], 'Writes words with pixel letters. Drag them into place, then press Enter.'],
   select:['Select', [['M']], 'Drag a box around pixels to copy, cut, mirror or move them. Drag inside the box to move it.'],
   move:['Move', [['V']], 'Drag the selection, or the whole drawing if nothing is selected. Arrow keys nudge it by one pixel.'],
   copy:['Copy', [['Ctrl', 'C']], 'Copies the selected pixels.'],

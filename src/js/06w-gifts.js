@@ -3,7 +3,7 @@
    A tag and a sign are plates: the mini stands on them, and the words have a size of their own. Measures in mm, y up. S.moT holds the words (lines apart), S.moB those on the back of a sign. */
 Object.assign(MORE, {orn:{n:'Ornament', h:[80, 45, 160], k:'ball', b:'open', d:3}, gift:{n:'Gift tag', h:[84, 40, 130], d:4, t:0}, door:{n:'Door sign', h:[200, 140, 248], d:60}});
 const GF = {orn:1, gift:1, door:1}, GF_T = {orn:1.8, gift:1.4, door:2.4}; for (const k of Object.keys(GF)) { KINDS[k] = MORE[k].n; FLAT[k] = 1; NOCLASS[k] = 1; } Object.assign(OWN0, {moB:''}); Object.assign(S, {moB:''});
-const gfLines = (s, n = 3, len = 26) => String(s || '').split(/\n/).map(t => pxUpper(t).slice(0, len)).filter(Boolean).slice(0, n);
+const gfLines = (s, n = 3, len = 26) => { const small = String(s || '').includes(PXLOW); return String(s || '').split(/\n/).map(t => { t = pxPlain(t); return t ? pxCut(pxUpper((small ? PXLOW : '') + t), len) : ''; }).filter(Boolean).slice(0, n); };
 /* ---- the frames of an ornament: closed lines around (0, 0), about 1 from there ---- */
 const GF_SHAPE = {
   ball:Array.from({length:72}, (_, i) => [Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)]),
@@ -38,7 +38,7 @@ function ornPlan(G, o) {
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) { const c = G.front[y * G.W + x]; if (c < 0) continue; const b = GB ? GB[y * G.W + x] : -1; put(x + dx, y + dy, c, 2, b >= 0 ? b : S.slab); }
   if (n) { const x0 = Math.round(mid - bx / 2), x1 = x0 + bx - 1 + (W - bx & 1), field = S.baseC === ink ? S.slab : S.baseC; for (const u of [0, 1]) for (let j = 2; j < bh + 2; j++) for (let i = -3; i <= 0; i++) { const x = u ? x1 - i : x0 + i; if (i === -3 && Math.abs(j - 2 - (bh - 1) / 2) < 1.6) continue; put(x, top + j, i === -3 || j === 2 || j === bh + 1 ? S.slab : rim, i === -3 || j === 2 || j === bh + 1 ? 1 : 3); }
     for (let j = 0; j < bh; j++) for (let x = x0; x <= x1; x++) { const e = !j || j === bh - 1 || x === x0 || x === x1; put(x, top + j, e ? S.slab : field, e ? 1 : 5); }
-    const w = x1 - x0 + 1; let a = x0 + (w - n >> 1); const t0 = top + 2 - (3 - up); for (const g of gl) { for (let j = 0; j < 9; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) { const x = a + i, y = t0 + j, k = at(x, y); F[k] = ink; z[k] = 6; B[at(x0 + x1 - x, y)] = ink; } a += g.w + 1; } }
+    const w = x1 - x0 + 1; let a = x0 + (w - n >> 1); const t0 = top + 2 - (3 - up); for (const g of gl) { for (let j = 0; j < PXH; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) { const x = a + i, y = t0 + j, k = at(x, y); F[k] = ink; z[k] = 6; B[at(x0 + x1 - x, y)] = ink; } a += g.w + 1; } }
   /* only what is drawn */
   let a = W, b = -1, c = H, d = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (F[at(x, y)] >= 0) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } a = Math.min(a, W - 1 - b); b = W - 1 - a; const w = b - a + 1, h = d - c + 1, cut = (A, T) => { const q = new T(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) q[y * w + x] = A[at(x + a, y + c)]; return q; };
   const res = {key, W:w, H:h, front:cut(F, Int16Array), back:cut(B, Int16Array), z:cut(z, Uint8Array), rim, ink}; GF_MEMO.set(G, res); return res;
@@ -51,7 +51,7 @@ function gfSet(lines, w, h, most) {
   const l = lines.map(t => { const gl = pxGlyphs(t); return {gl, n:gl.length ? gl.reduce((s, g) => s + g.w + 1, -1) : 0, up:Math.max(0, ...gl.map(g => g.up)), dn:Math.max(0, ...gl.map(g => g.dn))}; }).filter(q => q.n); if (!l.length) return null; const rows = l.reduce((s, q) => s + 5 + q.up + q.dn, 0) + 1.8 * (l.length - 1), u = Math.min(most, h / rows, ...l.map(q => w / q.n)); return {u, H:rows * u, l};
 }
 /* these letters as shapes: their box starts at the top y, each line around the middle x; from behind they are turned round */
-function gfWord(t, x, y, back) { const gs = [], u = t.u; for (const q of t.l) { let a = -q.n * u / 2; y -= (q.up + 5) * u; const base = y; for (const g of q.gl) { if (g.m.some(v => v)) { const A = a; gs.push(...mapGroups(trace(g.m, g.w, 9, 0.02), p => [x + (back ? -1 : 1) * (A + p[0] * u), base + (p[1] - 1) * u])); } a += (g.w + 1) * u; } y -= (q.dn + 1.8) * u; } return gs; }
+function gfWord(t, x, y, back) { const gs = [], u = t.u; for (const q of t.l) { let a = -q.n * u / 2; y -= (q.up + 5) * u; const base = y; for (const g of q.gl) { if (g.m.some(v => v)) { const A = a; gs.push(...mapGroups(trace(g.m, g.w, PXH, 0.02), p => [x + (back ? -1 : 1) * (A + p[0] * u), base + (p[1] - PXH + 8) * u])); } a += (g.w + 1) * u; } y -= (q.dn + 1.8) * u; } return gs; }
 /* a shape with these shapes cut out: what lies in their holes comes back, and what is cut out of that in turn. Every cut belongs to the smallest hole around it */
 function gfCut(g, l) { const o = {outer:g.outer, holes:g.holes.slice()}, isl = l.flatMap(q => q.holes.map(h => ({q, a:Math.abs(area(h)), o:{outer:h, holes:[]}}))).sort((a, b) => a.a - b.a); for (const k of l) { const p = isl.find(i => i.q !== k && pip(k.outer[0], i.o.outer)); (p ? p.o : o).holes.push(k.outer); } return [o, ...isl.map(i => i.o)]; }
 /* ---- sizes ---- */

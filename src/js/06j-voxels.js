@@ -152,7 +152,7 @@ function vxCard(k, name = '', loose = 0) {
   }
   /* rounded corners, and the name with the mark on the bar */
   if (!loose) for (const [x, z] of [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]]) { const e = z * W + x; frame[e] = 0; f[e] = b[e] = '.'; }
-  const txt = new Uint8Array(N); if (name) { const put = (t, x0) => { const l = pxGlyphs(t); let x = x0; for (const g of l) { for (let j = 0; j < 9; j++) for (let i = 0; i < g.w; i++) { const Y = H - VX_BAR - 1 + j; if (g.m[j * g.w + i] && Y < H - 1 && x + i < W - 2) { txt[Y * W + x + i] = 1; } } x += g.w + 1; } }, len = t => pxGlyphs(t).reduce((a, g) => a + g.w + 1, -1), a = len(name), m = len('BERKAYMAKES'); if (a + m + 12 <= W) { put(name, 4); put('BERKAYMAKES', W - 4 - m); } else put(name, Math.floor((W - a) / 2)); }
+  const txt = new Uint8Array(N); if (name) { const put = (t, x0) => { const l = pxGlyphs(t); let x = x0; for (const g of l) { for (let j = 0; j < PXH; j++) for (let i = 0; i < g.w; i++) { const Y = H - VX_BAR - 1 + j; if (g.m[j * g.w + i] && Y < H - 1 && x + i < W - 2) { txt[Y * W + x + i] = 1; } } x += g.w + 1; } }, len = t => pxGlyphs(t).reduce((a, g) => a + g.w + 1, -1), a = len(name), m = len('BERKAYMAKES'); if (a + m + 12 <= W) { put(name, 4); put('BERKAYMAKES', W - 4 - m); } else put(name, Math.floor((W - a) / 2)); }
   const cnt = {}; for (const l of f) if (l !== '.' && l !== 'k') cnt[l] = (cnt[l] || 0) + 1; const ink = fl !== 'k' ? 'k' : Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'k'; for (let i = 0; i < N; i++) if (txt[i]) f[i] = ink;
   return v.cards[key] = {W, H, f, b:K.some(q => q.back) ? b : null, place, frame, pins, txt, ink};
 }

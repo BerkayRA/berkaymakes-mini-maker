@@ -538,6 +538,7 @@ ec.addEventListener('pointerdown', e => {
   else if (tool === 'swap') { const from = at(c.x, c.y); if (from > 0 && from !== E.cur) { commitFloat(); pushUndo(); let n = 0; for (let i = 0; i < E.px.length; i++) if (E.px[i] === from) { E.px[i] = E.cur; n++; } edChanged(); edSay(T('{0} pixels changed colour.', n)); } }
   else if (tool === 'fill') { commitFloat(); const keep = snap(); if (flood(c, E.cur)) { E.undo.push(keep); E.redo = []; edChanged(); } }
   else if (tool === 'picker') { const v = at(c.x, c.y); if (v > 0) { E.cur = v; setTool(E.prevTool || 'pencil'); edPanel(); } }
+  else if (tool === 'text') txDown(c);
   else if (tool === 'select' || tool === 'move') {
     if (tool === 'move' || inRect(c, E.sel)) {
       if (!E.float) { const r = E.sel || bbox(); if (!r) return; lift(r); }
@@ -589,7 +590,7 @@ ec.addEventListener('wheel', e => { e.preventDefault(); const r = ec.getBounding
 new ResizeObserver(() => { if (!E.fitted) edFit(); edDraw(); }).observe(ec);
 
 /* ---- panel ---- */
-function setTool(t) { if (t !== E.tool) { if (!['select', 'move'].includes(t)) commitFloat(); if (t === 'picker') E.prevTool = E.tool; E.tool = t; } edPanel(); edDraw(); }
+function setTool(t) { if (t !== E.tool) { if (E.tool === 'text') txLeave(t); if (!['select', 'move'].includes(t)) commitFloat(); if (t === 'picker') E.prevTool = E.tool; E.tool = t; if (t === 'text') txStart(); } edPanel(); edDraw(); }
 function edPanel() {
   document.querySelectorAll('#edBar [data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === E.tool));
   $('edBar').querySelector('[data-act=sym]').setAttribute('aria-pressed', E.sym);
@@ -612,6 +613,7 @@ function edPanel() {
   edRoot.querySelector('[data-act=grid]').setAttribute('aria-pressed', E.grid);
   $('edBrushGrp').hidden = !['pencil', 'eraser', 'line', 'rect', 'ellipse'].includes(E.tool);
   $('edShapeGrp').hidden = !['rect', 'ellipse'].includes(E.tool);
+  txPanel();
   $('edQuick').innerHTML = E.pal.map((c, i) => `<button type="button" data-q="${i + 1}" aria-pressed="${E.cur === i + 1 && E.tool !== 'eraser'}" style="background:${c}" data-tip="quick" aria-label="${T('Draw with colour {0}', i + 1)}"><i>${i + 1}</i></button>`).join('')
     + (E.page === 'front' ? `<button type="button" class="q-r" data-q="${RAISED}" aria-pressed="${E.cur === RAISED && E.tool !== 'eraser'}" style="background:${E.pal[0]}" data-tip="quick" aria-label="${T('Draw raised outline pixels')}"><i>R</i></button>` : ''); $('edOT').value = E.ot; $('edOS').value = E.os;
   document.querySelectorAll('#edPages button').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === E.page));
@@ -713,10 +715,10 @@ document.addEventListener('keydown', e => {
       a:() => { commitFloat(); E.sel = {x:0, y:0, w:E.W, h:E.H}; setTool('select'); }}[k.toLowerCase()];
     if (m) { e.preventDefault(); m(); edDraw(); } return;
   }
-  const tools = {b:'pencil', e:'eraser', g:'fill', c:'swap', i:'picker', l:'line', u:'rect', o:'ellipse', m:'select', v:'move'};
+  const tools = {b:'pencil', e:'eraser', g:'fill', c:'swap', i:'picker', l:'line', u:'rect', o:'ellipse', t:'text', m:'select', v:'move'};
   if (k === 'f' || k === 'F') { E.shapeFill = !E.shapeFill; edPanel(); return; }
   if (k === 'p' || k === 'P') { setPage(E.page === 'front' ? 'back' : 'front'); return; }
-  if (tools[k.toLowerCase()] && !e.altKey) { setTool(tools[k.toLowerCase()]); return; }
+  if (tools[k.toLowerCase()] && !e.altKey) { if (k.toLowerCase() === 't') e.preventDefault(); setTool(tools[k.toLowerCase()]); return; }
   if (/^[1-8]$/.test(k) && +k <= E.pal.length) { E.cur = +k; edPanel(); return; }
   if ((k === 'r' || k === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && E.page === 'front') { E.cur = RAISED; if (['eraser', 'picker', 'select', 'move'].includes(E.tool)) setTool('pencil'); edPanel(); return; }
   if (k === 's' || k === 'S') { E.sym = !E.sym; edPanel(); edDraw(); return; }

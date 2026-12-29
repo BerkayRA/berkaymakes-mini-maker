@@ -1,0 +1,10 @@
+/* the two buttons beside a field whose words are printed in Forge Pixel BM */
+.pxk{display:flex;gap:4px;align-items:stretch;min-width:0}.pxk>input{flex:1;min-width:0}
+.pxk-b{flex:none;width:38px;padding:0;justify-content:center;color:var(--mute)}.pxk-b b{font:600 14px/1 var(--display,inherit)}.pxk-b[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.pxsvg{display:block}
+.f-phone .pxk-b{width:44px}
+.dlg.pxpd{width:min(560px,100%)}.pxpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}.pxpc{height:50px;min-height:50px;padding:0;justify-content:center;color:var(--ink)}
+@media (hover:hover){.pxpc:hover{border-color:var(--acc);color:var(--acc)}}
+/* writing in the Pixel Editor */
+#edTextGrp{flex:1;min-width:0;max-width:560px}#edTextGrp[hidden]{display:none}#edTextGrp .pxk{flex:1;min-width:150px}#edTxtEdge{flex:none}#edTxtEdge[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}#edTxtZ button{min-width:38px}
+.f-phone .writing .optbar{flex-wrap:wrap}.f-phone #edTextGrp{flex:1 0 100%;order:-1;max-width:none;flex-wrap:wrap}.f-phone #edTextGrp .pxk{flex:1 0 100%}.f-phone #edTxtZ{flex:1}
+.f-phone #edBar [data-act=cut]{display:none}

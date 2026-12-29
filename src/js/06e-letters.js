@@ -3,8 +3,10 @@
 const PXF = {A:'111/101/111/101/101', B:'111/101/110/101/111', C:'111/100/100/100/111', D:'1110/1011/1001/1011/1110', E:'111/100/111/100/111', F:'111/100/111/100/100', G:'1111/1000/1011/1001/1111', H:'101/101/111/101/101', I:'1/1/1/1/1', J:'001/001/001/101/111', K:'1001/1011/1110/1011/1001', L:'100/100/100/100/111', M:'11111/10101/10101/10001/10001', N:'1001/1101/1111/1011/1001', O:'1111/1001/1001/1001/1111', P:'111/101/111/100/100', Q:'1111/1001/1001/1111/0011', R:'1110/1010/1110/1011/1001', S:'1111/1000/1111/0001/1111', T:'111/010/010/010/010', U:'101/101/101/101/111', V:'101/101/101/111/010', W:'10001/10101/10101/10101/11111', X:'101/111/010/111/101', Y:'101/101/111/010/010', Z:'1111/0011/0110/1100/1111',
   '-':'00/00/11/00/00', '=':'000/111/000/111/000', '.':'0/0/0/0/1', ',':'0/0/0/1/1', '!':'1/1/1/0/1', '?':'111/001/011/000/010', '\'':'1/1/0/0/0', '+':'000/010/111/010/000', ':':'0/1/0/1/0', '/':'001/011/010/110/100', '•':'00/11/11/00/00', ' ':'00/00/00/00/00'};
 const PXF_AS = {'&':'+', '’':'\'', '‘':'\'', '–':'-', '—':'-', '_':'-', 'Æ':'AE', 'Œ':'OE', 'Ø':'O', 'Ł':'L', 'Đ':'D', 'Þ':'TH', '·':'•', '"':'\''};
-/* small letters become capitals the Turkish way when the word is Turkish: ı → I and i → İ */
-const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.toLocaleUpperCase(/[ğşıĞŞİ]/.test(s) ? 'tr' : 'en'); };
+/* small letters become capitals the Turkish way when the words are Turkish: ı → I and i → İ. A ğ, ş or ı says so at once; while the app speaks Turkish an ö, ü or ç does too, and so does every word that only the Turkish side of the app has */
+let PX_TR = null; const pxSplit = s => low(s).match(/[a-zçğıöşüâîû]+/g) || [];
+function pxTurkish(s) { if (/[ğşıĞŞİ]/.test(s)) return true; if (LANG !== 'tr') return false; if (/[çöüÇÖÜ]/.test(s)) return true; if (!PX_TR) { PX_TR = new Set(Object.values(TR).flatMap(pxSplit)); for (const k of Object.keys(TR)) for (const w of pxSplit(k)) PX_TR.delete(w); } const l = pxSplit(s).filter(w => w.includes('i')); return l.length > 0 && l.every(w => PX_TR.has(w)); }
+const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.toLocaleUpperCase(pxTurkish(s) ? 'tr' : 'en'); };
 /* {w, m: 9 rows of w cells (3 for accents, 5 for the letter, 1 for a cedilla), up: rows used above, dn: rows used below} for every letter */
 function pxGlyphs(str) {
   const out = []; let t = ''; for (const c of pxUpper(str)) t += PXF_AS[c] || c;

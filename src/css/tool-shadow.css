@@ -6,3 +6,8 @@
 @media (max-width:374px){.kzby span{display:none}.kzby{padding-inline:12px}.kznav .parnav>span{white-space:nowrap}}
 .tbsteps b{z-index:1}
 @media (max-height:480px) and (orientation:landscape){.f-phone .kzd .dpb>.stack:first-child{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px 14px}.f-phone .kzd .dpb>.stack:first-child>.seg{grid-column:2;grid-row:1}.f-phone .kzd .dpb>.stack:first-child>.dps{grid-column:1;grid-row:1/3}.f-phone .kzd .dpb>.stack:first-child>.kznav{grid-column:2;grid-row:2;align-content:start}}
+.kzwr{display:grid;gap:9px;padding:12px 14px;background:var(--panel2);border-radius:12px}.kzwr textarea{min-height:74px}.kzwho .tbi{min-width:44px;min-height:44px;padding:5px}.kzwho .tbi .ic{width:24px;height:24px}.kzwr .row .icon{font-size:18px}
+.kzhost:empty{display:none}
+.f-phone .kzwr .row{gap:8px}.f-phone .kzwr .row .icon{min-width:44px;padding:0}
+@media (max-width:374px){.f-phone .kzwr .row{gap:6px;flex-wrap:nowrap}.f-phone .kzwr .row .icon{min-width:40px}.f-phone .kzwr .row button:first-child{padding-inline:9px}}
+@media (max-height:480px) and (orientation:landscape){.f-phone .kzd .dpb>.stack:first-child>.dps{position:sticky;top:0;align-self:start}}

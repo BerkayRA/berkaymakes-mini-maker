@@ -66,12 +66,12 @@ const ENG = {n: 0, wait: new Map(), w: null, main: null};
 function engBack(d) { const j = ENG.wait.get(d.id); if (!j) return; ENG.wait.delete(d.id); d.ok ? j.ok(d) : j.bad(new Error(d.error)); }
 function engMain() {                                 // no worker here (some offline files, old browsers): the same code runs in the page
   if (ENG.main) return; if (ENG.w) { try { ENG.w.terminate(); } catch (e) {} ENG.w = null; }
-  ENG.main = new Promise((ok, bad) => { const s = document.createElement('script'), t = document.getElementById('engineSrc'); if (t) { s.textContent = t.textContent; document.head.append(s); ok(); } else { s.src = 'engine.js'; s.onload = ok; s.onerror = () => bad(new Error('engine')); document.head.append(s); } }).then(() => window.BoxEngine);
+  ENG.main = new Promise((ok, bad) => { const s = document.createElement('script'), t = document.getElementById('engineSrc'); if (t) { s.textContent = t.textContent; document.head.append(s); ok(); } else { s.src = 'engine.js?v=' + BUILD; s.onload = ok; s.onerror = () => bad(new Error('engine')); document.head.append(s); } }).then(() => window.BoxEngine);
   for (const [id, j] of ENG.wait) engRun(id, j.m);
 }
 const engRun = (id, m) => ENG.main.then(f => f(m)).then(([r]) => engBack(Object.assign({id, ok: true}, r)), e => engBack({id, ok: false, error: String(e && e.message || e)}));
 function engStart() {
-  try { const t = document.getElementById('engineSrc'), url = t ? URL.createObjectURL(new Blob([t.textContent], {type: 'text/javascript'})) : 'engine.js'; ENG.w = new Worker(url); ENG.w.onmessage = e => { ENG.live = true; engBack(e.data); }; ENG.w.onerror = e => { if (!ENG.live) engMain(); else console.error(e); }; }
+  try { const t = document.getElementById('engineSrc'), url = t ? URL.createObjectURL(new Blob([t.textContent], {type: 'text/javascript'})) : 'engine.js?v=' + BUILD; ENG.w = new Worker(url); ENG.w.onmessage = e => { ENG.live = true; engBack(e.data); }; ENG.w.onerror = e => { if (!ENG.live) engMain(); else console.error(e); }; }
   catch (e) { engMain(); }
 }
 const eng = m => new Promise((ok, bad) => { const id = ++ENG.n; ENG.wait.set(id, {ok, bad, m}); if (ENG.w) ENG.w.postMessage(Object.assign({id}, m)); else engRun(id, m); });

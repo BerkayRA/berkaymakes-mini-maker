@@ -18,9 +18,7 @@ $('langBtn').onclick = () => { LANG = LANG === 'tr' ? 'en' : 'tr'; lsSet('lmm-la
 $('themeBtn').onclick = () => { const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; lsSet('forge-theme', t); root.setAttribute('data-theme', t); };
 if (ALONE) { root.classList.add('alone'); $('langBtn').hidden = $('themeBtn').hidden = false; if (FOLDER && FOLDER.forge) { root.classList.add('infolder'); const a = $('toForge'); a.hidden = false; a.href = encodeURI(FOLDER.forge) + '#home'; } }
 function swStart() {
-  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost') || ALONE) return; let again = false; const had = !!navigator.serviceWorker.controller, offer = w => toast(T('A new version is ready.'), {sticky: true, id: 'sw', label: T('Reload'), action: () => w.postMessage('skip')});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !again) { again = true; location.reload(); } });
-  navigator.serviceWorker.register('../sw.js', {scope: '../'}).then(reg => { const watch = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); }; if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting); watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing)); }).catch(() => {});
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost') || ALONE) return; keepFresh('../sw.js', '../').catch(() => {});
   navigator.serviceWorker.getRegistrations().then(l => { for (const r of l) if (/\/box\/$/.test(r.scope)) r.unregister(); }).catch(() => {});      // the Box Maker used to keep its own copy; the suite keeps it now
 }
 if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');

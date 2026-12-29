@@ -4,7 +4,7 @@ function setTheme(t) { lsSet('forge-theme', t); const r = t === 'auto' ? (matchM
 $('themeSw').onclick = e => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.t); };
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (lsGet('forge-theme') === 'auto') setTheme('auto'); }); } catch (e) {}
 function settingsDraw() {
-  setTheme(lsGet('forge-theme') || 'dark'); $('verTxt').textContent = APP_VERSION; $('setKeys').innerHTML = FINE ? keysHTML() + (HASTOUCH ? gestHTML(true) : '') : gestHTML(); $('setKeysHead').textContent = T(FINE ? 'Keyboard' : 'Gestures');
+  setTheme(lsGet('forge-theme') || 'dark'); $('verTxt').textContent = APP_VERSION + (/^forge/.test(BUILD) ? ' · ' + BUILD.slice(-8, -4) : ''); $('setKeys').innerHTML = FINE ? keysHTML() + (HASTOUCH ? gestHTML(true) : '') : gestHTML(); $('setKeysHead').textContent = T(FINE ? 'Keyboard' : 'Gestures');
   const box = $('setLocks'); box.innerHTML = ''; const line = (n, on, kind, d) => { const r = document.createElement('div'); r.className = 'lockline'; r.innerHTML = `${ic(on ? 'unlock' : 'lock')}<span class="grow"><b>${esc(T(n))}</b><small>${esc(T(d))}</small></span>`; if (!on) { const b = document.createElement('button'); b.type = 'button'; b.textContent = T('Unlock'); b.onclick = async () => { await lockGate(kind); settingsDraw(); }; r.append(b); } else r.append(Object.assign(document.createElement('span'), {className:'badge ok', textContent:T('open')})); box.append(r); };
   if (OPEN) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T('This is your own offline copy: nothing in it needs a password, so keep the file to yourself.'); box.append(p); }
   else { if (!window.FORGE_LEAN) line('Gallery', !!LOCK_KEY, 'gallery', 'The BerkayMakes collections, their earlier versions and the Archive'); line('Print files', !!XKEY, 'print', 'STL, 3MF and Bambu Studio projects');
@@ -37,10 +37,6 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); OFF.prompt = 
 $('offInstall').onclick = async () => { if (OFF.prompt) { OFF.prompt.prompt(); await OFF.prompt.userChoice; OFF.prompt = null; offDraw(); } };
 $('offCheck').onclick = async () => { const m = $('offMsg'); if (!OFF.reg) { m.textContent = T('The offline copy is not ready yet.'); return; } m.textContent = T('Checking…'); try { await OFF.reg.update(); m.textContent = OFF.reg.waiting || OFF.reg.installing ? T('A new version is ready.') : T('You have the newest version.'); } catch (e) { m.textContent = T('No connection right now.'); } };
 function swStart() {
-  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost') || SOLO) return; let reloading = false; const had = !!navigator.serviceWorker.controller;
-  const offer = w => toast(T('A new version is ready.'), {sticky:true, id:'sw', label:T('Reload'), action:() => w.postMessage('skip')});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
-  navigator.serviceWorker.register('sw.js').then(reg => { OFF.reg = reg; const watch = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); };
-    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting); watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing));
-    navigator.serviceWorker.ready.then(() => { OFF.ready = true; if (VIEW === 'home') homeDraw(); if (VIEW === 'settings') offDraw(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(e => console.warn('offline copy unavailable', e));
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost') || SOLO) return;
+  keepFresh('sw.js', '', reg => { OFF.reg = reg; navigator.serviceWorker.ready.then(() => { OFF.ready = true; if (VIEW === 'home') homeDraw(); if (VIEW === 'settings') offDraw(); }); }).catch(e => console.warn('offline copy unavailable', e));
 }

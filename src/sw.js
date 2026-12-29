@@ -34,7 +34,14 @@ self.addEventListener('activate', e => { e.waitUntil((async () => {
   await self.clients.claim();
 })()); });
 
-self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
+self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); else if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage(VERSION); });
+
+/* a page: with a connection always the newest one. One short question tells whether the kept page is still the newest; no answer in time, or a very slow download, and the kept one opens */
+const within = (ms, p) => Promise.race([p.catch(() => null), new Promise(ok => setTimeout(() => ok(null), ms))]), mark = r => String(r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '').replace(/-gzip(?="?$)/, '');
+async function newest(page, q) {
+  const hit = await (await caches.open(VERSION)).match(page); if (!hit) return fetch(q); const h = await within(2500, fetch(page, {method:'HEAD', cache:'no-store'})); if (!h || !h.ok || !mark(h) || mark(h) === mark(hit)) return hit;
+  const b = await within(9000, fetch(page, {cache:'reload'}).then(r => r.ok ? r.arrayBuffer() : null)); return b ? new Response(b, {headers:{'content-type':'text/html; charset=utf-8'}}) : hit;
+}
 
 self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return; const f = rel(q.url); if (f === null || /^offline\//.test(f)) return;
@@ -42,6 +49,7 @@ self.addEventListener('fetch', e => {
     const p = await caches.open(PARTS), hit = await p.match(q.url); if (hit) return hit;
     try { const r = await fetch(q); if (r.status === 200) e.waitUntil(p.put(q.url, r.clone())); return r; } catch (err) { return (await p.match(q.url, {ignoreSearch:true})) || Response.error(); }
   })()); return; }
-  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter|approve)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return;
-  e.respondWith((async () => { const c = await caches.open(VERSION), hit = await c.match(nav ? page : q, {ignoreSearch:nav}); return hit || fetch(q); })());
+  const nav = q.mode === 'navigate', page = /^(index\.html)?$/.test(f) ? 'index.html' : /^box\/(index\.html)?$/.test(f) ? 'box/index.html' : /^(archive|classic|pick|you|letter|approve)\/(index\.html)?$/.test(f) ? f.split('/')[0] + '/index.html' : null; if (nav && !page) return; if (nav) { e.respondWith(newest(page, q)); return; }
+  /* a file that a page asks for by version: from the kept copy only if it is of that version */
+  const v = new URL(q.url).searchParams.get('v'); e.respondWith((async () => { const c = await caches.open(VERSION), hit = await c.match(v ? f : q); if (!v || v === VERSION) return hit || fetch(q); try { return await fetch(q); } catch (err) { return hit || Response.error(); } })());
 });

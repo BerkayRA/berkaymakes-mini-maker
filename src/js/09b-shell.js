@@ -74,6 +74,8 @@ $('pLive').addEventListener('toggle', () => placeView());
 /* ---- layouts: computer, iPad upright, phone ---- */
 const phoneMoves = [];                              // [element, target, before] pairs filled in by each view
 let FORM = null;
+/* the bar of a phone has room for one short word in the name field of the Pixel Editor */
+const barName = () => { $('edName').placeholder = T(FORM === 'f-phone' ? 'Name' : 'Name your drawing'); }; document.addEventListener('forge-form', barName);
 function applyForm(first) {
   const f = window.__form(), one = innerWidth < 1400;
   root.classList.toggle('one-dock', one && f === 'f-desk');

@@ -16,7 +16,7 @@ function collectStatic(root) {
 }
 function applyStatic() {
   for (const s of STATIC.nodes) s.n.nodeValue = s.lead + T(s.key) + s.trail;
-  for (const a of STATIC.attrs) a.el.setAttribute(a.at, T(a.key));
+  for (const a of STATIC.attrs) a.el.setAttribute(a.at, T(a.key)); barName();
   document.documentElement.lang = LANG;
   document.querySelectorAll('#langSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LANG));
 }

@@ -3,7 +3,7 @@
 .rail a{position:relative}
 .plates{display:grid;grid-template-columns:320px minmax(0,1fr) 312px;min-height:0;position:relative}
 .isempty .plates{grid-template-columns:minmax(0,1fr)}.isempty .plates>:not(.plempty){display:none}
-.plempty{align-self:center;justify-self:center;max-width:52ch}.plempty .ic{width:54px;height:54px;color:var(--acc)}.plempty h2{font-size:27px;color:var(--ink)}
+.plempty{align-self:center;justify-self:center;max-width:52ch}.plempty>.ic{width:54px;height:54px;color:var(--acc)}.plempty h2{font-size:27px;color:var(--ink)}
 .plq{border-right:1px solid var(--line);background:var(--panel)}
 .plsum{display:flex;gap:10px;align-items:baseline;padding:12px 14px 8px;color:var(--mute)}.plsum b{font:400 21px var(--display);color:var(--ink)}
 .plitems{display:grid;grid-template-columns:minmax(0,1fr)}

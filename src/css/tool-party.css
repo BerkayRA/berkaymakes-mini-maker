@@ -4,3 +4,4 @@
 .parpick{flex-wrap:wrap}.parpick .tbi{display:grid;justify-items:center;align-content:start;gap:3px;width:96px;padding:8px 4px}.parpick small{font-size:13px;color:var(--stage-ink);line-height:1.1}.parpick .mute{opacity:.6}.parsub{color:var(--mute);margin:-6px 0 4px 48px;font-size:14px;line-height:1.2}
 .parpick .tbi canvas,.parpick .tbi img,.parrows .tbi canvas,.parrows .tbi img{width:auto;height:auto;max-width:none;object-fit:contain;image-rendering:pixelated}.parpick .tbi canvas,.parpick .tbi img{height:54px}.parrows .tbi canvas,.parrows .tbi img{height:32px}
 .pard .dps{height:min(52vh,470px)}.f-phone .pard .dps{height:min(42vh,340px)}
+@media (max-width:389px){.f-phone .parthing button{flex-direction:column;gap:3px;padding:7px 4px}.f-phone .parthing button .ic{margin:0}}

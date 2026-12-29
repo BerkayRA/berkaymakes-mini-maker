@@ -2,3 +2,4 @@
 .dpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .f-phone .dpb{grid-template-columns:minmax(0,1fr);gap:12px}.f-phone .dps{height:min(40vh,320px)}.f-phone .sgpic{min-height:170px}
 .dpd .two{align-items:end}
+@media (max-height:480px) and (orientation:landscape){.f-phone .dlg.dpd .sgpic{grid-column:1;min-height:170px;position:sticky;top:0}}

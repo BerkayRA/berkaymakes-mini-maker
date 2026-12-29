@@ -1,0 +1,18 @@
+/* a phone turned on its side: the picture on the left, everything to set beside it, in every window that has a large picture */
+@supports selector(:has(*)){@media (max-height:480px) and (orientation:landscape){
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank){grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 14px;align-items:start}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank)>*:not(.dps):not(.sgpic){grid-column:2}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank)>.stack:first-child:has(>.dps){display:contents}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank)>.stack:first-child:has(>.dps)>*:not(.dps){grid-column:2;margin-bottom:12px}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank) .dps{grid-column:1;grid-row:1/span 12;position:sticky;top:0;z-index:2;margin:0;min-height:0;height:max(180px,calc(100vh - 166px))}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .dpb:not(.one):not(.blank)>.stack:first-child>*:empty{display:none}
+.f-phone .flyb{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}.f-phone .flyst{height:max(180px,calc(100vh - 166px));position:sticky;top:0}
+.f-phone .phnone{padding:12px 16px;gap:9px}.f-phone .phnone>.ic{display:none}.f-phone .phnone h3{font-size:20px}.f-phone .phnone p{max-width:66ch}
+.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd:not(.smd):not(.kzd):not(.pqd) .seg+.dpb:not(.one):not(.blank) .dps{height:max(170px,calc(100vh - 222px))}
+.f-phone .tbseg{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}.f-phone .tbseg button{gap:6px;padding-inline:4px;font-size:14.5px}.f-phone .kdtab{margin-bottom:12px}
+.f-phone .gmd .act,.f-phone .sead .act{display:flex}.f-phone .dlg.full.youd .act{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr)}.f-phone .dlg.full.youd .act button.primary{grid-column:auto}
+.f-phone .wfg{grid-template-columns:auto minmax(0,1fr);gap:16px}.f-phone .wfg.nopic{grid-template-columns:minmax(0,1fr)}.f-phone .wfpic{position:sticky;top:0}.f-phone .wfpic{gap:5px}.f-phone .wfpic canvas{width:max(160px,calc(100vh - 208px))}.f-phone .wfhint{max-width:max(160px,calc(100vh - 208px));font-size:12.5px;line-height:1.25}
+.f-phone .plcdlg .dbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 14px;align-items:start}.f-phone .plcdlg .dbody>*{grid-column:2}.f-phone .plcdlg .plcbig{grid-column:1;grid-row:1/span 4;position:sticky;top:0;min-height:0}.f-phone .plcbig canvas{max-height:max(180px,calc(100vh - 168px));width:auto}.f-phone .plctop{margin-top:0}.f-phone .plcdlg .plcgr{grid-template-columns:repeat(4,minmax(0,1fr))}.f-phone .plcdlg .plcgr .tmg>span:last-child{display:block;font-size:12px}
+.f-phone .pkpics,.f-phone .spd .pkpics{grid-template-columns:repeat(4,minmax(0,1fr))}.f-phone .pkt .pkv{height:150px}.f-phone .spd .pkt .pkv{height:auto}
+.f-phone .veil .dlg.dpd.kdd:not(.smd):not(.kzd):not(.pqd) .seg+.dpb:not(.one):not(.blank) .dps.kds{height:200px}
+}}

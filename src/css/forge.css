@@ -4,7 +4,7 @@
   --line:#352A22;--line2:#55453A;--acc:#F56425;--acc-ink:#150B06;--acc-soft:rgba(245,100,37,.15);--ok:#9CC069;--warn:#F0B13F;--bad:#F0674F;
   --stage:#F0EDE4;--stage-ink:#2A2521;--stage-line:#D9D4C7;--shadow:0 10px 30px rgba(0,0,0,.45);--glow:rgba(245,100,37,.13);--grid:#D9D4C7;
   --r1:6px;--r2:9px;--r3:14px;--ctl:34px;--fs:15.5px;--gap:10px;
-  --display:"Germania One",Georgia,serif;--body:"Alegreya Num",Alegreya,Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--gothic:"Grenze Gotisch",Georgia,serif;
+  --display:"Forge Stamp",Georgia,serif;--body:"Alegreya Num",Alegreya,Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--gothic:"Grenze Gotisch",Georgia,serif;
   color-scheme:dark}
 :root[data-theme=light]{
   --bg:#E6D9B8;--bg2:#EDE2C6;--panel:#F8F2DF;--panel2:#F0E7CD;--raise:#E6DABB;--ink:#2A1A13;--mute:#665242;--dim:#85715C;

@@ -5,7 +5,7 @@ const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token', ring
 const fitOf = (k, d, a = 0, b = 0.5) => { const s = lsGet('forge-' + k), v = parseFloat(s); return s !== null && isFinite(v) && v >= a && v <= b ? v : d; };
 const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, magIn:0, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0, mono:0, monoC:null}; Object.assign(S, OWN0);
 /* colours that are not in the drawing (for the base, the letters, a rim) stand behind the drawing's own in S.pal and S.colors */
-const xcList = () => (S.xc || '').split(',').filter(h => /^#[0-9a-f]{6}$/i.test(h));
+const xcList = () => [...new Set(((S.xc || '') + (S.mono && S.monoC ? ',' + S.monoC : '')).toLowerCase().split(','))].filter(h => /^#[0-9a-f]{6}$/.test(h));      // the one colour of a print belongs to them as well: a piece of a puzzle need not have it in its picture
 function xcSync(g, live) {
   if (g.nArt === undefined) g.nArt = g.pal.length; const n = g.nArt, ex = xcList().filter(h => !g.pal.slice(0, n).some(p => p.toLowerCase() === h.toLowerCase())), b = S.colors[S.baseC], w = S.colors[S.wmC];
   g.pal.length = n; g.pal.push(...ex); for (const k of ['frontCount', 'backCount']) if (g[k]) { g[k].length = n; g[k].push(...ex.map(() => 0)); }

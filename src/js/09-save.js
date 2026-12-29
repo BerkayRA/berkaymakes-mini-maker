@@ -61,14 +61,14 @@ async function shareFile(blob, name, title, say) {
   say(T('Sharing is not available here, so the picture was saved instead. You can send it from your photos or files.'));
 }
 const SHARE = {S:1080, foot:132, bg:'#F4ECD2', ink:'#0D0D0D', bone:'#F4ECD2', fire:'#F56425'};
-async function shareFonts() { try { await Promise.all([document.fonts.load('52px "Germania One"'), document.fonts.load('30px "Alegreya Num"', '0'), document.fonts.load('30px Alegreya')]); } catch (e) {} }
+async function shareFonts() { try { await Promise.all([document.fonts.load('52px "Forge Stamp"'), document.fonts.load('30px "Alegreya Num"', '0'), document.fonts.load('30px Alegreya')]); } catch (e) {} }
 function shareFooter(x, caption) {             // soot band with the name on the left and the BerkayMakes mark on the right
   const {S, foot} = SHARE; x.fillStyle = SHARE.ink; x.fillRect(0, S - foot, S, foot);
   x.fillStyle = SHARE.fire; x.fillRect(0, S - foot, S, 6);
-  x.textBaseline = 'middle'; x.fillStyle = SHARE.bone; x.font = '52px "Germania One", Georgia, serif'; x.textAlign = 'left';
+  x.textBaseline = 'middle'; x.fillStyle = SHARE.bone; x.font = '52px "Forge Stamp", Georgia, serif'; x.textAlign = 'left';
   let t = caption; while (x.measureText(t).width > S - 440 && t.length > 4) t = t.slice(0, -2) + '…';
   x.fillText(t, 48, S - foot / 2 + 3);
-  x.textAlign = 'right'; x.fillStyle = SHARE.fire; x.font = '44px "Germania One", Georgia, serif'; x.fillText('BerkayMakes', S - 48, S - foot / 2 - 10);
+  x.textAlign = 'right'; x.fillStyle = SHARE.fire; x.font = '44px "Forge Stamp", Georgia, serif'; x.fillText('BerkayMakes', S - 48, S - foot / 2 - 10);
   x.fillStyle = '#c9bfa5'; x.font = 'italic 24px "Alegreya Num",Alegreya,Georgia,serif'; x.fillText(T('Layered Mini Maker'), S - 48, S - foot / 2 + 30);
 }
 const canvasBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
@@ -162,7 +162,7 @@ async function edShare() {
   for (const [P, b, label] of pages) {
     const y0 = top + (hMax - b.h * k);           // stand both figures on the same ground line
     for (let y = 0; y < b.h; y++) for (let xx = 0; xx < b.w; xx++) { const v = P[(b.y + y) * E.W + b.x + xx]; if (v) { x.fillStyle = edCol(v) || '#000'; x.fillRect(left + xx * k, y0 + y * k, k, k); } }
-    if (n > 1) { x.fillStyle = '#5a4a3a'; x.font = '34px "Germania One", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(T(label), left + b.w * k / 2, top + hMax + 22); }
+    if (n > 1) { x.fillStyle = '#5a4a3a'; x.font = '34px "Forge Stamp", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(T(label), left + b.w * k / 2, top + hMax + 22); }
     left += b.w * k + gap;
   }
   shareFooter(x, E.name || 'drawing');

@@ -1279,6 +1279,46 @@ function make3MF(parts, P, title) {
 }
 
 /* how to read the tolerance test kit; values in the text are the current settings */
+/* the second kit: which plates it has, and what to look at */
+const LID_KIT = [['followers', '1-follower'], ['clasps', '2-clasp-lids'], ['bolts', '3-bolt-lids']];
+function lidReadme(P, tr) {
+  const f = v => (+v).toFixed(2).replace(/0$/, ''), n = k => lidNotes({lid: k}, tr).replace(/^[^:]+: */, '').replace(/^./, c => c.toLocaleUpperCase(tr ? 'tr' : 'en'));
+  return tr ? `Layered Mini Box Maker — kapaklar ve iticiler
+BerkayMakes · The Living Forge
+
+Hepsini dışa aktarıldığı gibi bas: destek yok, 0,4 mm nozul, 0,2 mm katman. Dört kutu da saklayacağın gerçek zar kutularıdır (24 mm’ye kadar zarlar, tam bir çok yüzlü zar takımı).
+
+1-follower — toplu yuva iticisi (ayar: İtici tırnak derinliği, şu an ${f(P.folReach)}).
+   Kupona altı Orta mini koy, iticiyi arkalarından tak (yuvarlak tümsekler ve sayı minilere baksın) ve it: diş diş tıklayarak ilerlemeli. Salla: geri kaçmamalı. Sıkı tutan en küçük sayıyı seç.
+
+2-clasp-lids
+   a3 — ayrı kapak, iki mandal. ${n('snap')}
+   e2 — sandık. ${n('chest')}
+
+3-bolt-lids
+   b2 — sandık. ${n('chestBolt')}
+   g — ayrı kapak, iki sürgü. ${n('bolts')}
+
+Bakılacaklar: Yerinde basılan parçalar ilk harekette kırılmadan ayrılıyor mu (ayar: Yerinde basım boşluğu, şu an ${f(P.pipClear)})? Kapak kapanınca oynuyor mu? Kutuyu ters çevirip salla: kapalı kalmalı. Yirmi kez aç kapa: gevşememeli.
+` : `Layered Mini Box Maker — lids and followers
+BerkayMakes · The Living Forge
+
+Print everything as exported: no supports, 0.4 mm nozzle, 0.2 mm layers. All four boxes are real dice boxes to keep (dice up to 24 mm, a full polyhedral set).
+
+1-follower — bulk-slot follower (setting: Follower pawl reach, now ${f(P.folReach)}).
+   Put six Medium minis into the coupon, drop a follower in behind them (round bumps and number toward the minis) and push: it should click forward a tooth at a time. Shake it: it must not slide back. Pick the lowest number that holds firmly.
+
+2-clasp-lids
+   a3 — a lid of its own with two clasps. ${n('snap')}
+   e2 — a chest. ${n('chest')}
+
+3-bolt-lids
+   b2 — a chest. ${n('chestBolt')}
+   g — a lid of its own with two bolts. ${n('bolts')}
+
+What to look at: do the parts that print in place come free without breaking (setting: Print-in-place clearance, now ${f(P.pipClear)})? Does the closed lid wobble? Turn the box upside down and shake it: it should stay shut. Open and close it twenty times: it should not get loose.
+`;
+}
 function kitReadme(P, lang) {
   const f = v => (+v).toFixed(2).replace(/0$/, ''), tr = lang === 'tr';
   if (tr) return `Layered Mini Box Maker — tolerans test kiti

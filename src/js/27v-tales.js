@@ -65,7 +65,7 @@ function taleMarks(m) {
 }
 /* the map with everyone on it */
 function taleMap(m, W, H, marks = true) {
-  const c = plcPic(m, W, H, marks ? 1 : 0), q = c.width / (m.w + 0.4), e = q * 0.2, x = c.getContext('2d'); tmTokens(x, e, e, q, m); if (marks) for (const [t, X, Y] of taleMarks(m)) { const r = q * 0.27, cx = e + (X + 0.5) * q + (t === 'A' ? 0 : q * 0.3), cy = e + (Y + 0.5) * q - (t === 'A' ? 0 : q * 0.3); x.fillStyle = '#0B0807'; x.beginPath(); x.arc(cx, cy, r * 1.16, 0, 7); x.fill(); x.fillStyle = t === 'A' ? '#F4ECD2' : t === 'B' ? '#F2B632' : '#F56425'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = '#16110F'; x.font = `400 ${r * 1.65}px "Germania One",serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx, cy + r * 0.08); } return c;
+  const c = plcPic(m, W, H, marks ? 1 : 0), q = c.width / (m.w + 0.4), e = q * 0.2, x = c.getContext('2d'); tmTokens(x, e, e, q, m); if (marks) for (const [t, X, Y] of taleMarks(m)) { const r = q * 0.27, cx = e + (X + 0.5) * q + (t === 'A' ? 0 : q * 0.3), cy = e + (Y + 0.5) * q - (t === 'A' ? 0 : q * 0.3); x.fillStyle = '#0B0807'; x.beginPath(); x.arc(cx, cy, r * 1.16, 0, 7); x.fill(); x.fillStyle = t === 'A' ? '#F4ECD2' : t === 'B' ? '#F2B632' : '#F56425'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = '#16110F'; x.font = `400 ${r * 1.65}px "Forge Stamp",serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx, cy + r * 0.08); } return c;
 }
 /* how much there is to print for a place */
 const taleCount = m => taleWith(m, () => { const P = tmPlan(); return {tiles:P.blocks.length, walls:P.pieces, things:P.pt, g:P.g, sq:P.n}; });

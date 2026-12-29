@@ -50,6 +50,11 @@ async function engine(m) {
     for (const pl of make3MF(parts, m.P, 'tolerance test')) files['tolerance-test/tolerance-test' + (pl.name ? '-' + pl.name : '') + '.3mf'] = zip3(pl);
     files['tolerance-test/README.txt'] = enc.encode(kitReadme(m.P, m.P.locale)); const data = FFLATE.zipSync(files, {level: 6}); return [{data}, [data.buffer]];
   }
+  // the lids that lock and the follower: the pieces that were made after the first kit
+  if (m.do === 'lids') {
+    const files = {}, tr = m.P.locale === 'tr'; for (const [w, name] of LID_KIT) { const parts = GEO.buildLidPlate(m.P, w); for (const p of parts) files[name + '/stl/' + p.name + '.stl'] = new Uint8Array(stlBinary(p.printMesh)); for (const pl of make3MF(parts, m.P, name.slice(2).replace(/-/g, ' '))) files[name + '/' + name + (pl.name ? '-' + pl.name : '') + '.3mf'] = zip3(pl); }
+    files['README.txt'] = enc.encode(lidReadme(m.P, tr)); const data = FFLATE.zipSync(files, {level: 6}); return [{data}, [data.buffer]];
+  }
   if (m.do === 'measure') return [measureZip(FFLATE.unzipSync(new Uint8Array(m.buf)), m.name), []];
   return [{}, []];
 }

@@ -12,6 +12,12 @@ function pxGlyphs(str) {
     for (const a of g.slice(1)) { if (a === '\u0308' || a === '\u0307' || a === '\u030a') { if (w > 1 && a === '\u0308') m[w] = m[2 * w - 1] = 1; else m[w + (w >> 1)] = 1; up = Math.max(up, 2); } else if (a === '\u0306') { m[0] = m[w - 1] = 1; for (let x = 0; x < w; x++) m[w + x] = 1; up = 3; } else if (a === '\u0327') { m[8 * w + (w >> 1)] = 1; dn = 1; } } out.push({w, m, up, dn}); }
   return out;
 }
+/* a line of big letters, every pixel of the font z cells wide. Dots, hooks and tails stand closer to big letters than in the font, so that a line needs less height.
+   l: [[x, y]…] from the left end and from the upper edge of the letters (above it: negative); w, and up and dn: rows used above and below the 5·z rows of the letters. tight: closer still, for a long name or a low board */
+function pxLine(str, z = 1, tight = 0) {
+  const gap = z > 1 && !tight ? z - 1 : 1, sp = z > 1 && tight ? z - 1 : z, l = []; let x = 0, up = 0, dn = 0; for (const g of pxGlyphs(str)) { for (let j = 0; j < 9; j++) for (let i = 0; i < g.w; i++) if (g.m[j * g.w + i]) { const [y, n] = j > 2 ? [(j - 3) * z, z] : j ? [-gap - z, z] : [-2 * gap - z, gap]; up = Math.max(up, -y); dn = Math.max(dn, y + n - 5 * z); for (let b = 0; b < n; b++) for (let a = 0; a < z; a++) l.push([x + i * z + a, y + b]); } x += g.w * z + sp; }
+  return {l, w:Math.max(0, x - sp), up, dn};
+}
 /* letters along a circle around (0, 0), upright for a reader outside it: Rb = where they stand, u = one pixel in mm, at = the middle (−90° is the front).
    Neighbours stand one pixel apart where they come closest, measured in every row at its own radius, so L and T move together and no two touch */
 const pxSides = g => { if (g.L) return g; g.L = []; g.R = []; for (let j = 0; j < 9; j++) { let a = -1, b = -1; for (let x = 0; x < g.w; x++) if (g.m[j * g.w + x]) { if (a < 0) a = x; b = x; } g.L.push(a < 0 ? null : g.w / 2 - a); g.R.push(a < 0 ? null : b + 1 - g.w / 2); } g.ink = g.L.some(v => v !== null); return g; };

@@ -23,6 +23,7 @@ const S = {
 /* ---------- small helpers ---------- */
 const $ = id => document.getElementById(id);
 const r02 = v => Math.max(0.2, Math.round(v / 0.2) * 0.2);
+const lay02 = v => +(Math.round(v * 5) / 5).toFixed(2);      // a height on the grid of the layers. r02 is for thicknesses: it never gives 0, so a body that begins on the plate would hang one layer above it
 const fx = (v, d = 1) => (+v).toFixed(d);
 const hex2 = n => n.toString(16).padStart(2, '0');
 const toHex = c => '#' + c.map(hex2).join('');

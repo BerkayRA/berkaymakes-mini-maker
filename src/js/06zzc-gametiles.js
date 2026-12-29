@@ -21,8 +21,8 @@ function gtTiles(N) { const l = [{k:'village', s:'S', no:1, seed:3}]; for (const
 function gtLay(N, road, rnd) {
   const all = gtTiles(N), way = gtWalk(road); for (let t = 0; t < 60; t++) { const pool = {S:[], L:[], R:[]}; for (const q of all.slice(1, -1)) pool[q.s].push(q); for (const s in pool) pool[s] = mthMix(pool[s], rnd); const l = way.map((w, i) => Object.assign({}, w, i === 0 ? all[0] : i === way.length - 1 ? all[all.length - 1] : pool[w.s].pop())), p = l.map((q, i) => q.k === 'portal' ? i : -1).filter(i => i >= 0), run = l.some((q, i) => i > 1 && q.k !== 'plain' && l[i - 1].k === q.k && l[i - 2].k === q.k); if (t < 59 && (p.length === 2 && p[1] - p[0] < 5 || run)) continue; return Object.assign(l, {W:way.W, H:way.H}); }
 }
-/* the drawing of a tile. layer: 'low' only the ground and the road, 'top' only the round sign, '' both */
-function gtTile(kind, shape = 'S', seed = 1, layer = '') {
+/* the drawing of a tile. layer: 'low' only the ground and the road, 'top' only the round sign, '' both. up: how many quarter turns the tile is turned by when it lies in its place: its sign is drawn the other way round, so that it reads upright there */
+function gtTile(kind, shape = 'S', seed = 1, layer = '', up = 0) {
   const N = GT.N, goal = kind === 'cave' || kind === 'chest', end = kind === 'village' || goal, s = end ? 'S' : shape, W = N + (s === 'S' && !goal ? 4 : 0), H = N + (s !== 'S' ? 4 : 0), oy = s === 'L' ? 4 : 0, c = Array(W * H).fill('.'), in_ = (x, y) => x >= 0 && y >= 0 && x < N && y < N, get = (x, y) => in_(x, y) ? c[(y + oy) * W + x] : '', put = (x, y, v) => { const Y = y + oy; if (x >= 0 && Y >= 0 && x < W && Y < H) c[Y * W + x] = v; }, rnd = (a, b, q = 0) => topRnd(a + 3, b + 5, seed * 13 + q), far = (x, y) => Math.hypot(x + 0.5 - 15, y + 0.5 - 15);
   const on = (x, y) => { const X = x + 0.5, Y = y + 0.5; return s === 'S' ? Math.abs(Y - 15) : Math.abs(Math.hypot(X, s === 'L' ? Y : 30 - Y) - 15); }, pic = (rows, x0, y0) => rows.split('/').forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.' && in_(x0 + i, y0 + j)) put(x0 + i, y0 + j, v); })), each = f => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) f(x, y); };
   if (layer !== 'top') {
@@ -35,7 +35,7 @@ function gtTile(kind, shape = 'S', seed = 1, layer = '') {
     if (goal) each((x, y) => { if (x > 15 && on(x, y) < 6) put(x, y, x === N - 1 ? 'k' : 'e'); });
   }
   if (layer !== 'low') {
-    if (GT_ICON[kind]) { const q = GT_ICON[kind].split('/'); each((x, y) => { const d = far(x, y); if (d < 11) put(x, y, d >= 10 ? 'y' : 'k'); }); pic(GT_ICON[kind], (N - q[0].length) >> 1, (N - q.length) >> 1); }
+    if (GT_ICON[kind]) { const q = GT_ICON[kind].split('/'), X0 = (N - q[0].length) >> 1, Y0 = (N - q.length) >> 1; each((x, y) => { const d = far(x, y); if (d < 11) put(x, y, d >= 10 ? 'y' : 'k'); }); q.forEach((r, j) => [...r].forEach((v, i) => { if (v === '.') return; let x = X0 + i, y = Y0 + j; for (let t = 0; t < up; t++) [x, y] = [y, N - 1 - x]; if (in_(x, y)) put(x, y, v); })); }
     if (kind === 'cave') {
       const D = (x, y) => far(x, y) + (topRnd(x >> 2, y >> 2, 77) - 0.5) * 0.9, rock = (x, y) => x > 0 && y > 0 && x < N - 1 && y < N - 1 && D(x, y) < 13; each((x, y) => { if (rock(x, y)) put(x, y, far(x, y) < 9.6 || ![[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => rock(x + a, y + b)) ? 'k' : 'w'); });
       for (let y = 11; y < 19; y++) for (let x = 3; x < 7; x++) put(x, y, 'k'); for (const [x, y, a] of [[9, 3, 1], [18, 3, -1], [24, 9, 1], [24, 18, -1], [17, 25, 1], [8, 24, -1], [13, 25, 0], [4, 20, 1], [4, 8, 0]]) for (let q = 0; q < 2; q++) if (get(x + a * q, y + q) === 'w') put(x + a * q, y + q, 'k');

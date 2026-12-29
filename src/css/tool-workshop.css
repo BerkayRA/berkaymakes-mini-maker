@@ -41,3 +41,4 @@
 
 /* ---- colours of a brand ---- */
 .brgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}.brc{display:flex;align-items:center;gap:9px;padding:6px 9px 6px 6px;font-weight:600;font-size:14px;text-align:left;justify-content:flex-start;line-height:1.15}.brc i{flex:0 0 34px;height:34px;border-radius:8px;border:1px solid var(--line2)}.brc small{display:block;color:var(--dim);font-weight:400;font-size:12px}.brc[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--panel2);color:var(--ink)}.brgrid.still .brc{border:1px solid var(--line);border-radius:10px}.dlg.brands .dbody{display:grid;gap:12px;align-content:start}
+.pricetxt .row b{white-space:nowrap}

@@ -14,8 +14,8 @@ function rwRoad(n = RW.n) {
 const rwInk = () => RW.ink === 'one' ? {one:RW.hex} : RW.ink === 'two' ? {cols:{e:RW.two, w:RW.two, y:RW.two}} : {cols:GT_LOOK[RW.look][1]};
 function rwHexOf() { const o = rwInk(); if (!o.one) return Object.assign({k:'#111111'}, o.cols); const t = thTones(o.one.toLowerCase()); return {k:o.one, e:t(GT.z.e), w:t(GT.z.w), y:t(GT.z.y)}; }
 const rwMag = () => RW.mag.split('x').map(Number), rwField = q => !q.no ? T('Start') : q.k === 'chest' ? T('Treasure') : q.k === 'gift' ? T('Present') + ' ' + q.no : T('Field {0}', q.no);
-/* a tile to print. The magnet lies in its middle: closed in 0.4 mm above the plate, or in a pocket that is open at the back */
-function rwDoc(q) { const A = gtTile(q.k, q.s, q.seed), u = GT.u[RW.size], [D, h] = rwMag(), z = RW.in ? 0.4 : 0, hh = r02(h + 0.2); return thDoc(T('Reward road') + ' · ' + rwField(q), A, 'panel', {u, t:+(z + hh + 0.8).toFixed(1), r:GT.r, f:gtFit(), m:[15 * u, (A.s === 'R' ? 19 : 15) * u, r02(D + 0.2), hh, z].map(v => +v.toFixed(2)).join()}, rwInk()); }
+/* a tile to print. Its number stands upright once the tile hangs in its place on the door. The magnet lies in its middle: closed in 0.4 mm above the plate, or in a pocket that is open at the back */
+function rwDoc(q) { const A = gtTile(q.k, q.s, q.seed, '', q.h), u = GT.u[RW.size], [D, h] = rwMag(), z = RW.in ? 0.4 : 0, hh = r02(h + 0.2); return thDoc(T('Reward road') + ' · ' + rwField(q), A, 'panel', {u, t:+(z + hh + 0.8).toFixed(1), r:GT.r, f:gtFit(), m:[15 * u, (A.s === 'R' ? 19 : 15) * u, r02(D + 0.2), hh, z].map(v => +v.toFixed(2)).join()}, rwInk()); }
 /* the mini of the child, as a magnet that sticks to the magnet of a field */
 const rwWho = () => RW.mini && docUnpack(RW.mini) || parBeast(FR_C[RW.w] ? RW.w : 'fox'), rwName = () => (RW.who || '').trim();
 function rwMini() { const d = rwWho(), g = gridOf(d), [D, h] = rwMag(), b = RW.size === 'big', top = b ? 38 : 29, wide = b ? 46 : 35, m = Math.min(top, wide * g.H / g.W); return Object.assign({}, d, {id:null, name:(rwName() ? rwName() + ' · ' : '') + T('Reward road'), cls:'medium', s:{kind:'magnet', hMed:+m.toFixed(1), magD:D, magH:h, magIn:RW.in ? 1 : 0}}); }

@@ -41,7 +41,7 @@ async function pdOpen(k, o = {}) {
   }), go_ = D.btn('Save everything', 'down', all, 'primary'); D.pics = () => files(() => {}, true); D.all = () => files(() => {}); D.papers = papers; D.tab = v => { tab = v; my++; draw(); }; left(); draw(); await show(); return D;
 }
 /* a button for the windows of the tools */
-const pdBtn = (D, k, first) => D.btn('Make a product of it', 'shop', () => { const kind = typeof k === 'function' ? k() : k; if (first) first(); D.close(); setTimeout(() => pdOpen(kind), 30); });
+const pdBtn = (D, k, first) => D.btn('Make a product', 'shop', () => { const kind = typeof k === 'function' ? k() : k; if (first) first(); D.close(); setTimeout(() => pdOpen(kind), 30); });
 
 /* ---- which one? ---- */
 function pdChoose() { const D = dlg$({title:T('What becomes a product?'), cls:'lists pdc'}), w = el$('div', 'toolcards sets'); for (const [k, K] of Object.entries(PDK)) { const c = el$('button', '', `${ic(K.i)}<b>${esc(T(K.n))}</b>`); c.type = 'button'; c.onclick = () => { D.close(); pdOpen(k); }; w.append(c); } D.body.append(el$('p', 'note', esc(T('It is taken as you have set it up in its own window: the word of the chest, the houses of the street, the colours.'))), w); return D; }

@@ -43,7 +43,7 @@ function moUI(P) {
     if (Array.isArray(l[0])) { const w = el$('div'), s = el$('div', 'seg wide'); w.append(el$('div', 'lab', esc(T(lab)))); s.setAttribute('role', 'group'); s.setAttribute('aria-label', T(lab)); for (const [v, n] of l) { const b = el$('button', '', esc(T(n))); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', o[q] === v); b.onclick = () => set(q, v); s.append(b); } w.append(s); box.append(w); continue; }
     const f = shField(lab, 'number', o[q], v => set(q, Math.max(l[0], Math.min(l[1], v || M[q]))), {min:l[0], step:l[2]}); f.querySelector('input').max = l[1]; box.append(f);
   }
-  const n = MO_NOTE[k]; if (n) box.append(el$('p', 'note', esc(T(typeof n === 'string' ? n : n[o.k]))));
+  if (LPG.kinds[k]) box.append(loopField(k === 'zip' ? o.top : o.ring)); const n = MO_NOTE[k]; if (n) box.append(el$('p', 'note', esc(T(typeof n === 'string' ? n : n[o.k]))));
 }
 /* one piece for every name: the name takes the place of the first line */
 function moNames() {

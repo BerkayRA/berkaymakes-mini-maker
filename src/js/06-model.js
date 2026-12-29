@@ -190,7 +190,7 @@ function buildModelIn() {
   const mg = P.bm && P.bm.at.length ? P.bm : null; if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
   if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));
   for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
-  } else if (P.kind === 'key') { if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
+  } else if (P.kind === 'key') { loopSay(P.ring, warn); if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
   else if (!P.mag) warn.push(T('There is no room for a {0} mm magnet with a full wall around it. Choose a smaller magnet or a bigger size.', fx(S.magD, 0)));
   // warnings
   if (S.pixel && P.cell < 0.8) warn.push(T('Pixels are {0} mm wide. Single-pixel details under about 0.8 mm may not print cleanly with a 0.4 mm nozzle.', fx(P.cell, 2)));

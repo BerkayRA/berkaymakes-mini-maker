@@ -45,7 +45,7 @@ function drawFromMini() {
 
 /* ---- My minis: keep, update, open; nothing you replace is lost ---- */
 const docSnap = () => ({name:(E.name || '').trim() || 'mini', W:E.W, H:E.H, pal:E.pal.slice(), cls:E.cls, f:E.pages.front.slice(), b:E.pages.back ? E.pages.back.slice() : null, s:miniSet()});
-const docSig = d => `${d.W}x${d.H}|${d.pal.join()}|${d.cls}|${fnv(d.f)}|${d.b ? fnv(d.b) : ''}|${d.name}`;
+const docSig = d => `${d.W}x${d.H}|${d.pal.join()}|${d.cls}|${fnv(d.f)}|${d.b ? fnv(d.b) : ''}|${d.name}`, docKey = d => docSig(d) + JSON.stringify(d.s || {});      // docKey: the drawing and what is made of it, for everything that keeps finished 3D pieces
 const docHere = () => E.docId && DOCS.list.find(d => d.id === E.docId);
 const docDirty = () => { const d = docHere(); return d ? docSig(d) !== docSig(docSnap()) : E.from ? E.from.s !== docSig(docSnap()) : true; };
 function docState() {

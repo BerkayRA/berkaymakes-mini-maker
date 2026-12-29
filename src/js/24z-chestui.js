@@ -3,7 +3,7 @@ const PQ = {word:'', look:'oak', seed:1, minis:[null, null], ink:'many', hex:'#8
 const pqLoad = () => PQ.ready || (PQ.ready = kvGet('chest').then(o => { if (o) for (const k of PQ_KEEP) if (o[k] !== undefined && typeof o[k] === typeof PQ[k] && Array.isArray(o[k]) === Array.isArray(PQ[k])) PQ[k] = o[k]; if (!PC_LOOK[PQ.look]) PQ.look = 'oak'; }).catch(e => console.warn(e))), pqKeep = () => kvSet('chest', Object.fromEntries(PQ_KEEP.map(k => [k, PQ[k]])));
 const pqWord = () => pcWord({word:PQ.word || (LANG === 'tr' ? 'ZAR' : 'ELF')}), pqState = () => ({word:pqWord().join(''), lang:LANG, seed:PQ.seed, look:PQ.look, mini:PQ.minis.map(vsMini), one:PQ.ink === 'one' ? PQ.hex : undefined, fill:PQ.fill, f:panFit()}), pqRight = o => { const w = pcWord(o); return pcDials(o).map((d, i) => pcRight(d, w[i])); };
 /* everything to print; the three cams are the same piece */
-function pqItems() { const l = []; for (const p of pcParts(pqState())) { const w = l.find(q => q.sig === docSig(p.d)); if (w) w.q++; else l.push({d:p.d, q:1, k:p.key, sig:docSig(p.d)}); } return l; }
+function pqItems() { const l = []; for (const p of pcParts(pqState())) { const w = l.find(q => q.sig === docKey(p.d)); if (w) w.q++; else l.push({d:p.d, q:1, k:p.key, sig:docKey(p.d)}); } return l; }
 const PQ_LOCK = /^(wheel|cam|bar|axle|cheek)/;
 
 /* ---- building steps ---- */

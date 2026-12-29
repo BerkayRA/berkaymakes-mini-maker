@@ -5,3 +5,4 @@
 .ftr{padding:8px 12px 12px;display:grid;gap:6px}.ftr .seg button{min-width:0;padding-left:6px;padding-right:6px}.ftr .seg b{margin-right:3px}.ftr .note.ok{color:var(--ok,#7fbf7f)}
 @media (max-width:640px){.ftg{grid-template-columns:1fr}.ftc canvas{height:100px}}
 .ftm{justify-self:start}
+.ftgh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px}.ftest .ftgh .lab{margin:0}.ftgh button{white-space:nowrap;flex:none}

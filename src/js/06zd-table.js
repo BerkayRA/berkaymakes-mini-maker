@@ -2,6 +2,8 @@
    Flat walls are drawings of stones, TH.u mm for one pixel: a dark plate, and the stones stand out of it (kind `panel`). What stands upright on the plate has its stones cut in course by course (kinds `tray`, `rail`, `post`).
    Everything holds together by tongues and grooves; nothing needs supports. */
 const TH = {u:1.2, k:3, t:2.4, r:0.8, q:0.4, f:0.06, gz:1.4, course:5, skin:0.6};      // pixel, its size in finest steps, plate, stones, finest step of an outline, room at every edge of a joint, depth of a groove, pixels of one row of stones, the thin layer that lets light through
+/* how wide a groove for a wall of TH.t mm is: 0.3 mm of room, and more or less with the joints that were chosen under Test prints */
+const thRoom = f => +(TH.t + 0.3 + (f - TH.f) * 3).toFixed(2);
 Object.assign(MORE, {panel:{n:'Flat piece', h:[150, 5, 250], u:1.2, t:2.4, r:0.8, f:0.06, e:'', g:'', p:'', c:'', x:'', m:'', b:'', d:'', q:'', v:'', l:'', k:'', z:'', w:0, i:0}, tray:{n:'Dice tray', h:[20, 8, 40], c:2.4, g:0, t:2}, rail:{n:'Rail for the turn order', h:[14, 10, 30], l:200, s:1}, post:{n:'Tower between two walls', h:[160, 20, 240], a:135, e:0, p:1, c:0}});
 for (const k of ['panel', 'tray', 'rail', 'post']) { KINDS[k] = MORE[k].n; FLAT[k] = NOCLASS[k] = 1; }
 const TH_COL = {k:['Lines', '#111111'], a:['Stone', '#8c8c8c'], b:['Second stone', '#8c8c8c'], y:['Light', '#f2b632'], r:['Banner', '#b3242a'], w:['Wood', '#8a5a34'], e:['Ivy', '#2f7d3b']};

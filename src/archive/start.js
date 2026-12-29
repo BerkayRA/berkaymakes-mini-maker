@@ -1,6 +1,6 @@
 /* ================= the suite's locked files, offline copies, layouts, start ================= */
 const PARTS = 'forge-parts-v1', partFull = f => new URL(partURL(f), document.baseURI).href;
-async function forgeFams() { await lockReady; if (!(await lockGate('gallery'))) return null; const I = JSON.parse(new TextDecoder().decode(await openEnc('index.enc', LOCK_KEY))); return I.fams.map(f => Object.assign(f, {load: async () => JSON.parse(new TextDecoder().decode(await openEnc(f.k + '.enc', LOCK_KEY)))})); }
+async function forgeFams() { await lockReady; if (!(await lockGate('gallery'))) return null; const I = JSON.parse(new TextDecoder().decode(await openEnc('index.enc', LOCK_KEY))); return I.fams.filter(f => !SOLO || FORGE_FILES[f.k + '.enc']).map(f => Object.assign(f, {load: async () => JSON.parse(new TextDecoder().decode(await openEnc(f.k + '.enc', LOCK_KEY)))})); }
 let offRun = 0;
 async function offDraw() {
   const my = ++offRun, box = document.createElement('div'), have = new Set(); try { const c = await caches.open(PARTS); for (const r of await c.keys()) have.add(r.url); } catch (e) {} const P = window.FORGE_PARTS || {}, base = ['index.enc'];
@@ -29,13 +29,14 @@ function swStart() {
 /* the rows for a table when this page is exported on claude.ai */
 addEventListener('claude:export', e => { const D = F.D; if (D && e.detail && e.detail.setRows) e.detail.setRows('#list', D.groups.flatMap(g => g.cards.flatMap(c => c.versions.map(v => ({Group: g.name, Set: c.title, Version: v.ver, Built: v.when, Status: v.status || '', Figures: String(v.n), Note: v.note || ''}))))); });
 
-if (!FORGE) { root.classList.add('alone'); $('langBtn').hidden = false; $('themeBtn').hidden = ARC.mode === 'artifact'; const t = ARC.mode === 'offline' && lsGet('forge-theme'); if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t); if (ARC.mode === 'offline' && FOLDER && FOLDER.forge) { $('toForge').hidden = false; $('toForge').href = APP + '#home'; } } if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');
+const FILE = ARC.mode === 'offline' || !!window.FORGE_FILES;      // a page that is a file on a computer
+if (!FORGE || FILE) { root.classList.add('alone'); $('langBtn').hidden = false; $('themeBtn').hidden = ARC.mode === 'artifact'; const t = FILE && lsGet('forge-theme'); if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t); if (FILE && FOLDER && FOLDER.forge) { $('toForge').hidden = false; $('toForge').href = APP + '#home'; } } if (!matchMedia('(any-pointer: fine)').matches) root.classList.add('touch');
 if (location.hostname === 'localhost') window.__arc = {ev: s => eval(s)};      // tests only
 applyLang(); applyForm(); $('list').innerHTML = `<div class="await"><i></i><span>${esc(T('Opening the archive…'))}</span></div>`;
 async function begin() {
   if (FORGE) { let l = null; try { l = await forgeFams(); } catch (e) { console.error(e); $('list').innerHTML = `<p class="empty">${esc(T(navigator.onLine === false ? 'The archive is not kept on this device yet. Open it once with a connection.' : 'The archive could not be loaded. Try again in a moment.'))}</p>`; return; }
-    if (!l) { $('list').innerHTML = `<div class="empty"><p>${esc(T('The archive opens with the Gallery password.'))}</p><button type="button" class="primary" id="unlockBtn">${ic('unlock')}<span>${esc(T('Unlock'))}</span></button></div>`; $('unlockBtn').onclick = begin; root.classList.add('shut'); return; } root.classList.remove('shut'); F.all = l; $('offBtn').hidden = !('caches' in window); }
+    if (!l) { $('list').innerHTML = `<div class="empty"><p>${esc(T('The archive opens with the Gallery password.'))}</p><button type="button" class="primary" id="unlockBtn">${ic('unlock')}<span>${esc(T('Unlock'))}</span></button></div>`; $('unlockBtn').onclick = begin; root.classList.add('shut'); return; } root.classList.remove('shut'); F.all = l; $('offBtn').hidden = FILE || !('caches' in window); }
   else if (ARC.mode === 'offline') { const d = JSON.parse($('arcData').textContent); F.all = [{t: ARC.t, k: d.k || 'a', load: async () => d}]; } else F.all = ARC.fams.map(f => ({t: f.t, k: f.k || 'a', u: f.self ? null : f.u, load: f.self ? async () => (await fetch('data.json')).json() : null}));
   const h = decodeURIComponent(location.hash.slice(1)), at = h && h !== 'offline' ? hashGo(h) : null; let i = at ? at.i : F.all.findIndex(f => (ARC.mode === 'artifact' ? !f.u : f.k === lsGet('forge-arc-fam'))); await family(i < 0 ? 0 : i, at); if (h === 'offline' && !$('offBtn').hidden) $('offBtn').click(); swStart(); if (document.fonts) document.fonts.ready.then(fitBar);
 }
-if (ARC.mode === 'offline' && document.readyState === 'loading') addEventListener('DOMContentLoaded', begin); else begin();      // an offline copy carries its files after this script
+if (FILE && document.readyState === 'loading') addEventListener('DOMContentLoaded', begin); else begin();      // an offline copy carries its files after this script

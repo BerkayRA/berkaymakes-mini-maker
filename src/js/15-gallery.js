@@ -7,10 +7,12 @@ const galDigit = (str, i) => { const ch = str.charCodeAt(i); return ch === 46 ? 
 const galJSON = async url => JSON.parse(new TextDecoder().decode(await openEnc(url, LOCK_KEY)));
 function galLoad() {
   if (GAL.data) return Promise.resolve(GAL.data);
-  if (!GAL.loading) GAL.loading = galJSON('gallery.enc').then(async j => { await fixLoad(); fixOn(j.models, ''); return GAL.data = j; }).catch(e => { GAL.loading = null; throw e; });
+  if (!GAL.loading) GAL.loading = galJSON('gallery.enc').then(async j => { if (SOLO && !OPEN) galInside(j); await fixLoad(); fixOn(j.models, ''); return GAL.data = j; }).catch(e => { GAL.loading = null; throw e; });
   return GAL.loading;
 }
 /* big collections come in parts ("chunks"), loaded only when needed; several parts of one set show a version picker */
+/* an offline file holds the newest version of every collection: what is not in it is not listed either */
+function galInside(j) { j.chunks = j.chunks.filter(c => FORGE_FILES[c.f]); j.sculpts = (j.sculpts || []).filter(s => FORGE_FILES[s.f]); const has = new Set([...j.models.map(m => m.s), ...j.chunks.map(c => c.s)]); j.sets = j.sets.filter(s => has.has(s.k)); }
 const galChunksOf = set => (GAL.data && GAL.data.chunks || []).filter(c => set === 'all' ? c.a : c.s === set);
 const galWithFavs = () => (GAL.data && GAL.data.chunks || []).filter(c => c.a || [...FAV].some(k => k.startsWith(`s:${c.v || 'vintage/' + c.l}/`)));      // starred minis of the experimental sets count too
 const galCurChunk = set => { const cs = galChunksOf(set); return cs.find(c => c.id === GAL.ver[set]) || cs[0]; };

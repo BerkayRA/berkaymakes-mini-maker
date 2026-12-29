@@ -7,10 +7,14 @@
       <div><div class="lab">Theme</div><div class="seg wide" id="themeSw" role="group" aria-label="Theme"><button type="button" data-t="dark">{{i:moon}}<span>Forge</span></button><button type="button" data-t="light">{{i:sun}}<span>Parchment</span></button><button type="button" data-t="auto"><span data-tip="themeAuto">Auto</span></button></div></div>
     </section>
     <section class="panel setcard"><h2>Offline copy</h2>
+      <div id="offLock" class="stack tight" hidden></div>
+      <div id="offOpen" class="stack tight">
       <p class="note" id="offText"></p>
       <div id="offParts" class="stack tight"></div>
+      <div id="offFiles" class="stack tight" hidden></div>
       <div class="row"><button type="button" id="offInstall" hidden>{{i:down}}<span>Install the app</span></button><button type="button" id="offCheck">Check for an update</button></div>
       <p class="note" id="offMsg" role="status"></p>
+      </div>
     </section>
     </div>
     <div class="setcol">

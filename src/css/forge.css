@@ -95,7 +95,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events
 .sub>summary::-webkit-details-marker{display:none}.sub>summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-45deg);margin:0 4px 0 2px;transition:transform .15s}
 .sub[open]>summary::before{transform:rotate(45deg)}
 .note{font-size:.9em;color:var(--mute);line-height:1.38}
-.badge{display:inline-flex;align-items:center;gap:5px;font:500 11.5px/1 var(--mono);padding:4px 7px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;font:500 11.5px/1 var(--mono);padding:4px 7px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.bad{color:var(--bad)}.badge.acc{color:var(--acc);border-color:var(--acc)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(127,127,127,.5)}
 .sws{display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}.sws i{flex:1}

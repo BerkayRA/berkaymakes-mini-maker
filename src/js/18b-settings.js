@@ -9,19 +9,19 @@ function settingsDraw() {
   if (OPEN) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T('This is your own offline copy: nothing in it needs a password, so keep the file to yourself.'); box.append(p); }
   else { if (!window.FORGE_LEAN) line('Gallery', !!LOCK_KEY, 'gallery', 'The BerkayMakes collections, their earlier versions and the Archive'); line('Print files', !!XKEY, 'print', 'STL, 3MF and Bambu Studio projects');
     if (LOCK_KEY || XKEY) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic('lock') + `<span>${esc(T('Forget the passwords on this device'))}</span>`; b.onclick = () => { lockForget(); settingsDraw(); toast(T('Locked.')); }; box.append(b); } }
-  offDraw(); cuDraw();
+  offDraw(); ofDraw(); cuDraw();
 }
 onShow.settings = settingsDraw; document.addEventListener('forge-lock', () => { if (VIEW === 'settings') settingsDraw(); });
 $('bkSave').onclick = backupSave; $('bkLoad').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fileImport(f); };
 
-/* ---- the offline copy: the app keeps itself; collections are kept when you ask, or as you open them ---- */
+/* ---- the offline copy: the app keeps itself; collections are kept when you ask, or as you open them. The whole section opens with the Gallery password ---- */
 const PARTS = 'forge-parts-v1';
 const mb = b => b > 1e6 ? T('{0} MB', (b / 1e6).toFixed(b > 1e7 ? 0 : 1)) : T('{0} KB', Math.max(1, Math.round(b / 1e3)));
 async function partHave() { try { const c = await caches.open(PARTS), s = new Set(); for (const r of await c.keys()) s.add(r.url); return s; } catch (e) { return new Set(); } }
 const partFull = f => new URL(partURL(f), document.baseURI).href;
 let offRun = 0;
 async function offDraw() {
-  const my = ++offRun;
+  const my = ++offRun, shut = !LOCK_KEY && !SOLO, lock = $('offLock'); $('offOpen').hidden = shut; lock.hidden = !shut; lock.innerHTML = ''; if (shut) { const r = el$('div', 'lockline', `${ic('lock')}<span class="grow"><b>${esc(T('Locked'))}</b><small>${esc(T('This part opens with the Gallery password.'))}</small></span>`), b = el$('button', '', esc(T('Unlock'))); b.type = 'button'; b.onclick = async () => { await lockGate('gallery'); settingsDraw(); }; r.append(b); lock.append(r); return; }
   const file = location.protocol === 'file:', sw = 'serviceWorker' in navigator && !file; $('offCheck').hidden = !sw;
   $('offText').textContent = T(file ? 'This is the offline file: everything it needs is inside it.' : OFF.ready ? 'The app is saved on this device and opens without a connection.' : sw ? 'The app is being saved on this device.' : 'This browser cannot keep an offline copy. Use the offline file instead.');
   $('offInstall').hidden = !OFF.prompt; const box = $('offParts'); box.innerHTML = '';

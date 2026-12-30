@@ -2,7 +2,7 @@
 const TD = {l:null, due:0};
 const tdDay = () => new Date().toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {weekday:'long', day:'numeric', month:'long'});
 const tdOpen = (tab, then) => { SHOP.tab = tab; go('workshop'); shopDraw(); if (then) then(); };
-const tdLoad = () => Promise.all([admLoad().then(A => A && A.crgDays()), plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
+const tdLoad = () => Promise.all([admLoad().then(A => A && Promise.all([A.crgDays(), A.lauPref()])), plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
 function tdList() {
   const out = [], add = (icon, t, s, act, hot) => out.push({icon, t, s, act, hot:!!hot}), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = s => Math.round((new Date(s + 'T00:00').getTime() - d0.getTime()) / 864e5), some = l => l.slice(0, 3).join(', ') + (l.length > 3 ? ' + ' + (l.length - 3) : '');
   const till = mktNow(); if (till) add('stand', T('The till is open: {0}', till.n || T('Market day')), T('{0} sales so far', (till.sales || []).length), () => tdOpen('stock', mktOpen), true);
@@ -13,6 +13,8 @@ function tdList() {
   // orders
   for (const o of SHOP.orders.filter(o => o.st !== 'done' && o.due).sort((a, b) => a.due < b.due ? -1 : 1)) { const k = day(o.due); if (k > 3) continue; const n = o.l.reduce((s, x) => s + x.q, 0), who = o.who || T('an order'); add('heart', k < 0 ? T('{0}: {1} days late', who, -k) : k === 0 ? T('{0}: due today', who) : k === 1 ? T('{0}: due tomorrow', who) : T('{0}: due in {1} days', who, k), [T('{0} minis', n), T(OST.find(x => x[0] === o.st)[1])].join(' · '), () => tdOpen('orders', () => shOrderOpen(o)), k <= 0); }
   { const l = SHOP.orders.filter(o => o.st === 'new' && !o.due); if (l.length) add('heart', T(l.length === 1 ? '1 new order without a date' : '{0} new orders without a date', l.length), some(l.map(o => o.who || '?')), () => tdOpen('orders')); const u = SHOP.orders.filter(o => o.st === 'done' && !o.paid && +o.price > 0); if (u.length) add('coin', T('Not paid yet: {0}', money(u.reduce((s, o) => s + +o.price, 0))), some(u.map(o => o.who || '?')), () => tdOpen('orders')); }
+  // the posts of a launch
+  if (ADM) for (const q of ADM.lauToday()) add('spark', q.t, q.s, q.run, q.hot);
   // what goes out of the house, and customers who do not know it yet
   if (ADM) { const {crgWait, crgWhen, crgNext, crgGone} = ADM, l = crgWait(); if (l.length) add('carton', T(l.length === 1 ? '1 parcel waits for the cargo' : '{0} parcels wait for the cargo', l.length), crgWhen() || some(l.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen()), crgNext() === 0); const u = crgGone().filter(o => !o.sh.told); if (u.length) add('chat', T('Tell the customer that the parcel is on its way'), some(u.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen())); }
   // shelves

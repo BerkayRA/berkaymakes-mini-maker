@@ -8,7 +8,7 @@ const money = (v, cur = CALC.cur) => { const n = loc((Math.abs(v) >= 100 || Math
 const kgPrice = f => f && f.price > 0 ? +f.price : +CALC.kg || 0;
 const moneyFor = l => { const v = l.reduce((s, [f, g]) => s + g * kgPrice(f) / 1000, 0); return v > 0 ? money(v) : ''; };
 function shopLoad() { return SHOP.ready || (SHOP.ready = Promise.all([shelfLoad(), kvGet('calc'), kvGet('orders', []), kvGet('printed', []), apLoad()]).then(([, c, o, l]) => { Object.assign(CALC, c || {}); SHOP.orders = Array.isArray(o) ? o : []; for (const x of SHOP.orders) if (x.st === 'done' && !x.dn) x.dn = (x.due ? new Date(x.due + 'T12:00').getTime() : 0) || x.t; SHOP.log = Array.isArray(l) ? l : []; })); }
-const calcSave = () => kvSet('calc', Object.assign({}, CALC)), orderSave = () => { for (const o of SHOP.orders) if (o.st !== 'done') delete o.dn; else if (!o.dn) o.dn = Date.now(); stkOrders();      /* dn: the day it was delivered */ return kvSet('orders', SHOP.orders); };
+const calcSave = () => { if (PDU.l.length) pdFresh(); return kvSet('calc', Object.assign({}, CALC)); }, orderSave = () => { for (const o of SHOP.orders) if (o.st !== 'done') delete o.dn; else if (!o.dn) o.dn = Date.now(); stkOrders();      /* dn: the day it was delivered */ return kvSet('orders', SHOP.orders); };
 const el$ = (t, cl, h) => { const e = document.createElement(t); if (cl) e.className = cl; if (h !== undefined) e.innerHTML = h; return e; };
 const btn$ = (lab, icn, fn, cl) => { const b = el$('button', cl || '', (icn ? ic(icn) : '') + (lab ? `<span>${esc(T(lab))}</span>` : '')); b.type = 'button'; b.onclick = fn; return b; };
 const day = t => new Date(t).toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {day:'numeric', month:'short', year:'numeric'});

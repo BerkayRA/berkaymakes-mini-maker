@@ -6,8 +6,9 @@ const shpLoad = () => SHP.ready || (SHP.ready = kvGet('shoppage').then(o => { if
 /* the products in the order of the page; new ones stand at the end */
 const shpAll = () => { const o = SHP.o.ord, at = p => { const i = o.indexOf(p.id); return i < 0 ? 1e6 + PDU.l.indexOf(p) : i; }; return PDU.l.slice().sort((a, b) => at(a) - at(b)); }, shpSet = p => SHP.o.g[p.id] || SHP_AT[p.k] || 'gift';
 /* the tool of a product works with its recipe while fn runs; everything is put back afterwards */
-async function pdWith(p, fn) {
-  await Promise.all([pdLoad(), cpsFonts()]); if (PDU.D) PDU.D.close(); if (PDU.shut) await PDU.shut; const k = p.k, kk = PDU.k, mm = PDU.minis, was = {}; for (const a of ['num', 'off', 'own', 'name', 'way']) was[a] = PDU[a][k]; PDU.k = k; PDU.ph = await pdpLoad(p); await pdLend(k, p.r); for (const [a, b] of [['num', p.num], ['off', p.off], ['own', p.own], ['name', p.n], ['way', p.way]]) if (b !== undefined) PDU[a][k] = pdCopy(b);
+async function pdWith(p, fn) { await Promise.all([pdLoad(), cpsFonts()]); return pdAlone(() => pdInside(p, fn)); }
+async function pdInside(p, fn) {
+  const k = p.k, kk = PDU.k, mm = PDU.minis, was = {}; for (const a of ['num', 'off', 'own', 'name', 'way']) was[a] = PDU[a][k]; PDU.k = k; PDU.ph = await pdpLoad(p); await pdLend(k, p.r); for (const [a, b] of [['num', p.num], ['off', p.off], ['own', p.own], ['name', p.n], ['way', p.way]]) if (b !== undefined) PDU[a][k] = pdCopy(b);
   try { await pdPrepare(); return await fn(); } finally { pdFree(); PDU.ph = []; await pdBack(k); for (const a of Object.keys(was)) if (was[a] === undefined) delete PDU[a][k]; else PDU[a][k] = was[a]; PDU.k = kk; PDU.minis = mm; }
 }
 /* the words of a product, as they stand in its window: the title, the lines below it, and the points */
@@ -17,11 +18,16 @@ const shpBase = p => { const a = shpWords(p, 'tr'), b = shpWords(p, 'en'); retur
 const shpHead = l => ({v:1, shop:1, made:new Date().toISOString().slice(0, 10), t:SHP.o.t, p:SHP.o.p, note:SHP.o.note, ig:SHP.o.ig.trim().replace(/^@/, ''), wa:CP.o.wa.replace(/\D/g, ''), em:CP.o.em.trim(), pr:SHP.o.pr ? 1 : 0, hero:[], l});
 /* everything with its small pictures, to look at it at once */
 const shpQuick = () => { const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), o = shpHead(l.map(p => Object.assign(shpBase(p), {i:[{s:p.th, w:300, h:300, r:p.ph && p.ph.length ? 1 : 0, m:p.ph && p.ph.length ? 0 : 1}], u:MTO_KIND[p.k] && SHP.o.ch[p.id] !== 0 ? SITE + 'make/' : ''}))); return o; };
+/* the pictures of a product on the page: its photos, and as long as the most important ones are missing the computer pictures in their place */
+function shpPicks() {
+  const ph = PDU.ph.map((_, i) => 'ph' + i).filter(pdOn), has = s => ph.some(k => pdpNo(k).s === s); if (!ph.length) return ['front', pdMore() ? 'more' : 'turn', 'scene', 'size'];
+  const l = pdpLead() ? ph : ['front', ...ph]; if (l.length < 4 && !has('size')) l.push('size'); return l.slice(0, 6);
+}
 /* the page with all of its pictures in full. say(done, all) */
 async function shpMake(say) {
   const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), out = [], hero = [], pic = async (c, r, m) => ({b:await new Promise(q => c.toBlob(q, 'image/jpeg', 0.84)), w:c.width, h:c.height, r:r ? 1 : 0, m:m ? 1 : 0}); let n = 0;
   for (const p of l) { say(n++, l.length); await new Promise(r => setTimeout(r, 20)); await pdWith(p, async () => {
-    if (!p.w) p.w = {tr:pdText('tr'), en:pdText('en')}; const q = shpBase(p), ph = PDU.ph.map((_, i) => 'ph' + i).filter(pdOn), more = pdMore() ? 'more' : 'turn', ks = ph.length ? [...ph.slice(0, 4), ...(ph.length < 4 ? ['size'] : [])] : ['front', more, 'scene', 'size']; for (const k of ks) q.i.push(await pic(pdShot(k, 900, 900), pdpNo(k) || k === 'scene', !pdpNo(k) && k !== 'scene')); if (hero.length < 3) hero.push(await pic(pdShot(ph.length ? ph[0] : 'scene', 1000, 900), 1));
+    if (!p.w) p.w = {tr:pdText('tr'), en:pdText('en')}; const q = shpBase(p), ks = shpPicks(), ph = ks.filter(pdpNo), big = ks.length > 4 ? 800 : 900; for (const k of ks) q.i.push(await pic(pdShot(k, big, big), pdpNo(k) || k === 'scene', !pdpNo(k) && k !== 'scene')); if (hero.length < 3) hero.push(await pic(pdShot(ph.length ? ph[0] : 'scene', 1000, 900), 1));
     if (MTO_KIND[p.k] && SHP.o.ch[p.id] !== 0) q.u = await mtoLink(p, mtoSet(p)); out.push(q); }); }
   say(n, l.length); await pdListKeep(); const o = shpHead(out); o.hero = hero; return o;
 }
@@ -42,7 +48,7 @@ async function shpFiles(how, say) {
   for (const [q] of all) { q.s = await shpUrl(q.b); delete q.b; } return how === 'data' ? {name:'BerkayMakes shop data.json', blob:new Blob([JSON.stringify(o)], {type:'application/json'})} : {name:'BerkayMakes shop.html', blob:new Blob([shpHtml(o, await shpFonts())], {type:'text/html'})};
 }
 /* one product of every kind that is not there yet, as its window is set up */
-async function shpFill(say) { const l = Object.keys(PDK).filter(k => !PDU.l.some(p => p.k === k)); let n = 0; await cpsFonts(); if (PDU.D) PDU.D.close(); if (PDU.shut) await PDU.shut; for (const k of l) { say(n++, l.length); await new Promise(r => setTimeout(r, 20)); try { PDU.k = k; PDU.ph = []; await pdPrepare(); await pdRecord(null); } catch (e) { console.warn(k, e); } finally { pdFree(); } } say(n, l.length); }
+async function shpFill(say) { const l = Object.keys(PDK).filter(k => !PDU.l.some(p => p.k === k)); let n = 0; await cpsFonts(); await pdAlone(async () => { for (const k of l) { say(n++, l.length); await new Promise(r => setTimeout(r, 20)); try { PDU.k = k; PDU.ph = []; await pdPrepare(); await pdRecord(null); } catch (e) { console.warn(k, e); } finally { pdFree(); } } }); say(n, l.length); }
 
 /* ---- the window ---- */
 async function shpOpen() {
@@ -56,7 +62,7 @@ async function shpOpen() {
       const r = el$('div', 'shpp' + (o.off.includes(p.id) ? ' off' : '')), c = document.createElement('input'), s = document.createElement('select'), mv = (d, n) => { const b = btn$('', 'chevd', () => { const a = l.map(q => q.id); a.splice(i + d, 0, a.splice(i, 1)[0]); o.ord = a; set(); draw(); }, d < 0 ? 'icon shpu' : 'icon'); b.disabled = i + d < 0 || i + d >= l.length; b.title = T(n); b.setAttribute('aria-label', pdNameOf(p) + ': ' + T(n)); return b; }; c.type = 'checkbox'; c.checked = !o.off.includes(p.id); c.setAttribute('aria-label', T('On the page: {0}', pdNameOf(p))); c.onchange = () => { o.off = o.off.filter(q => q !== p.id); if (!c.checked) o.off.push(p.id); set(); draw(); };
       for (const [k, n] of Object.entries(SHP_G)) s.append(new Option(T(n), k)); s.value = shpSet(p); s.setAttribute('aria-label', pdNameOf(p) + ': ' + T('Section')); s.onchange = () => { o.g[p.id] = s.value; set(); }; const t = el$('div', 'grow', `<b>${esc(pdNameOf(p))}</b><small>${esc([shpPrice(p), p.ph && p.ph.length ? T('with a real photo') : T('computer picture')].filter(Boolean).join(' · '))}</small>`), ph = btn$('', 'photo', async () => { if (await pdpQuick(p)) { set(); draw(); } }, 'icon'); ph.title = T('Photo of the finished piece'); ph.setAttribute('aria-label', pdNameOf(p) + ': ' + T('Photo of the finished piece')); r.append(c, pdTh(p, 44, 44), t, ph, mv(-1, 'Further up'), mv(1, 'Further down'), s); list.append(r);
     }
-    R_.append(tbLab(l.length ? T('{0} of {1} products are on the page', on.length, l.length) : T('The products'), l.length ? list : el$('p', 'note', esc(T('There is no product yet. The Forge can make one of every kind for you, with pictures and words. Later you take out what you do not want to sell.'))))); if (l.length) R_.append(el$('p', 'note', esc(T('The first three products of the list also stand at the top of the page.'))));
+    R_.append(tbLab(l.length ? T('{0} of {1} products are on the page', on.length, l.length) : T('The products'), l.length ? list : el$('p', 'note', esc(T('There is no product yet. The Forge can make one of every kind for you, with pictures and words. Later you take out what you do not want to sell.'))))); if (l.length) { const r = el$('div', 'row wrap'); r.append(btn$('Photo day', 'photo', () => phdOpen(), 'ghost')); R_.append(el$('p', 'note', esc(T('The first three products of the list also stand at the top of the page.'))), r); }
     if (kinds.length) { const b = btn$(l.length ? T('Add the other {0} kinds', kinds.length) : T('Make one of every kind'), 'spark', async () => { b.disabled = true; busy = 1; try { await shpFill((n, all) => { b.querySelector('span').textContent = T('{0} of {1}…', Math.min(n + 1, all), all); }); } finally { busy = 0; } if (alive) { set(); draw(); } }, l.length ? 'ghost' : 'primary'); R_.append(b); }
     const two = (a, b) => { const t = el$('div', 'two'); t.append(a, b); return t; }; R_.append(tbLab('The words on top', two(tx('Heading, Turkish', o.t, 'tr', {max:80}), tx('Heading, English', o.t, 'en', {max:80}))), two(tx('Words below it, Turkish', o.p, 'tr', {max:300}), tx('Words below it, English', o.p, 'en', {max:300})), two(tx('A line about delivery, Turkish', o.note, 'tr', {max:200, ph:'Bir hafta içinde kargoda'}), tx('A line about delivery, English', o.note, 'en', {max:200, ph:'Sent within a week'})));
     R_.append(tbLab('How customers reach you', two(shField('Your WhatsApp number, for the answer', 'text', CP.o.wa, v => { CP.o.wa = v; see(); }, {live:true, max:20, ph:'90 5…'}), shField('Your e-mail, for the answer', 'text', CP.o.em, v => { CP.o.em = v; see(); }, {live:true, max:80, ph:'name@example.com'}))), tx('Your name on Instagram', o, 'ig', {max:40, ph:'berkaymakes'}), shChk('Show the prices', o.pr, v => { o.pr = v; set(); }));

@@ -96,7 +96,7 @@ function pdWords(l, F = PDU.plan) {
 const pdText = l => (PDU.own[PDU.k] || {})[l] || pdWords(l);
 
 /* ================= the pictures ================= */
-const PD_PIC = {front:'Front', turn:'Turned', more:'', scene:'In a scene', parts:'What is in the box', size:'True size', info:'The facts'}, pdPicName = k => k === 'more' ? pdMore() : pdpNo(k) ? T('Photo') + (PDU.ph.length > 1 ? ' ' + (+k[2] + 1) : '') : PD_PIC[k], pdPics = () => [...PDU.ph.map((_, i) => 'ph' + i), ...Object.keys(PD_PIC).filter(k => k !== 'more' || pdMore())];
+const PD_PIC = {front:'Front', turn:'Turned', more:'', scene:'In a scene', parts:'What is in the box', size:'True size', info:'The facts'}, pdPicName = k => k === 'more' ? pdMore() : pdpNo(k) ? pdpNo(k).s ? T('Photo') + ' · ' + T(pdpNo(k).s === 'more' ? pdMore() : PHD_N[pdpNo(k).s] || '') : T('Photo') + (PDU.ph.length > 1 ? ' ' + (+k[2] + 1) : '') : PD_PIC[k], pdPics = () => [...PDU.ph.map((_, i) => 'ph' + i), ...Object.keys(PD_PIC).filter(k => k !== 'more' || pdMore())];
 function pdGroup(m) { return PDU.g[m] || (PDU.g[m] = m === 2 ? pdK().sg() : pdK().g(m)); }      // 2: the thing alone, without pencils or books, to measure it
 function pdFree() { const K = pdK(); PDU.g.forEach(g => { if (!g) return; if (g.userData.S) ogFree(g.userData.S); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }); PDU.g = [null, null, null]; if (K && K.end) K.end(); SP.key = ''; OGV.g = null; SC.dirty = true; }
 /* a view of it: {c the picture, at(x, y, z) where a point of the group is seen} */
@@ -157,6 +157,9 @@ const pdCopy = v => typeof structuredClone === 'function' ? structuredClone(v) :
 async function pdAgain(K) { const o = K.o(); if (o.cols) o.cols = {}; o.ready = null; if (o === CAI) CAC.ready = null; await K.load(); }
 /* the tool of a kind works with a recipe until pdBack is called */
 async function pdLend(k, r) { const K = PDK[k]; if (!K.kv) { PDU.minis = (r.minis || []).map(docUnpack).filter(Boolean); return; } if (!KV_ALT.has(K.kv)) { await K.load(); await K.keep(); } KV_ALT.set(K.kv, pdCopy(Object.assign({}, await kvGet(K.kv), r))); await pdAgain(K); }
+/* only one product at a time borrows the settings of its tool. Whoever comes next waits until they are back, and closes the window of the product if there is one */
+async function pdFreed() { for (;;) { if (PDU.run) { await PDU.run; continue; } if (PDU.D) PDU.D.close(); if (!PDU.shut) return; const s = PDU.shut; await s; if (PDU.shut === s) PDU.shut = null; } }
+async function pdAlone(fn) { await pdFreed(); let end; PDU.run = new Promise(r => { end = r; }); try { return await fn(); } finally { PDU.run = null; end(); } }
 async function pdBack(k) { const K = PDK[k]; if (!K || !K.kv || !KV_ALT.has(K.kv)) return; KV_ALT.delete(K.kv); await pdAgain(K); }
 /* the parts of a product that was kept, or that a customer has made their own */
 async function pdItemsFor(p) { await pdLoad(); if (PDU.D) PDU.D.close(); await pdLend(p.k, p.r); try { const K = PDK[p.k]; await K.load(); return pdSame(K.items()).map(({d, q}) => ({d, q})); } finally { await pdBack(p.k); } }

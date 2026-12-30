@@ -24,5 +24,5 @@ function tapeMoved() {
     if (TAPE.ix.length > TAPE_MAX) { TAPE.f = null; tapeBase(); return; } clearTimeout(TAPE.t); TAPE.t = setTimeout(() => { if (TAPE.st.length > 1) kvSet('tape:now', tapePack()); }, 1500);
   } catch (e) { console.warn(e); }
 }
-/* kept with the mini; the 80 newest tapes stay */
-async function tapeKeep() { if (!TAPE.f || TAPE.st.length < 4) return; const p = tapePack(), l = (await kvGet('tapes', [])).filter(x => x !== p.sig); l.push(p.sig); for (const s of l.splice(0, Math.max(0, l.length - 80))) await dbDel('kv', 'tape:' + s); await kvSet('tape:' + p.sig, p); await kvSet('tapes', l); }
+/* kept with the mini; the 300 newest tapes stay. least: how many strokes it takes; a correction is kept from the first one on, because the recording can bring it back (15f-find.js) */
+async function tapeKeep(least = 3) { if (!TAPE.f || TAPE.st.length <= least) return; const p = tapePack(), l = (await kvGet('tapes', [])).filter(x => x !== p.sig); l.push(p.sig); for (const s of l.splice(0, Math.max(0, l.length - 300))) await dbDel('kv', 'tape:' + s); await kvSet('tape:' + p.sig, p); await kvSet('tapes', l); }

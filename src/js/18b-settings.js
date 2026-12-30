@@ -12,7 +12,7 @@ function settingsDraw() {
   offDraw(); ofDraw(); cuDraw();
 }
 onShow.settings = settingsDraw; document.addEventListener('forge-lock', () => { if (VIEW === 'settings') settingsDraw(); });
-$('bkSave').onclick = backupSave; $('bkLoad').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fileImport(f); };
+$('setFind').onclick = () => lostOpen(); $('bkSave').onclick = backupSave; $('bkLoad').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fileImport(f); };
 
 /* ---- the offline copy: the app keeps itself; collections are kept when you ask, or as you open them. The whole section opens with the Gallery password ---- */
 const PARTS = 'forge-parts-v1';

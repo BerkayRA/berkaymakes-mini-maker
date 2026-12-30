@@ -6,9 +6,10 @@ const leaLangs = () => ({both:['tr', 'en'], turn:['en', 'tr']})[LEA.lang] || [LE
 const leaDay = () => { const d = new Date(); return [d.getFullYear() % 100, d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join(''); };
 
 /* ---- what a leaflet needs, taken from the tool of the product. src: {k kind, r recipe, id, n, ph …} a product that was kept or a line of an order, or {live: 1} the one whose window is open ---- */
-async function leaTake(src) {
+const leaTake = src => src.live ? leaTook(src) : pdAlone(() => leaTook(src));
+async function leaTook(src) {
   await Promise.all([pdLoad(), leaLoad(), slpLoad(), cpsFonts()]); const live = !!src.live, k = live ? PDU.k : src.k, p = live ? src.p || null : src.w ? src : pdBy(src.id) || null, was = Object.fromEntries(['k', 'ph', 'items', 'plan'].map(q => [q, PDU[q]])), own = Object.fromEntries(['name', 'off', 'way'].map(q => [q, PDU[q][k]]));
-  if (!live) { if (PDU.D) { PDU.D.close(); await PDU.shut; } if (src.r) await pdLend(k, src.r); PDU.k = k; PDU.ph = await pdpLoad(p); if (p) for (const [a, b] of [['off', p.off], ['name', p.n], ['way', p.way]]) if (b !== undefined) PDU[a][k] = pdCopy(b); }
+  if (!live) { if (src.r) await pdLend(k, src.r); PDU.k = k; PDU.ph = await pdpLoad(p); if (p) for (const [a, b] of [['off', p.off], ['name', p.n], ['way', p.way]]) if (b !== undefined) PDU[a][k] = pdCopy(b); }
   try {
     const K = pdK(); if (!live) { await K.load(); pdFree(); PDU.items = pdItems(); PDU.plan = {n:PDU.items.reduce((s, x) => s + x.q, 0), cols:[], by:new Map()}; }
     const built = pdWay() === 'built', x = pdExtras().filter(q => q.on && q.x !== pdHow).map(q => q.x), two = f => ({tr:tIn('tr', f), en:tIn('en', f)}), d = {k, p, src, id:src.id || (p && p.id) || '', n:{tr:pdName('tr'), en:pdName('en')}, cnt:PDU.plan.n, minis:!!K.view, built, x:x.map(q => ({en:q[0], tr:q[1]})), use:two(() => howUse(k).map(t => howT(t))), first:howFirst(k) ? two(() => howT(howFirst(k))) : null, mag:howMag(k) ? two(() => T(HOW_MAG)) : null, as:howAs(k, p || src), steps:[], url:''};

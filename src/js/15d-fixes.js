@@ -1,8 +1,17 @@
 /* ================= your own corrections: a mini of the Gallery, changed in the Pixel Editor and saved in its place =================
    FIX.l: id of the mini -> {n, z, w, h, p, f, b, u: what the Gallery keeps about a mini, t: when it was saved, o: the sign of the drawing it was made from, c: the part of the Gallery it is in}.
-   The corrections stay in this browser and are in the backup; a file takes them to another device or to the workshop. The models of the Gallery carry them, so every tool uses them; the drawing of the Gallery waits in m.was */
+   The corrections stay in this browser, in two places, and are in the backup; a file takes them to another device or to the workshop. The models of the Gallery carry them, so every tool uses them; the drawing of the Gallery waits in m.was */
 const FIX = {l:{}, ready:null, bar:''}, FIX_K = ['n', 'z', 'w', 'h', 'p', 'f', 'b', 'u', 'r'], fixN = () => Object.keys(FIX.l).length, fixWas = m => m.was ? Object.assign({}, m, m.was) : m;
-const fixLoad = () => FIX.ready || (FIX.ready = kvGet('fixes').then(v => { for (const [id, q] of Object.entries(v && v.l || {})) { const c = fixClean(q); if (c) FIX.l[id] = c; } })), fixStore = () => kvSet('fixes', {v:1, l:FIX.l});
+/* the second copy, for the day the store of the browser fails */
+const fixLs = () => { try { const v = JSON.parse(lsGet('forge-fixes') || 'null'); return v && v.l && typeof v.l === 'object' ? v : null; } catch (e) { return null; } };
+const fixLoad = () => FIX.ready || (FIX.ready = kvGet('fixes').then(v => { const q = fixLs(); if (q && (+q.at || 0) > (+(v && v.at) || 0)) v = fixJoin(v, q); for (const [id, q] of Object.entries(v && v.l || {})) { const c = fixClean(q); if (c) FIX.l[id] = c; } }));
+/* what another window has saved comes along. gone: taken back here. false: nothing could be kept */
+async function fixStore(gone = []) {
+  const at = Date.now(), put = v => { const j = fixJoin(v, {l:FIX.l}); for (const id of gone) delete j.l[id]; return Object.assign(j, {at}); }; let v = null, kept = false; try { v = await kvEdit('fixes', put); kept = true; dbStay(); } catch (e) { console.warn(e); } if (!v) v = put(fixLs()); try { localStorage.setItem('forge-fixes', JSON.stringify(v)); kept = true; } catch (e) { lsSet('forge-fixes', null); } fixTake(v.l); return kept;
+}
+/* corrections from another window: on the list, and onto the minis that are loaded */
+function fixTake(l) { let n = 0; for (const [id, q] of Object.entries(l || {})) { const h = FIX.l[id]; if (h && (+h.t || 0) >= (+q.t || 0)) continue; const c = fixClean(q); if (!c) continue; FIX.l[id] = c; n++; for (const m of fixLists().flat()) if (m.id === id) fixPut(m, c); } return n; }
+document.addEventListener('forge-other', async e => { if (e.detail !== 'fixes' || !FIX.ready) return; const v = await kvGet('fixes'); if (v && fixTake(v.l) && VIEW === 'gallery') { galSide(); galRender(true); } });
 /* a correction from a file: only what belongs there */
 function fixClean(q) {
   if (!q || !(q.w > 0 && q.h > 0 && q.w <= 512 && q.h <= 512) || !Array.isArray(q.p) || !q.p.length || q.p.length > 12 || !q.p.every(hexOK)) return null; const n = q.w * q.h, ok = s => typeof s === 'string' && s.length === n && [...s].every(c => { const v = galDigit(c, 0); return v >= 0 && v <= q.p.length; }); if (!ok(q.f) || !ok(q.b)) return null;
@@ -18,7 +27,7 @@ const fixSame = (a, b) => a.n === b.n && (a.z || 'medium') === (b.z || 'medium')
 function fixPut(m, q) { const org = fixWas(m); if (fixSame(org, q)) { fixOff(m); return false; } if (!m.was) { m.was = {}; for (const k of FIX_K) m.was[k] = m[k]; } Object.assign(m, {n:q.n, z:q.z, w:q.w, h:q.h, p:q.p, f:q.f, b:q.b, u:q.u, r:0, fx:q.t, nw:q.o !== fixSign(org) ? 1 : 0}); return true; }
 function fixOff(m) { if (m.was) Object.assign(m, m.was); delete m.was; delete m.fx; delete m.nw; }
 /* every part of the Gallery passes through here when it is loaded. c: which part */
-function fixOn(models, c) { let gone = 0; for (const m of models) m.ck = c; if (fixN()) for (const m of models) { const q = FIX.l[m.id]; if (q && !fixPut(m, q)) { delete FIX.l[m.id]; gone++; } } if (gone) { fixStore(); setTimeout(() => toast(T(gone === 1 ? 'One of your corrections is now part of the Gallery.' : '{0} of your corrections are now part of the Gallery.', gone)), 600); } return models; }
+function fixOn(models, c) { const gone = []; for (const m of models) m.ck = c; if (fixN()) for (const m of models) { const q = FIX.l[m.id]; if (q && !fixPut(m, q)) { delete FIX.l[m.id]; gone.push(m.id); } } if (gone.length) { fixStore(gone); setTimeout(() => toast(T(gone.length === 1 ? 'One of your corrections is now part of the Gallery.' : '{0} of your corrections are now part of the Gallery.', gone.length)), 600); } return models; }
 const fixLists = () => GAL.data ? [GAL.data.models, ...[...GAL.chunks.values()].map(c => c.models || [])] : [];
 /* a drawing as the Gallery keeps it: cut to the figure, only the colours that occur; the back as one sees it */
 function fixPack(d) {
@@ -33,8 +42,8 @@ function fixAsIs(d) { for (const l of fixLists()) { const m = l.find(m => m.id =
 function fixOpen(it) { const d = galDoc(it); d.fix = 1; closeSheet(true); return docOpen(d, 'draw'); }
 async function fixSave() {
   const from = E.from; if (!from) return false; commitFloat(); if (E.pages.back) syncBack(); const q = fixPack(docSnap()); if (!q) { toast(T('Draw something first.')); return false; } let m = null; try { m = await fixModel(from.id, from.c); } catch (e) { console.warn(e); } if (!m) { toast(T('This mini is not in the Gallery any more. Keep it in My minis instead.')); return false; }
-  Object.assign(q, {t:Date.now(), o:fixSign(fixWas(m)), c:from.c || ''}); const on = fixPut(m, q); if (on) FIX.l[m.id] = q; else delete FIX.l[m.id]; await fixStore(); if (E.from) { E.fix = true; E.from.s = docSig(docSnap()); } tapeKeep(); edTouch(); docState();
-  toast(T(on ? 'Saved. The Gallery and all tools use your “{0}” from now on.' : 'This is the drawing of the Gallery again, so there is no correction.', q.n), {id:'keep', label:T('Show'), action:() => fixShow(m)}); return true;
+  Object.assign(q, {t:Date.now(), o:fixSign(fixWas(m)), c:from.c || ''}); const on = fixPut(m, q); if (on) FIX.l[m.id] = q; else delete FIX.l[m.id]; const kept = await fixStore(on ? [] : [m.id]); if (!kept) { toast(T('This browser could not keep your “{0}”. Save it as a file now.', q.n), {id:'keep', sticky:true, label:T('Save as a file'), action:fixFile}); return false; } if (E.from) { E.fix = true; E.from.s = docSig(docSnap()); } tapeKeep(); edTouch(); docState();
+  toast(T(on ? 'Saved in this browser. The Gallery and all tools use your “{0}” from now on.' : 'This is the drawing of the Gallery again, so there is no correction.', q.n), {id:'keep', label:T('Show'), action:() => fixShow(m)}); return true;
 }
 /* go to the mini in the Gallery */
 function fixShow(m) { const c = (GAL.data.chunks || []).find(x => x.id === m.ck); GAL.set = m.s; if (c) GAL.ver[m.s] = c.id; GAL.q = ''; $('galQ').value = ''; GAL.star = false; GAL.size = ''; $('galSize').value = ''; GAL.sel = itSet(m); go('gallery'); galSide(); galRender(); galInfo(GAL.sel); const e = GAL.cards.get(GAL.sel.key + '|' + (m.fx || '')); if (e && e.isConnected) e.scrollIntoView({block:'center'}); }
@@ -56,7 +65,7 @@ function fixInfo(it, box, btn, row) {
   const m = it.m, q = FIX.l[m.id]; if (!m.was || !q) { box.append(btn('Correct this mini', 'pencil', () => fixOpen(it))); return; }
   const p = document.createElement('div'); p.className = 'fixn'; p.innerHTML = `<b>${ic('pencil')}${esc(T('Your correction'))}</b><span>${esc(day(q.t))}${m.nw ? ' · ' + esc(T('The Gallery has a newer drawing by now. Compare them below.')) : ''}</span>`; p.append(row('two', btn('Go on correcting', 'pencil', () => fixOpen(it)), btn('Take the original back', 'undo', () => fixBack(m)))); box.append(p);
 }
-async function fixBack(m) { const q = FIX.l[m.id]; if (!q) return; delete FIX.l[m.id]; fixOff(m); await fixStore(); fixFresh(m); toast(T('The drawing of the Gallery is back.'), {label:T('Undo'), action:async () => { FIX.l[m.id] = q; fixPut(m, q); await fixStore(); fixFresh(m); }}); }
+async function fixBack(m) { const q = FIX.l[m.id]; if (!q) return; delete FIX.l[m.id]; fixOff(m); await fixStore([m.id]); fixFresh(m); toast(T('The drawing of the Gallery is back.'), {label:T('Undo'), action:async () => { FIX.l[m.id] = q; fixPut(m, q); await fixStore(); fixFresh(m); }}); }
 function fixFresh(m) { if (GAL.set === 'fixes' && !fixN()) GAL.set = m ? m.s : 'all'; galSide(); galRender(true); if (m && GAL.sel && GAL.sel.m === m) { const l = galItems().some(i => i.m === m); GAL.sel = l ? itSet(m) : null; galInfo(GAL.sel); if (!GAL.sel) closeSheet(); } }
 /* all corrections as one file, and back from it */
 async function fixFile() { const d = new Date(), z = n => String(n).padStart(2, '0'); await save(`berkaymakes-corrections_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.forge`, new Blob([JSON.stringify({forge:1, kind:'fixes', v:1, made:d.toISOString(), l:FIX.l})], {type:'application/json'}), m => toast(m)); }

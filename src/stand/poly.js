@@ -1,0 +1,15 @@
+/* more of what Safari 9 and older are missing, for the builders */
+(function () {
+  function put(o, n, f) { if (o && !o[n]) try { Object.defineProperty(o, n, {value: f, configurable: true, writable: true}); } catch (e) { o[n] = f; } }
+  var A = Array.prototype, E = window.Element && Element.prototype;
+  put(Object, 'assign', function (t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; if (s !== null && s !== undefined) for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } return t; });
+  put(Object, 'entries', function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); }); put(Object, 'values', function (o) { return Object.keys(o).map(function (k) { return o[k]; }); }); put(Object, 'fromEntries', function (l) { var o = {}; l.forEach(function (e) { o[e[0]] = e[1]; }); return o; });
+  put(A, 'findIndex', function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return i; return -1; }); put(A, 'flat', function () { return A.concat.apply([], this); }); put(A, 'flatMap', function (f) { return A.concat.apply([], this.map(f)); }); put(String.prototype, 'startsWith', function (s) { return this.slice(0, s.length) === s; });
+  put(Math, 'hypot', function () { var s = 0; for (var i = 0; i < arguments.length; i++) s += arguments[i] * arguments[i]; return Math.sqrt(s); }); put(Math, 'cbrt', function (v) { return v < 0 ? -Math.pow(-v, 1 / 3) : Math.pow(v, 1 / 3); }); put(Math, 'sign', function (v) { return v > 0 ? 1 : v < 0 ? -1 : 0; });
+  if (window.NodeList) put(NodeList.prototype, 'forEach', A.forEach);
+  if (E) { var ap = function () { for (var i = 0; i < arguments.length; i++) { var v = arguments[i]; this.appendChild(v && v.nodeType ? v : document.createTextNode(String(v))); } }; put(E, 'append', ap); put(E, 'remove', function () { if (this.parentNode) this.parentNode.removeChild(this); }); }
+  if (typeof Set === 'undefined') { window.Set = function (l) { this.length = 0; this.size = 0; if (l) for (var i = 0; i < l.length; i++) this.add(l[i]); }; Set.prototype = {has: function (v) { return A.indexOf.call(this, v) >= 0; }, add: function (v) { if (!this.has(v)) { this[this.length++] = v; this.size++; } return this; }, 'delete': function (v) { var i = A.indexOf.call(this, v); if (i >= 0) { A.splice.call(this, i, 1); this.size--; } return i >= 0; }, forEach: function (f) { A.forEach.call(this, f); }}; }
+  /* capital letters in Turkish: old engines do not know the language they are asked for */
+  if ('i'.toLocaleUpperCase('tr') !== 'İ' || 'i'.toLocaleUpperCase('en') !== 'I') { var up = String.prototype.toUpperCase; String.prototype.toLocaleUpperCase = function (l) { return up.call(/^tr/.test(l || '') ? this.replace(/i/g, 'İ').replace(/ı/g, 'I') : this); }; }
+  if (!window.requestAnimationFrame) window.requestAnimationFrame = function (f) { return setTimeout(f, 16); }; if (!window.performance || !performance.now) { window.performance = window.performance || {}; performance.now = function () { return Date.now(); }; }
+})();

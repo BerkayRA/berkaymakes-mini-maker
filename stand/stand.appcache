@@ -1,0 +1,11 @@
+CACHE MANIFEST
+# 2026.12.31 568bb832f7
+CACHE:
+index.html
+../fonts/classic-alegreya-regular.woff
+../fonts/classic-alegreya-bold.woff
+../fonts/classic-forge-stamp.woff
+../apple-touch-icon.png
+../favicon.png
+NETWORK:
+*

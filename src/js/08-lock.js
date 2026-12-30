@@ -33,9 +33,11 @@ const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
 const unlocked = kind => kind === 'print' ? !!XKEY : kind === 'words' ? !!WKEY : !!LOCK_KEY;
 function lockEnd(ok) { $('lock').hidden = true; $('lockPw').value = ''; const w = lockWait, k = lockKind; lockWait = null; if (w) w(ok); if (k !== 'prove') lockChanged(); }
 function lockChanged() { document.dispatchEvent(new Event('forge-lock')); if (WKEY && typeof wordsLoad === 'function') wordsLoad(); }      // the page of the archive has only the first part of this file
-async function lockGate(kind = 'gallery') {
+/* admin: the business side, costs and prices, orders, addresses, stock (22y-business.js). It opens with the Gallery's password */
+const ADM_WHY = 'Costs and prices, orders, addresses, products and stock belong to the workshop. They open with the Gallery password.';
+async function lockGate(kind = 'gallery', why) {
   await lockReady; if (unlocked(kind)) return true;
-  return lockShow(kind, kind === 'print' ? 'Print files are locked' : kind === 'words' ? 'Own words are locked' : 'The Gallery is locked', T(kind === 'print' ? 'Drawing, the 3D preview and saving your own artwork are free. STL and 3MF files need a password from BerkayMakes.' : kind === 'words' ? 'Under every base stands BerkayMakes. Own words in its place need a password from BerkayMakes.' : 'Enter the Gallery password to continue.'), 'Unlock', 'Remember on this device', true);
+  return lockShow(kind, kind === 'print' ? 'Print files are locked' : kind === 'words' ? 'Own words are locked' : kind === 'admin' ? 'The Workshop is locked' : 'The Gallery is locked', why || T(kind === 'print' ? 'Drawing, the 3D preview and saving your own artwork are free. STL and 3MF files need a password from BerkayMakes.' : kind === 'words' ? 'Under every base stands BerkayMakes. Own words in its place need a password from BerkayMakes.' : kind === 'admin' ? ADM_WHY : 'Enter the Gallery password to continue.'), 'Unlock', 'Remember on this device', true);
 }
 /* the Gallery password once more, although the Gallery is open: before anything that changes the Gallery itself. The tick spares the question for a quarter of an hour, in this window only */
 let lockFree = 0;
@@ -63,7 +65,7 @@ $('lockForm').addEventListener('submit', async e => {
       if (got === 'gallery') lsSet('lmm-key-v1', lock64(new Uint8Array(await crypto.subtle.exportKey('raw', LOCK_KEY))));
       else lsSet(xKeep[0], lock64(xKeep[1])); } catch (er) {}
     if (got && unlocked(lockKind)) lockEnd(true);
-    else { no(got ? lockKind === 'words' ? 'That password opens print files, not own words under a base.' : 'That password opens print files, not the Gallery.' : 'Wrong password.'); if (got) lockChanged(); } }
+    else { no(got ? lockKind === 'words' ? 'That password opens print files, not own words under a base.' : lockKind === 'admin' ? 'That password opens print files, not the Workshop.' : 'That password opens print files, not the Gallery.' : 'Wrong password.'); if (got) lockChanged(); } }
   finally { $('lockGo').disabled = false; }
 });
 $('lockCancel').onclick = () => lockEnd(false);

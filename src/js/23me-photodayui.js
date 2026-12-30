@@ -1,6 +1,6 @@
 /* ================= photo day: the window with the list and the card of one picture, many photos at once, and the list on paper (23md-photoday.js knows the pictures and draws the light) ================= */
 /* o: {p: the product to start with} */
-async function phdOpen(o = {}) {
+async function phdOpen(o = {}) { if (!LOCK_KEY && !(await admAsk())) return;
   if (PHD.D) return PHD.D; await Promise.all([pdLoad(), phdLoad(), shpLoad()]); if (PDU.run || PDU.D || PDU.shut) await pdFreed(); if (PHD.D) return PHD.D; if (o.p && !PHD.o.on.includes(o.p.id)) { PHD.o.on.push(o.p.id); phdKeep(); }
   let alive = true, cur = null, pick = !phdOn().length, busy = false, my = 0; const D = PHD.D = dlg$({title:T('Photo day'), cls:'phd', onClose:() => { alive = false; my++; PHD.D = null; phdKeep(); }}), L_ = el$('div', 'phdl'), R_ = el$('div', 'phdr'), body = D.body; body.append(L_, R_); body.dataset.at = 'list';
   const same = (a, b) => !!a && !!b && a.p === b.p && !!a.q && !!b.q && a.q.k === b.q.k, open_ = x => !phdHas(x.p, x.q.k) && !phdSkip(x.p, x.q.k), all = () => phdPlan().flatMap(g => g.l), head = x => pdNameOf(x.p) + ': ' + T(phdName(x.p, x.q.k)), to = (x, at = 'card') => { cur = x; body.dataset.at = at; draw(); body.scrollTop = 0; R_.scrollTop = 0; const n = L_.querySelector('[aria-current=true]'); if (n && form() === 'desk') n.scrollIntoView({block:'nearest'}); };

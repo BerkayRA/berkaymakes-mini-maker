@@ -1,6 +1,6 @@
 /* ================= a month of posts: the window. The month at a glance or the way the profile will look, one post with its picture, minis, day and words, and all files at once ================= */
 const mthDay = (t, long) => new Date(t).toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', long ? {weekday:'long', day:'numeric', month:'long'} : {weekday:'short', day:'numeric', month:'short'});
-async function mthOpen(id) {
+async function mthOpen(id) { if (!LOCK_KEY && !(await admAsk())) return;
   if (MTH.D) { if (id) MTH.D.show(id); return MTH.D; } if (SC.rec) return null; await Promise.all([scLoad(), mthLoad(), docsLoadOnce(), shopLoad(), stkLoad()]); if (!scInit()) { toast(T('This device cannot show 3D here.')); return null; } if (MTH.D) return MTH.D; if (MK.raf) mkStop(); if (!MTH.lang) MTH.lang = LANG === 'tr' ? 'tr' : 'en';
   const pics = new Map(), urls = []; let cur = null, turn = 0, view = 'cal', files = null; const D = MTH.D = dlg$({title:T('A month of posts'), cls:'mth', onClose:() => { MTH.D = null; MTH.stop = true; turn++; urls.forEach(u => URL.revokeObjectURL(u)); SC.dirty = true; SP.key = ''; scSoon(); if (VIEW === 'workshop') shopDraw(); else if (VIEW === 'home') tdHome(); }}), B = D.body, live = () => MTH.D === D;
   const sig = p => [p.k, p.sc, MTH.lang, p.k === 'duel' ? '' : '', mthDocs(p).map(docSig).join()].join('|'), PW = 288, PH = 360;
@@ -47,5 +47,5 @@ async function mthOpen(id) {
   B.innerHTML = '<div class="empty"><i class="spin"></i></div>'; if (!MTH.l.length) { MTH.pool = await mthPool(); if (!live()) return null; MTH.seed = 1; MTH.l = mthPlan(MTH.pool, 1); await mthSave(); } if (!live()) return null; await shareFonts(); if (id && MTH.l.some(p => p.id === id)) show(id); else month(); paint(cur); return D;
 }
 /* the link of a reminder opens its post */
-async function mthHash(id) { try { history.replaceState(null, '', '#showcase'); } catch (e) {} go('showcase', true); await mthLoad(); if (!MTH.l.some(p => p.id === id)) toast(T('That post is not on this device.')); mthOpen(id); }
+async function mthHash(id) { if (!LOCK_KEY && !(await admAsk())) return; try { history.replaceState(null, '', '#showcase'); } catch (e) {} go('showcase', true); await mthLoad(); if (!MTH.l.some(p => p.id === id)) toast(T('That post is not on this device.')); mthOpen(id); }
 $('scMonth').onclick = () => mthOpen(); act$('Showcase', 'A month of posts: twelve at once, with a calendar', 'calendar', () => { go('showcase'); mthOpen(); }); HSETS.push({n:'A month of posts', d:'Twelve posts at once from your newest minis, with pictures, films, texts and a calendar that reminds you', icon:'calendar', run:() => { go('showcase'); mthOpen(); }});

@@ -13,7 +13,7 @@ function pkWords(l) {
 }
 /* the picture of the Showcase in another format */
 function pkShot(fmt, w) { const was = {fmt:SC.fmt, mode:SC.mode}, F = SC_FMT[fmt], c = document.createElement('canvas'), k = (w || F[1]) / F[1]; Object.assign(SC, {fmt, mode:SC.mode === 'film' ? 'scene' : SC.mode, dirty:true}); try { scPaint(c, Math.round(F[1] * k), Math.round(F[2] * k)); } finally { Object.assign(SC, was, {dirty:true}); } return c; }
-async function pkOpen() {
+async function pkOpen() { if (!LOCK_KEY && !(await admAsk())) return;
   if (PK.D || SC.rec) return; if (!SC.items.length) { toast(T('Add a mini first.')); return; } pkLoad(); if (MK.raf) mkStop(); await shareFonts(); const D = PK.D = dlg$({title:T('Post kit'), cls:'pkd', onClose:() => { PK.D = null; PK.stop = true; SC.dirty = true; scSoon(); }}), L = el$('div', 'pkpics'), R = el$('div', 'stack'), txt = {}; let made = null;
   const tile = (k, name, w) => { const F = SC_FMT[k === 'reel' ? 'story' : k], b = el$('label', 'pkt'), i = document.createElement('input'), box = el$('span', 'pkv'); i.type = 'checkbox'; i.checked = PK[k]; i.onchange = () => { PK[k] = i.checked; pkKeep(); b.classList.toggle('off', !i.checked); fresh(); }; b.classList.toggle('off', !PK[k]); box.style.aspectRatio = `${F[1]} / ${F[2]}`; b.append(box, i, el$('b', '', esc(T(name))), el$('small', '', `${F[1]} × ${F[2]}`)); L.append(b); return box; };
   const a = tile('post', 'Picture', 200), s = tile('square', 'Square', 200), q = tile('story', 'Story', 170), f = tile('reel', 'Film', 170); D.body.append(L, R);

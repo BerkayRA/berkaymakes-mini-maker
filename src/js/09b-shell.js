@@ -149,10 +149,11 @@ function cmdFit(w, names, more = '') {
 function cmdList() {
   const w = cmdNorm($('cmdQ').value).split(' ').filter(Boolean); let out = []; const put = (f, o) => { if (f < 9) out.push(Object.assign(o, {f})); };
   for (const t of TOOLS) put(cmdFit(w, [T(t.n), t.n], T(t.d) + ' ' + t.d), {g:T('Tools'), n:T(t.n), icon:t.icon, run:() => t.href ? hop(t.href) : go(t.go)});
-  for (const a of ACTIONS) if (!a.when || a.when()) put(cmdFit(w, [T(a.n), a.n], CMD_ALSO[a.n]), {g:T(a.g), n:T(a.n), icon:a.icon, k:a.k, run:a.run});
+  const shut = f => async () => { if (await admAsk()) f(); };      // the business side opens with the password (22y-business.js)
+  for (const a of ACTIONS) if (!a.when || a.when()) { const no = !LOCK_KEY && ADM_ACT.has(a.n); put(cmdFit(w, [T(a.n), a.n], CMD_ALSO[a.n]), {g:T(a.g), n:T(a.n), icon:no ? 'lock' : a.icon, k:a.k, run:no ? shut(a.run) : a.run}); }
   if (w.length) {
     const seen = new Set(); out = out.filter(o => !seen.has(o.n) && seen.add(o.n));                  // a tool with two places is listed once
-    for (const t of HSETS) { const n = cmdNorm(T(t.n)).trimEnd(); if (!out.some(o => cmdNorm(o.n).startsWith(n))) put(cmdFit(w, [T(t.n), t.n], T(t.d) + ' ' + t.d), {g:T('Sets and special things'), n:T(t.n), d:T(t.d), icon:t.icon, run:t.run}); }
+    for (const t of HSETS) { const n = cmdNorm(T(t.n)).trimEnd(); if (!out.some(o => cmdNorm(o.n).startsWith(n))) put(cmdFit(w, [T(t.n), t.n], T(t.d) + ' ' + t.d), {g:T('Sets and special things'), n:T(t.n), d:T(t.d), icon:!LOCK_KEY && HS_BIZ.includes(t.n) ? 'lock' : t.icon, run:!LOCK_KEY && HS_BIZ.includes(t.n) ? shut(t.run) : t.run}); }
     const top = (l, n) => l.filter(o => o.f < 8.9).sort((a, b) => a.f - b.f).slice(0, n);
     for (const o of top(docsSorted().map(d => ({f:cmdFit(w, [d.name]), d})), 8)) put(o.f, {g:T('My minis'), n:o.d.name, pic:o.d, run:() => docOpen(o.d)});
     const one = new Set();                                                                          // the same mini in several sets: the first one

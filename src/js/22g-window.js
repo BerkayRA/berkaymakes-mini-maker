@@ -26,7 +26,7 @@ async function winPack(rows) {
   return {s:o.s, w:o.w.trim(), a:o.a.trim(), lang:o.lang || LANG, of:MKT.offers.map(q => [q.n, money(q.p), q.z]), l};
 }
 const winHash = u => { const z = deflateSmall(u), use = z.length < u.length; return 'shop=' + (use ? 'd' : 'r') + b64u(use ? z : u); }, winHere = () => SOLO ? FOLDER && FOLDER.classic ? encodeURI(FOLDER.classic) : SITE + 'classic/' : 'classic/';
-async function winOpen() {
+async function winOpen() { if (!LOCK_KEY && !(await admAsk())) return;
   await winLoad(); await stkPrices(); const o = WIN.o, D = dlg$({title:T('Shop window'), cls:'windlg', onClose:() => { winKeep(); }}), g = el$('div', 'wgrid'), say = el$('p', 'muted'), side = el$('div', 'stack'); let rows = winRows();
   D.body.append(el$('p', 'muted', esc(T('The old iPad stands on your stall and shows your minis with their prices, one after another. Any other screen can do it too.')))); const bar = el$('div', 'row'); D.body.append(bar, g, side); g.classList.add('scroll');
   const count = () => { const n = rows.filter(winIn).length; D.note.textContent = T(n === 1 ? '{0} mini in the window' : '{0} minis in the window', n); for (const b of D.row.querySelectorAll('button')) b.disabled = !n; }, draw = () => {

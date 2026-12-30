@@ -2,7 +2,7 @@
 const TD = {l:null, due:0};
 const tdDay = () => new Date().toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {weekday:'long', day:'numeric', month:'long'});
 const tdOpen = (tab, then) => { SHOP.tab = tab; go('workshop'); shopDraw(); if (then) then(); };
-const tdLoad = () => Promise.all([plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
+const tdLoad = () => Promise.all([admLoad().then(A => A && A.crgDays()), plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
 function tdList() {
   const out = [], add = (icon, t, s, act, hot) => out.push({icon, t, s, act, hot:!!hot}), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = s => Math.round((new Date(s + 'T00:00').getTime() - d0.getTime()) / 864e5), some = l => l.slice(0, 3).join(', ') + (l.length > 3 ? ' + ' + (l.length - 3) : '');
   const till = mktNow(); if (till) add('stand', T('The till is open: {0}', till.n || T('Market day')), T('{0} sales so far', (till.sales || []).length), () => tdOpen('stock', mktOpen), true);
@@ -13,6 +13,8 @@ function tdList() {
   // orders
   for (const o of SHOP.orders.filter(o => o.st !== 'done' && o.due).sort((a, b) => a.due < b.due ? -1 : 1)) { const k = day(o.due); if (k > 3) continue; const n = o.l.reduce((s, x) => s + x.q, 0), who = o.who || T('an order'); add('heart', k < 0 ? T('{0}: {1} days late', who, -k) : k === 0 ? T('{0}: due today', who) : k === 1 ? T('{0}: due tomorrow', who) : T('{0}: due in {1} days', who, k), [T('{0} minis', n), T(OST.find(x => x[0] === o.st)[1])].join(' · '), () => tdOpen('orders', () => shOrderOpen(o)), k <= 0); }
   { const l = SHOP.orders.filter(o => o.st === 'new' && !o.due); if (l.length) add('heart', T(l.length === 1 ? '1 new order without a date' : '{0} new orders without a date', l.length), some(l.map(o => o.who || '?')), () => tdOpen('orders')); const u = SHOP.orders.filter(o => o.st === 'done' && !o.paid && +o.price > 0); if (u.length) add('coin', T('Not paid yet: {0}', money(u.reduce((s, o) => s + +o.price, 0))), some(u.map(o => o.who || '?')), () => tdOpen('orders')); }
+  // what goes out of the house, and customers who do not know it yet
+  if (ADM) { const {crgWait, crgWhen, crgNext, crgGone} = ADM, l = crgWait(); if (l.length) add('carton', T(l.length === 1 ? '1 parcel waits for the cargo' : '{0} parcels wait for the cargo', l.length), crgWhen() || some(l.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen()), crgNext() === 0); const u = crgGone().filter(o => !o.sh.told); if (u.length) add('chat', T('Tell the customer that the parcel is on its way'), some(u.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen())); }
   // shelves
   if (STK.used) { const l = stkRows().filter(x => x.need > 0); if (l.length) add('stock', T(l.length === 1 ? '1 design runs low' : '{0} designs run low', l.length), some(l.map(x => stkName(x.e.n))), () => tdOpen('stock')); }
   { const b = SHL.last ? SHL.last.buy.filter(r => !r.own) : [], soon = b.filter(r => r.by && shlDays(r.by) <= 1); if (b.length) add('cart', T(b.length === 1 ? '1 thing to buy' : '{0} things to buy', b.length), some((soon.length ? soon : b).map(r => r.n)) + (b[0].by ? ' · ' + shlWhen(b[0]) : ''), () => shlOpen(), soon.length > 0); } { const l = shelfOn().filter(f => f.open && f.g > 0 && f.g < 80 && !f.more); if (l.length) add('fill', T(l.length === 1 ? '1 spool is nearly empty' : '{0} spools are nearly empty', l.length), some(l.map(f => `${filName(f)} ${loc(fx(f.g, 0))} g`)), () => tdOpen('spools')); }
@@ -31,5 +33,5 @@ function shToday(b) {
 }
 SH_VIEWS.today = shToday; act$('Workshop', 'Today: what is waiting', 'clock', () => tdOpen('today'));
 /* the same on the home page, only when there is something to do */
-function tdHome() { clearTimeout(TD.due); TD.due = setTimeout(async () => { if (VIEW !== 'home') return; await tdLoad(); TD.ok = true; const s = $('hTodaySec'), l = tdList(); if (VIEW !== 'home') return; s.hidden = !l.length; const b = $('hToday'); b.innerHTML = ''; for (const x of l.slice(0, form() === 'phone' ? 3 : 4)) b.append(tdRow(x)); $('hTodayAll').hidden = l.length <= b.children.length; shlWarm(() => { if (VIEW === 'home') tdHome(); }); }, 350); }
+function tdHome() { clearTimeout(TD.due); TD.due = setTimeout(async () => { if (VIEW !== 'home') return; await lockReady; if (!LOCK_KEY) { $('hTodaySec').hidden = true; return; } await tdLoad(); TD.ok = true; const s = $('hTodaySec'), l = tdList(); if (VIEW !== 'home') return; s.hidden = !l.length; const b = $('hToday'); b.innerHTML = ''; for (const x of l.slice(0, form() === 'phone' ? 3 : 4)) b.append(tdRow(x)); $('hTodayAll').hidden = l.length <= b.children.length; shlWarm(() => { if (VIEW === 'home') tdHome(); }); }, 350); }
 $('hTodayAll').onclick = () => tdOpen('today');

@@ -1,6 +1,6 @@
 /* ================= the leaflet: its window, for one product or for everything in an order (22xa-leaflet.js draws it) ================= */
 /* list: sources for leaTake, each one with q how many of it. o.no: the number of an order, it stands in the place of the batch */
-async function leaOpen(list, o = {}) {
+async function leaOpen(list, o = {}) { if (!LOCK_KEY && !(await admAsk())) return;
   await Promise.all([leaLoad(), slpLoad(), pdLoad()]); let alive = true, wait = 0, big = 0; const D = dlg$({title:T(list.length > 1 ? 'Leaflets for the parcel' : 'Leaflet for the parcel'), cls:'setbox lfd', onClose:() => { alive = false; clearTimeout(wait); leaKeep(); slpKeep(); if (o.done) o.done(); }}), top = el$('div', 'slptop'), shelf = el$('div', 'lfv'), side = el$('div', 'stack'); top.append(shelf, side); D.body.append(top); shelf.append(el$('div', 'empty', '<i class="spin"></i>')); const L = [];
   await new Promise(r => setTimeout(r, 40)); try { for (const [i, s] of list.entries()) { if (!alive) return D; if (list.length > 1) D.note.textContent = T('Leaflet {0} of {1}', i + 1, list.length); const d = await leaTake(s); if (o.no) d.batch = o.no; L.push(d); await new Promise(r => setTimeout(r, 0)); } } catch (e) { console.error(e); if (alive) { shelf.innerHTML = ''; shelf.append(el$('p', 'note', esc(T('That did not work.')))); } return D; } if (!alive) return D; D.note.textContent = '';
   const show = () => {
@@ -22,7 +22,7 @@ async function leaOpen(list, o = {}) {
 /* for an order: a leaflet for every product in it, and one for its minis */
 async function leaOrder(o) { const l = ordProd(o).filter(x => x.q > 0); if (o.l.some(x => x.q > 0)) l.push({k:'minis', id:'', r:{minis:o.l.filter(x => x.q > 0).flatMap(x => Array(Math.min(6, x.q)).fill(x.d)).slice(0, 24)}}); return leaOpen(l, {no:slpNo(o)}); }
 /* which one? the products that were kept, and everything else as it is set up in its own window */
-async function leaChoose() {
+async function leaChoose() { if (!LOCK_KEY && !(await admAsk())) return;
   await pdLoad(); const D = dlg$({title:T('Leaflet for the parcel'), cls:'lists pdc'}), s = el$('div', 'stack tight'), w = el$('div', 'toolcards sets'); D.body.append(el$('p', 'muted', esc(T('One sheet to fold for the parcel: how it goes together, how to keep it nice, the safety line and your name, in Turkish and English.'))));
   for (const p of PDU.l) { const b = btn$('', '', () => { D.close(); leaOpen([p]); }, 'pdor'); b.append(pdTh(p, 44, 44), el$('b', 'grow', esc(pdNameOf(p)))); s.append(b); } if (PDU.l.length) D.body.append(tbLab('Your products', s));
   for (const [k, K] of Object.entries(PDK)) { const c = el$('button', '', `${ic(K.i)}<b>${esc(T(K.n))}</b>`); c.type = 'button'; c.onclick = () => { D.close(); leaOpen([{k, id:''}]); }; w.append(c); } D.body.append(tbLab(PDU.l.length ? 'Or anything else, as it is set up in its own window' : 'As it is set up in its own window', w)); return D;

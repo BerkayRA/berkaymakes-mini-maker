@@ -33,7 +33,7 @@ async function listPlates(l) {
   await plLoad(); if (PL.items.length) { const a = await ask({title:T('There are minis on the planner already'), text:T('Add these to them, or start a new list?'), more:T('New list'), ok:T('Add to them')}); if (!a) return; if (a === 'more') { PL.items = []; PL.done = {}; PL.sel = 0; plStart(); } }
   go('plates'); await plAddMany(l);
 }
-async function listOrder(r) {
+async function listOrder(r) { if (!LOCK_KEY && !(await admAsk())) return;
   await shopLoad(); const old = r.ref && SHOP.orders.find(o => o.ref === r.ref), l = r.l.map(x => ({s:setSig(x.d), q:x.q, d:docPack(x.d)})); if (old) { const a = await ask({title:T('This order is here already'), text:T('Replace its minis with the ones from the link, or keep it as it is?'), ok:T('Replace'), cancel:T('Keep it')}); if (a) { old.l = l; if (r.note) old.note = r.note; if (r.due) old.due = r.due; orderSave(); } SHOP.tab = 'orders'; go('workshop'); shOrderOpen(old); return; }
   const o = {id:newId(), who:r.who, note:r.note, due:r.due, price:null, paid:false, st:'new', t:Date.now(), l, ref:r.ref || undefined, url:r.url || undefined}; SHOP.orders.unshift(o); orderSave(); SHOP.tab = 'orders'; go('workshop'); shOrderOpen(o);
 }

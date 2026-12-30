@@ -7,7 +7,7 @@ function wfLines(p) {
   const L = [], by = new Map(), o = [], own = q => q.role === 'base' && (PL.base === 'own' || q.it.only === 'base');
   for (const q of p.objs) { const b = own(q), k = q.it.id + (b ? 'b' : ''); let i = by.get(k); if (i === undefined) { by.set(k, i = L.length); L.push({n:q.it.d.name + (b ? ' · ' + T('Base') : ''), z:q.it.d.cls, q:0, d:docPack(q.it.d), only:b ? 'base' : q.it.only || undefined, st:q.it.only ? q.it.st || 0 : b ? 0 : undefined}); } if (q.role === 'figure' || b) L[i].q++; o.push([i, q.role === 'base' ? 1 : 0, wfR(q.x), wfR(q.y), wfR(q.w), wfR(q.h), q.rot ? 1 : 0]); }
   L.forEach((l, i) => { if (l.q) return; l.q = o.filter(x => x[0] === i).length; l.only = 'base'; l.st = 0; l.n += ' · ' + T('Base'); });      // the base of a mini whose figure stands on another plate
-  return {l:L, o, tw:p.fils.size > 1 ? 1 : 0};
+  return {l:L, o, tw:p.fils.size > 1 && !p.bare ? 1 : 0};
 }
 /* how many of a line failed: figures, bases, and how many whole ones are left */
 function wfCount(e, i, bad = e.bad || []) { const l = e.l[i]; if (!e.o) { const n = l.no || 0; return {f:n, b:0, n, good:l.q - n}; } let f = 0, b = 0; for (const k of bad) { const x = e.o[k]; if (x && x[0] === i) x[1] ? b++ : f++; } const n = l.only === 'base' ? b : Math.max(f, b); return {f, b, n, good:l.q - n}; }

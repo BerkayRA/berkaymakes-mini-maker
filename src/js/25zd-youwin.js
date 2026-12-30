@@ -11,13 +11,13 @@ async function youOpen(st) {
   requestAnimationFrame(() => { D.b = youBuild(box, {st:YOUW.st, tr:LANG === 'tr', name:true, on:(s, f) => { memoPut('you', s); D.note.textContent = `${f.h} × ${f.w} px · ${loc(fx(f.h * YOU_SIZE[s.size], 0))} mm`; }}); }); return D;
 }
 /* the link: words for the top of the page and where the answer goes */
-function youLink() {
+async function youLink() { if (!LOCK_KEY && !(await admAsk())) return;
   const o = YOUW.o, D = dlg$({title:T('Let customers build themselves'), cls:'lists', onClose:() => lsSet('forge-you', JSON.stringify(o))}), url = () => { const v = {}; for (const [k, q] of [['t', o.t.trim()], ['m', o.m.trim()], ['w', o.wa.replace(/\D/g, '')], ['e', o.em.trim()]]) if (q) v[k] = q; return SITE + 'you/' + (Object.keys(v).length ? '#y=' + b64u(deflateSmall(new TextEncoder().encode(JSON.stringify(v)))) : ''); }, tx = (lab, k, q) => shField(lab, 'text', o[k], v => { o[k] = v; }, Object.assign({live:true}, q)), two = el$('div', 'two');
   two.append(tx('Your WhatsApp number, for the answer', 'wa', {max:20, ph:'90 5…'}), tx('Your e-mail, for the answer', 'em', {max:80, ph:'name@example.com'})); D.body.append(el$('p', 'muted', esc(T('They get a page where they choose hair, clothes and what they hold, and send you the result. Open the link in their answer: it becomes an order with the finished mini.'))), tx('Title', 't', {max:60, ph:T('For example: You as a mini')}), tx('A line for them', 'm', {max:300, ph:T('For example: Build yourself, we print you.')}), two, el$('p', 'note', esc(T('Without a number and an address the customer chooses the way: the share sheet of the phone, or copying the text.'))));
   D.btn('See it as they do', 'eye', () => { window.open(url(), '_blank', 'noopener'); }); if (navigator.share) D.btn('Share', 'share', () => navigator.share({title:o.t || T('You as a mini'), url:url()}).catch(() => {})); D.btn('Copy the link', 'copy', async () => { try { await navigator.clipboard.writeText(url()); toast(T('Link copied.')); } catch (e) { prompt(T('Copy the link'), url()); } }, 'primary'); return D;
 }
 /* the answer of a customer: somebody they built, as an order */
-async function youBack(h) {
+async function youBack(h) { if (!LOCK_KEY && !(await admAsk())) return;
   try { history.replaceState(null, '', '#' + (VIEW || 'home')); } catch (e) {} let j = null; try { j = JSON.parse(new TextDecoder().decode(inflateRaw(unb64u(h)))); } catch (e) { console.warn(e); } if (!j || !Array.isArray(j.l) || !j.l.length) { toast(T('That link does not hold a mini.')); return; }
   const l = j.l.slice(0, 20).map(v => { const o = youClean(v.o), d = youDoc(o); return {d, q:Math.max(1, Math.min(99, Math.round(+v.q) || 1))}; }), who = line$(j.who, 80); await listOpen({kind:'order', name:'', who:who || T('A customer'), note:[T('Built on the page “You as a mini”'), String(j.note || '').slice(0, 1000)].filter(Boolean).join('\n'), due:'', ref:'you-' + line$(j.u, 24), url:'', l});
 }

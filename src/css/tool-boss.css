@@ -1,0 +1,3 @@
+/* a boss with two faces */
+.bsd .dps{height:min(46vh,430px);position:relative;top:0;overflow:hidden}.f-phone .bsd .dps{height:min(34vh,290px)}.bsd .dpb>.stack:first-child{position:sticky;top:0}.f-phone .bsd .dpb>.stack:first-child{position:static;display:contents}.f-phone .bsd .dps{order:1}.f-phone .bsbar{order:2}.f-phone .bsd .dpb>.stack:first-child>.note{order:3;margin:0}.f-phone .bsd .dpb>.stack:last-child{order:4}.f-phone .bsd .bslook{order:5}
+.bsbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bsbar .seg{flex:1 1 200px}.bsd .bsmix{grid-template-columns:repeat(3,minmax(0,1fr))}.bsd .bslook canvas{width:min(430px,100%)}.bsnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

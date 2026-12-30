@@ -64,8 +64,9 @@ function pdPlan(l) {
   } finally { [PL.items, PL.plan, PL.sel] = keep; plMassRun(); } out.cols = [...by.keys()].map(shelfGet).filter(Boolean); return out;
 }
 /* what one costs and what to ask for it. num: {mins of work, box: carton and filling, add: what you buy for it, ask: your own price} */
-function pdCosts(F = PDU.plan) {
-  const N = pdNum(), mins = N.mins === undefined ? pdK().mins[pdWay() === 'built' ? 1 : 0] : N.mins, fil = [...F.by].reduce((s, [id, g]) => s + g * kgPrice(shelfGet(id)) / 1000, 0) + F.purge * (+CALC.kg || 0) / 1000, power = F.min / 60 * CALC.watt / 1000 * CALC.kwh, wear = F.min / 60 * CALC.wear, bad = failNow(), fail = (fil + power + wear) * bad / 100, work = mins / 60 * CALC.labour, box = +N.box || 0, add = +N.add || 0, cost = fil + power + wear + fail + work + box + add, r = +CALC.round || 0, one = cost * (1 + CALC.margin / 100) * (1 + CALC.vat / 100), price = N.ask > 0 ? +N.ask : r ? Math.ceil(one / r - 1e-9) * r : one;
+const pdCosts = (F = PDU.plan) => { const N = pdNum(); return pdMoney(F, N, N.mins === undefined ? pdK().mins[pdWay() === 'built' ? 1 : 0] : N.mins); };
+function pdMoney(F, N, mins) {
+  const fil = [...F.by].reduce((s, [id, g]) => s + g * kgPrice(shelfGet(id)) / 1000, 0) + F.purge * (+CALC.kg || 0) / 1000, power = F.min / 60 * CALC.watt / 1000 * CALC.kwh, wear = F.min / 60 * CALC.wear, bad = failNow(), fail = (fil + power + wear) * bad / 100, work = mins / 60 * CALC.labour, box = +N.box || 0, add = +N.add || 0, cost = fil + power + wear + fail + work + box + add, r = +CALC.round || 0, one = cost * (1 + CALC.margin / 100) * (1 + CALC.vat / 100), price = N.ask > 0 ? +N.ask : r ? Math.ceil(one / r - 1e-9) * r : one;
   return {mins, fil, power, wear, fail, work, box, add, cost, price, own:N.ask > 0, left:price / (1 + CALC.vat / 100) - cost};
 }
 /* how large it is when it stands there, in mm: wide, deep, high */

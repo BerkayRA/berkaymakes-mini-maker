@@ -88,7 +88,7 @@ const YOU_ART = {
     ['ballet', 'Ballet flats', 'Babet', '23,53;..ks4ks4k/.kks4ks4kk/kus4ukus4uk/ku6ku6k/k15', '=', {two:1}],
     ['bare', 'Barefoot', 'Yalınayak', '23,53;..ks4ks4k/.kks4ks4kk/ks6ks6k/ks6ks6k/k15', '=']],
   hand:[['none', 'Nothing', 'Hiçbir şey', '', ''],
-    ['mug', 'Mug', 'Kupa', '45,33;.3k8/.3kn6k/k4w6k/kw9k/kwkkw6k/.3kw6k/.3kw6k/.3kw6k/.3kw6k/kwkkw6k/kw3k7/k4', '', {at:'grip'}],
+    ['mug', 'Mug', 'Kupa', '45,33;.3k8/.3kn6k/k4w6k/kw9k/kwkkw6k/.3kw6k/.3kw6k/.3kw6k/.3kw6k/kwkkw6k/kw9k/k4w6k/.3k8', '', {at:'grip'}],
     ['phone', 'Phone', 'Telefon', '43,28;.k5/k7/kz5k/kz5k/kz5k/kz5k/kz5k/kz5k/kz5k/kz5k/k7/.k5', '', {at:'grip'}],
     ['book', 'Book', 'Kitap', '42,26;k10/krkr6kk/krkry4rkwk/krkry4rkwk/krkr6kwk/krkrryyrrkwk/krkr6kwk/krkr6kwk/krkr6kwk/krkr6kwk/krkr6kwk/krkr6kwk/krk8wk/kkw9k/.k10', '', {at:'grip'}],
     ['hammer', 'Hammer', 'Çekiç', '41,24;.k9/km9k/km9k/km9k/.k4nk4/.4knk/.4knk/.4knk/.4knk/.4knk/.4knk/.4knk/.4knk///////.4knk/.4knk/.4k3', '', {at:'grip'}],
@@ -129,7 +129,7 @@ const YOU_ART = {
     ['scarf2', 'Woolly scarf', 'Atkı', '22,32;.k15/ku15k/kuukuuku3kuukuuk/.k15/.10ku3k/.10ku3k/.10k5/.10ku3k/.10ku3k/.10k5/.10ku3k/.10k5', '22,32;.k15/ku15k/kuukuuku3kuukuuk/.k15', {two:1}]],
   pet:[['none', 'None', 'Yok', '', ''],
     ['cat', 'Cat', 'Kedi', '43,42;kk.3kk/kpk.kpk/kppkppk/kp5k.3kk/kpkpkpk..kppk/kp5k..kkpk/kkpkpkk.3kpk/.kp3kk.3kpk/.kp4kk..kpk/.kp5k.kppk/.kp5kkppk/.kpkp4kpk/.kpkp4kk/.kpkpkppk/.kpkpkppk/.k8', '43,42;kk.3kk/kpk.kpk/kppkppk/kp5k.3kk/kp5k..kppk/kp5k..kkpk/kkp3kk.3kpk/.kp3kk.3kpk/.kp4kk..kpk/.kp5k.kppk/.kp5kkppk/.kp7kk/.kp6kk/.kp6k/.kp6k/.k8'],
-    ['dog', 'Dog', 'Köpek', '42,40;..k5/.kp5k/kkp5kk/kpkpkpkpk/kpkp3kpk/kpk5pk/.kkpkpkk/..kpkpk.3kk/..k5..kpk/..kr3kk.kpk/.kkp3k3ppk/.kp8k/.kp8k/.kpkppkp3k/.kpkppkp3k/.kpkkpkkppk/.kpkkpkkppk/.k10', '42,40;..k5/.kp5k/kkp5kk/kpkp3kpk/kpkp3kpk/kpkp3kpk/.kkp3kk/..kp3k.3kk/..kp3k..kpk/..kr3kk.kpk/.kkp3k3ppk/.kp8k/.kp8k/.kp5kppk/.kp5kppk/.kppkppkppk/.kppkppkppk/.k10']]
+    ['dog', 'Dog', 'Köpek', '41,39;.3k7/.kkp7kk/kppkp5kppk/kpkpkp3kpkpk/kpkpkp3kpkpk/kpkp7kpk/kpkppk3ppkpk/k3p3kp3k3/..kp3kp3k..kk/.3k7..kpk/.3kr5k..kpk/..kp7k.kpk/..kp7kkppk/.kp11k/.kpkppkppkp3k/.kpkppkppkp3k/.kpkppkppkp3k/.kpkppkppkp3k/.k13', '41,39;.3k7/.kkp7kk/kppkp5kppk/kpkp7kpk/kpkp7kpk/kpkp7kpk/kpkp7kpk/k3p7k3/..kp7k..kk/.3kkp3kk..kpk/.3kr5k..kpk/..kp7k.kpk/..kp7kkppk/.kp11k/.kp11k/.kp11k/.kp4kp6k/.kp4kp6k/.k13']]
 };
 const YOU_BODY = {head:'22,19;.4k9/..kks9kk/.ks13k/.ks13k/.ks13k/.ks13k/ks15k/ks15k/ks15k/.ks13k/.ks13k/.kks11kk/..kks9kk/.4k9', face:'23,22;.ks11k/.ks11k/.ks11k/.ks11k/.ks11k/.ks11k/.ks11k/.ks11k/kks11kk/.kks9kk/.3k9', legs:'25,46;ks4ks4k/ks4ks4k/ks4ks4k/ks4ks4k/ks4ks4k/ks4ks4k/ks4ks4k',
   /* the hand around something upright, and the open palm under something: for the right side of the picture */

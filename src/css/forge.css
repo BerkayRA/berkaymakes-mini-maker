@@ -42,7 +42,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .wide{width:100%}
 .danger{color:var(--bad)}
 button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
-@media (hover:hover){button[aria-pressed=true]:hover,button[aria-selected=true]:hover{background:var(--ink);border-color:var(--ink)}}
+@media (hover:hover){[aria-pressed=true]:hover,[aria-selected=true]:hover{background:var(--ink);border-color:var(--ink)}}      /* no 'button' before it: cards with a look of their own when chosen must win against this */
 
 /* segmented control */
 .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:calc(var(--r2) + 2px);background:var(--bg2);border:1px solid var(--line)}

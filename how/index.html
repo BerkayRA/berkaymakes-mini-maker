@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BerkayMakes: how it goes together</title>
+<meta name="description" content="Every step in 3D, help, and a button for a photo to us.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0B0A">
+<meta property="og:title" content="BerkayMakes: how it goes together">
+<meta property="og:description" content="Every step in 3D, help, and a button for a photo to us.">
+<meta property="og:image" content="https://berkayra.github.io/berkaymakes-mini-maker/icon-512.png">
+<link rel="icon" href="../favicon.png">
+<style>body{margin:0;background:#0E0B0A;color:#F4ECD2;font:19px/1.45 Georgia,serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px;box-sizing:border-box}p{max-width:32em}</style>
+</head>
+<body>
+<p id="p">BerkayMakes</p>
+<script>var NEW = null; NEW ??= 1;</script>
+<script>
+/* the code on the leaflet leads here. The page itself is the Forge in its customer form: this small one only gives it a title, and leads there */
+(function () {
+  var m = /^#c=([\w-]+)/.exec(location.hash), tr = /^tr/i.test(navigator.language || ''), p = document.getElementById('p');
+  if (!window.NEW) { p.textContent = tr ? 'Bu tarayıcı 3B görünüm için fazla eski. Kodu başka bir telefonla okutun ya da bize yazın: @berkaymakes' : 'This browser is too old for the 3D view. Scan the code with another phone, or write to us: @berkaymakes'; return; }
+  if (!m) { p.textContent = tr ? 'Bu bağlantı eksik. Lütfen kodu bir kez daha okutun.' : 'This link is not complete. Please scan the code once more.'; return; }
+  location.replace('../#how=' + m[1]);
+})();
+</script>
+</body>
+</html>

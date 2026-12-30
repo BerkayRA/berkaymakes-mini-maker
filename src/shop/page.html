@@ -20,6 +20,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-t
 .b:hover{background:#ff7a3e}.b.q{background:none;box-shadow:inset 0 0 0 2px currentColor}.b.q:hover{background:rgba(22,17,13,.08)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.sf{font-size:14px;line-height:1.4;opacity:.78;border-left:3px solid currentColor;padding-left:10px}
 </style>
 </head>
 <body>
@@ -116,7 +117,7 @@ const count = () => { const n = Object.values(bag).reduce((s, v) => s + v, 0); $
 const show = d => { if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); d.scrollTop = 0; }, shut = d => d.close ? d.close() : d.removeAttribute('open');
 /* one product, large */
 function see(id) {
-  const q = by(id), w = W[L], d = $('see'); if (!q) return; at = id; d.innerHTML = `<button class="x" type="button" data-x aria-label="${esc(w.close)}">×</button><div class="s"><div><div class="rail" tabindex="0">${q.i.map((_, i) => img(q, i, i > 0)).join('')}</div>${q.i.length > 1 ? `<div class="th">${q.i.map((p, i) => `<button type="button" data-to="${i}" aria-pressed="${!i}" aria-label="${esc(w.pic + ' ' + (i + 1))}"><img src="${esc(p.s)}" alt=""></button>`).join('')}</div>` : ''}</div><div class="t"><h3 id="seet">${esc(tx(q.t) || tx(q.n))}</h3>${price(q) ? `<div class="pr">${esc(price(q))}</div>` : ''}<p>${esc(tx(q.d))}</p>${(tx(q.b) || []).length ? `<ul>${tx(q.b).map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}<div class="row">${main(q)}${q.u ? `<button class="b q" type="button" data-add="${esc(q.id)}">${esc(w.same)}</button>` : ''}</div>${price(q) ? '' : `<small>${esc(w.ask)}</small>`}</div></div>`;
+  const q = by(id), w = W[L], d = $('see'); if (!q) return; at = id; d.innerHTML = `<button class="x" type="button" data-x aria-label="${esc(w.close)}">×</button><div class="s"><div><div class="rail" tabindex="0">${q.i.map((_, i) => img(q, i, i > 0)).join('')}</div>${q.i.length > 1 ? `<div class="th">${q.i.map((p, i) => `<button type="button" data-to="${i}" aria-pressed="${!i}" aria-label="${esc(w.pic + ' ' + (i + 1))}"><img src="${esc(p.s)}" alt=""></button>`).join('')}</div>` : ''}</div><div class="t"><h3 id="seet">${esc(tx(q.t) || tx(q.n))}</h3>${price(q) ? `<div class="pr">${esc(price(q))}</div>` : ''}<p>${esc(tx(q.d))}</p>${(tx(q.b) || []).length ? `<ul>${tx(q.b).map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${q.s ? `<p class="sf">${esc(tx(q.s))}</p>` : ''}<div class="row">${main(q)}${q.u ? `<button class="b q" type="button" data-add="${esc(q.id)}">${esc(w.same)}</button>` : ''}</div>${price(q) ? '' : `<small>${esc(w.ask)}</small>`}</div></div>`;
   const r = d.querySelector('.rail'); r.onscroll = () => { const i = Math.round(r.scrollLeft / Math.max(1, r.clientWidth)); d.querySelectorAll('.th button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }; r.onkeydown = e => { const k = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (k) { e.preventDefault(); r.scrollBy({left:k * r.clientWidth, behavior:'smooth'}); } }; show(d);
 }
 /* the list becomes a message */

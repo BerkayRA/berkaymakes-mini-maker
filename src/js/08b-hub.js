@@ -12,10 +12,10 @@ function hubJoin(a, b) {
 }
 /* a short text that is the same for the same state */
 const hubMark = s => s ? [Object.entries(s.l || {}).map(([k, q]) => k + q.t).sort().join(), Object.entries(s.h || {}).map(([k, l]) => k + l.map(q => q.t + (q.org ? 'o' : '')).join('.')).sort().join(), Object.entries(s.gone || {}).map(([k, t]) => k + t).sort().join()].join('|') : '';
-async function hubOpen(u) { if (String.fromCharCode(...u.subarray(0, 4)) !== 'LMM1') throw new Error('bad file'); return JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.subarray(4, 16)}, LOCK_KEY, u.subarray(16)))))); }
+async function hubFile(u) { if (String.fromCharCode(...u.subarray(0, 4)) !== 'LMM1') throw new Error('bad file'); return JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.subarray(4, 16)}, LOCK_KEY, u.subarray(16)))))); }
 /* the state that lies there, and the sign GitHub wants to see before it takes a new one. Without the key it comes from the public address, which can be some minutes old */
 async function hubGet(tok) {
   const r = tok ? await fetch(hubURL() + '?ref=' + HUB_AT.branch, {cache:'no-store', headers:{Accept:'application/vnd.github.raw+json', Authorization:'Bearer ' + tok}}) : await fetch(`https://raw.githubusercontent.com/${HUB_AT.repo}/${HUB_AT.branch}/${HUB_AT.file}?t=${Math.floor(Date.now() / 6e4)}`, {cache:'no-store'});
-  if (r.status === 404 && !tok) return {data:null, sha:''}; if (!r.ok) throw hubFail(r); const u = new Uint8Array(await r.arrayBuffer()); if (!tok) return {data:await hubOpen(u), sha:''};
-  const h = new TextEncoder().encode(`blob ${u.length}\0`), b = new Uint8Array(h.length + u.length); b.set(h); b.set(u, h.length); return {data:await hubOpen(u), sha:[...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].map(v => v.toString(16).padStart(2, '0')).join('')};
+  if (r.status === 404 && !tok) return {data:null, sha:''}; if (!r.ok) throw hubFail(r); const u = new Uint8Array(await r.arrayBuffer()); if (!tok) return {data:await hubFile(u), sha:''};
+  const h = new TextEncoder().encode(`blob ${u.length}\0`), b = new Uint8Array(h.length + u.length); b.set(h); b.set(u, h.length); return {data:await hubFile(u), sha:[...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].map(v => v.toString(16).padStart(2, '0')).join('')};
 }

@@ -23,7 +23,7 @@ const cuNorm = s => String(s).toUpperCase().replace(/[^0-9A-Z]/g, ''), cuLike = 
 async function cuOpen(key) { for (const q of LOCK.c ? [...LOCK.c.l, ...(LOCK.c.w || [])] : []) try { XKEY = await rawKey(await openBox(key, q.v, q.c)); if (q.wc) WKEY = await rawKey(await openBox(key, q.wv, q.wc)); return q.n; } catch (e) {} return 0; }
 async function wFromG(key) { try { return LOCK.w ? await rawKey(await openBox(key, LOCK.w.v, LOCK.w.c)) : null; } catch (e) { return null; } }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { if (v !== null && typeof lsFull === 'function') lsFull(k); return false; } };
 /* a key that is not to be kept lives in this tab only, so that coming back from the letter writer finds it (24l-letter.js) */
 const ssKey = v => { try { if (v === undefined) return sessionStorage.getItem('lmm-key-v1'); v === null ? sessionStorage.removeItem('lmm-key-v1') : sessionStorage.setItem('lmm-key-v1', v); } catch (e) {} return null; };
 const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
@@ -31,13 +31,17 @@ const lockReady = (async () => { try { if (OPEN || !hasCrypto()) return;
   const x = lsGet('forge-xkey-v1'); if (x && !XKEY) try { XKEY = await fileKey(lockB(x)); } catch (e) { lsSet('forge-xkey-v1', null); }
   const c = lsGet('forge-ckey-v1'); if (c && !XKEY && !(await cuOpen(await rawKey(lockB(c))))) lsSet('forge-ckey-v1', null); } catch (e) {} })();
 const unlocked = kind => kind === 'print' ? !!XKEY : kind === 'words' ? !!WKEY : !!LOCK_KEY;
-function lockEnd(ok) { $('lock').hidden = true; $('lockPw').value = ''; const w = lockWait; lockWait = null; if (w) w(ok); lockChanged(); }
+function lockEnd(ok) { $('lock').hidden = true; $('lockPw').value = ''; const w = lockWait, k = lockKind; lockWait = null; if (w) w(ok); if (k !== 'prove') lockChanged(); }
 function lockChanged() { document.dispatchEvent(new Event('forge-lock')); if (WKEY && typeof wordsLoad === 'function') wordsLoad(); }      // the page of the archive has only the first part of this file
 async function lockGate(kind = 'gallery') {
   await lockReady; if (unlocked(kind)) return true;
-  if (lockWait) lockEnd(false); lockKind = kind;
-  $('lockTitle').textContent = T(kind === 'print' ? 'Print files are locked' : kind === 'words' ? 'Own words are locked' : 'The Gallery is locked');
-  $('lockWhy').textContent = T(kind === 'print' ? 'Drawing, the 3D preview and saving your own artwork are free. STL and 3MF files need a password from BerkayMakes.' : kind === 'words' ? 'Under every base stands BerkayMakes. Own words in its place need a password from BerkayMakes.' : 'Enter the Gallery password to continue.');
+  return lockShow(kind, kind === 'print' ? 'Print files are locked' : kind === 'words' ? 'Own words are locked' : 'The Gallery is locked', T(kind === 'print' ? 'Drawing, the 3D preview and saving your own artwork are free. STL and 3MF files need a password from BerkayMakes.' : kind === 'words' ? 'Under every base stands BerkayMakes. Own words in its place need a password from BerkayMakes.' : 'Enter the Gallery password to continue.'), 'Unlock', 'Remember on this device', true);
+}
+/* the Gallery password once more, although the Gallery is open: before anything that changes the Gallery itself. The tick spares the question for a quarter of an hour, in this window only */
+let lockFree = 0;
+async function lockProve(why, go) { await lockReady; if (OPEN || !hasCrypto() || Date.now() < lockFree) return true; return lockShow('prove', 'Gallery password', why, go, 'Do not ask again for 15 minutes', false); }
+function lockShow(kind, title, why, go, keep, on) {
+  if (lockWait) lockEnd(false); lockKind = kind; $('lockTitle').textContent = T(title); $('lockWhy').textContent = why; $('lockGo').textContent = T(go); $('lockKeep').checked = on; $('lockKeep').parentElement.querySelector('span').textContent = T(keep); $('lock').classList.toggle('prove', kind === 'prove');
   $('lockMsg').textContent = hasCrypto() ? '' : T('This needs a secure (https) connection.');
   $('lock').hidden = false; setTimeout(() => { try { $('lockPw').focus(); } catch (e) {} }, 50);
   return new Promise(res => { lockWait = res; });
@@ -52,19 +56,20 @@ async function lockTry(pw) {                       // the Gallery password opens
 $('lockForm').addEventListener('submit', async e => {
   e.preventDefault(); const pw = $('lockPw').value; if (!pw || !hasCrypto()) return;
   $('lockGo').disabled = true; $('lockMsg').textContent = T('Checking…');
-  try { const got = await lockTry(pw);
+  const no = t => { $('lockMsg').textContent = T(t); const b = $('lockForm'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('lockPw').select(); };
+  try { if (lockKind === 'prove') { if (await lockCheck(await pwKey(pw, LOCK.g.s, LOCK.g.i))) { if ($('lockKeep').checked) lockFree = Date.now() + 9e5; lockEnd(true); } else no('Wrong password.'); return; }
+    const got = await lockTry(pw);
     if (got && $('lockKeep').checked) try {
       if (got === 'gallery') lsSet('lmm-key-v1', lock64(new Uint8Array(await crypto.subtle.exportKey('raw', LOCK_KEY))));
       else lsSet(xKeep[0], lock64(xKeep[1])); } catch (er) {}
     if (got && unlocked(lockKind)) lockEnd(true);
-    else { $('lockMsg').textContent = T(got ? lockKind === 'words' ? 'That password opens print files, not own words under a base.' : 'That password opens print files, not the Gallery.' : 'Wrong password.'); if (got) lockChanged();
-      const b = $('lockForm'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('lockPw').select(); } }
+    else { no(got ? lockKind === 'words' ? 'That password opens print files, not own words under a base.' : 'That password opens print files, not the Gallery.' : 'Wrong password.'); if (got) lockChanged(); } }
   finally { $('lockGo').disabled = false; }
 });
 $('lockCancel').onclick = () => lockEnd(false);
 $('lockEye').onclick = () => { const i = $('lockPw'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; $('lockEye').setAttribute('aria-pressed', on); i.focus(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lock').hidden) { e.stopImmediatePropagation(); lockEnd(false); } }, true);
-function lockForget() { WKEY = null; WORDS = null; wordsLoading = null; LOCK_KEY = null; XKEY = null; XP = null; xpLoading = null; ssKey(null); lsSet('lmm-key-v1', null); lsSet('forge-xkey-v1', null); lsSet('forge-ckey-v1', null); GAL.data = null; GAL.loading = null; GAL.cards.clear(); GAL.chunks.clear(); lockChanged(); }
+function lockForget() { lockFree = 0; WKEY = null; WORDS = null; wordsLoading = null; LOCK_KEY = null; XKEY = null; XP = null; xpLoading = null; ssKey(null); lsSet('lmm-key-v1', null); lsSet('forge-xkey-v1', null); lsSet('forge-ckey-v1', null); hubForget(); GAL.data = null; GAL.loading = null; GAL.cards.clear(); GAL.chunks.clear(); lockChanged(); }
 
 /* an encrypted file of the app: "LMM1", 12-byte iv, AES-GCM over gzip ("LMM2": over data that is packed already). Offline files carry it inside the page instead. */
 const partURL = f => { const p = window.FORGE_PARTS && FORGE_PARTS[f]; return p ? f + '?v=' + p[1] : f; };      // name and checksum, see sw.js

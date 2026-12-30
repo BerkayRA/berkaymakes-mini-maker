@@ -9,9 +9,12 @@ function settingsDraw() {
   if (OPEN) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T('This is your own offline copy: nothing in it needs a password, so keep the file to yourself.'); box.append(p); }
   else { if (!window.FORGE_LEAN) line('Gallery', !!LOCK_KEY, 'gallery', 'The BerkayMakes collections, their earlier versions and the Archive'); line('Print files', !!XKEY, 'print', 'STL, 3MF and Bambu Studio projects'); if (LOCK.w) line('Own words under a base', !!WKEY, 'words', 'For two minis on one base: your words in place of BerkayMakes');
     if (LOCK_KEY || XKEY || WKEY) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic('lock') + `<span>${esc(T('Forget the passwords on this device'))}</span>`; b.onclick = () => { lockForget(); settingsDraw(); toast(T('Locked.')); }; box.append(b); } }
-  offDraw(); ofDraw(); cuDraw();
+  hubPanel(); bkSay(); offDraw(); ofDraw(); cuDraw();
 }
 onShow.settings = settingsDraw; document.addEventListener('forge-lock', () => { if (VIEW === 'settings') settingsDraw(); });
+/* Safari deletes what a page keeps after seven days of use without a visit; an app on the Home Screen is spared (webkit.org/tracking-prevention) */
+const inSafari = () => !STANDALONE && location.protocol !== 'file:' && /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent);
+function bkSay() { const b = +lsGet('forge-backup') || 0, p = $('bkSay'), n = Math.floor((Date.now() - b) / 864e5); p.textContent = [b ? n < 1 ? T('Last backup: today.') : T('Last backup: {0} days ago.', n) : T('No backup yet.'), inSafari() ? T(/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 ? 'Safari deletes what a page keeps when you use Safari for seven days without opening it. Put the Forge on the Home Screen (Share, then Add to Home Screen): there this does not happen. The icon has a store of its own, so take your things along with a backup.' : 'Safari deletes what a page keeps when you use Safari for seven days without opening it. On a computer Chrome or Edge is the safer place: take your things along with a backup.') : ''].filter(Boolean).join(' '); p.classList.toggle('warnt', inSafari()); }
 $('setFind').onclick = () => lostOpen(); $('bkSave').onclick = backupSave; $('bkLoad').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fileImport(f); };
 
 /* ---- the offline copy: the app keeps itself; collections are kept when you ask, or as you open them. The whole section opens with the Gallery password ---- */

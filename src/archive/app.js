@@ -16,7 +16,7 @@ function unwrap(u) { if (u[0] !== 80 || u[1] !== 75 || u[2] !== 3) return u; con
 async function fetchU8(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
 const LISTS = {s: 'packs', p: 'ppacks', t: 'tpacks'};
 async function pack(D, kind, i) {
-  const p = (D[LISTS[kind]] || [])[i]; if (ARC.mode === 'offline') return unwrap(b64($('k' + kind + i).textContent));
+  const p = (D[LISTS[kind]] || [])[i]; if (D.own) return D.own[kind][i]; if (ARC.mode === 'offline') return unwrap(b64($('k' + kind + i).textContent));
   return FORGE ? openEnc(p.f + '.enc', LOCK_KEY) : unwrap(await fetchU8(p.u));
 }
 const small = new Map();                                                 // previews and thumbnails, whole packs, the last few

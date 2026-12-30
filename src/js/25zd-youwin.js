@@ -6,9 +6,9 @@ function youDoc(o) {
   return {id:null, name:name || T('You as a mini'), W, H, cls:'medium', pal:f.pal.slice(), f:put(f.a), b:put(f.b), s:{kind:'mini', size:'custom', factor:+(px / YOU_SIZE.table).toFixed(2), hMed:+(f.h * YOU_SIZE.table).toFixed(1), baseD:o.size === 'table' ? 25 : Math.max(35, Math.min(55, Math.round(f.w * px * 0.8 / 5) * 5)), bnOn:!!name, bnTxt:name}, t:Date.now(), u:Date.now()};
 }
 async function youOpen(st) {
-  if (st) YOUW.st = st; if (!YOUW.st) YOUW.st = youRoll(); const D = dlg$({title:T('You as a mini'), cls:'youd'}), box = el$('div'); D.body.append(box); const take = f => async () => { const d = youDoc(YOUW.st); D.close(); await f(d); };
+  if (st) YOUW.st = st; if (!YOUW.st) { const o = memoGet('you'); YOUW.st = o ? youClean(o) : youRoll(); } const D = dlg$({title:T('You as a mini'), cls:'youd', onClose:() => memoPut('you', YOUW.st)}), box = el$('div'); D.body.append(box); const take = f => async () => { const d = youDoc(YOUW.st); D.close(); await f(d); };
   D.btn('Link for customers', 'share', () => youLink()); D.btn('Keep in My minis', 'heart', async () => { await docsLoadOnce(); await docPut(Object.assign(youDoc(YOUW.st), {id:newId()})); galSide(); toast(T('It is in My minis now.')); }); D.btn('Open in the Pixel Editor', 'pencil', take(d => docOpen(d, 'draw'))); D.btn('Put on plates', 'plates', take(async d => { await plLoad(); go('plates'); await plAddMany([{d, q:1}]); }), 'primary');
-  requestAnimationFrame(() => { D.b = youBuild(box, {st:YOUW.st, tr:LANG === 'tr', name:true, on:(s, f) => { D.note.textContent = `${f.h} × ${f.w} px · ${loc(fx(f.h * YOU_SIZE[s.size], 0))} mm`; }}); }); return D;
+  requestAnimationFrame(() => { D.b = youBuild(box, {st:YOUW.st, tr:LANG === 'tr', name:true, on:(s, f) => { memoPut('you', s); D.note.textContent = `${f.h} × ${f.w} px · ${loc(fx(f.h * YOU_SIZE[s.size], 0))} mm`; }}); }); return D;
 }
 /* the link: words for the top of the page and where the answer goes */
 function youLink() {

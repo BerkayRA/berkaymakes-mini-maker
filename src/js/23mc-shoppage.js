@@ -17,7 +17,7 @@ const shpPrice = p => p.mt && p.mt.p || (p.price > 0 && !(MTO_KIND[p.k] || {}).s
 const shpBase = p => { const a = shpWords(p, 'tr'), b = shpWords(p, 'en'); return {id:p.id, k:p.k, g:shpSet(p), n:shpNames(p), t:{tr:a.t, en:b.t}, d:{tr:a.d, en:b.d}, b:{tr:a.b, en:b.b}, pr:shpPrice(p), i:[]}; };
 const shpHead = l => ({v:1, shop:1, made:new Date().toISOString().slice(0, 10), t:SHP.o.t, p:SHP.o.p, note:SHP.o.note, ig:SHP.o.ig.trim().replace(/^@/, ''), wa:CP.o.wa.replace(/\D/g, ''), em:CP.o.em.trim(), pr:SHP.o.pr ? 1 : 0, hero:[], l});
 /* everything with its small pictures, to look at it at once */
-const shpQuick = () => { const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), o = shpHead(l.map(p => Object.assign(shpBase(p), {i:[{s:p.th, w:300, h:300, r:p.ph && p.ph.length ? 1 : 0, m:p.ph && p.ph.length ? 0 : 1}], u:MTO_KIND[p.k] && SHP.o.ch[p.id] !== 0 ? SITE + 'make/' : ''}))); return o; };
+const shpQuick = () => { const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), o = shpHead(l.map(p => Object.assign(shpBase(p), {i:[{s:p.th, w:300, h:300, r:p.ph && p.ph.length ? 1 : 0, m:p.ph && p.ph.length ? 0 : 1}], u:SHP.o.ch[p.id] === 0 ? '' : MTO_KIND[p.k] ? SITE + 'make/' : ownPage(p.k) ? SITE + 'you/' : ''}))); return o; };
 /* the pictures of a product on the page: its photos, and as long as the most important ones are missing the computer pictures in their place */
 function shpPicks() {
   const ph = PDU.ph.map((_, i) => 'ph' + i).filter(pdOn), has = s => ph.some(k => pdpNo(k).s === s); if (!ph.length) return ['front', pdMore() ? 'more' : 'turn', 'scene', 'size'];
@@ -28,7 +28,7 @@ async function shpMake(say) {
   const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), out = [], hero = [], pic = async (c, r, m) => ({b:await new Promise(q => c.toBlob(q, 'image/jpeg', 0.84)), w:c.width, h:c.height, r:r ? 1 : 0, m:m ? 1 : 0}); let n = 0;
   for (const p of l) { say(n++, l.length); await new Promise(r => setTimeout(r, 20)); await pdWith(p, async () => {
     if (!p.w) p.w = {tr:pdText('tr'), en:pdText('en')}; const q = shpBase(p), ks = shpPicks(), ph = ks.filter(pdpNo), big = ks.length > 4 ? 800 : 900; for (const k of ks) q.i.push(await pic(pdShot(k, big, big), pdpNo(k) || k === 'scene', !pdpNo(k) && k !== 'scene')); if (hero.length < 3) hero.push(await pic(pdShot(ph.length ? ph[0] : 'scene', 1000, 900), 1));
-    if (MTO_KIND[p.k] && SHP.o.ch[p.id] !== 0) q.u = await mtoLink(p, mtoSet(p)); out.push(q); }); }
+    if (SHP.o.ch[p.id] !== 0) { if (MTO_KIND[p.k]) q.u = await mtoLink(p, mtoSet(p)); else if (ownPage(p.k)) q.u = ownUrl(p); } out.push(q); }); }
   say(n, l.length); await pdListKeep(); const o = shpHead(out); o.hero = hero; return o;
 }
 /* the letters, taken from the page itself: online they are files, in the offline file they lie in the styles */

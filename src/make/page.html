@@ -20,7 +20,7 @@
 /* the page itself is the Forge in its customer form: this small one only gives chats a picture and a title, and leads there */
 (function () {
   var m = /^#d=([\w-]+)/.exec(location.hash), tr = /^tr/i.test(navigator.language || ''), p = document.getElementById('p');
-  if (!window.NEW) { p.textContent = tr ? 'Bu tarayıcı 3D görünüm için fazla eski. Linki başka bir telefonda aç ya da bize yaz: @berkaymakes' : 'This browser is too old for the 3D view. Open the link on another phone, or write to us: @berkaymakes'; return; }
+  if (!window.NEW) { p.textContent = tr ? 'Bu tarayıcı 3B görünüm için fazla eski. Linki başka bir telefonda aç ya da bize yaz: @berkaymakes' : 'This browser is too old for the 3D view. Open the link on another phone, or write to us: @berkaymakes'; return; }
   if (!m) { p.textContent = tr ? 'Bu bağlantı eksik. Lütfen bizden yeniden iste.' : 'This link is not complete. Please ask us for it again.'; return; }
   location.replace('../#make=' + m[1]);
 })();

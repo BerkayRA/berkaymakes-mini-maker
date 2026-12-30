@@ -26,6 +26,9 @@ const c3 = $('c3d'); let tap3 = {t:0, x:0, y:0}, d3 = null;
 c3.addEventListener('pointerdown', e => { d3 = {x:e.clientX, y:e.clientY, t:Date.now(), multi:d3 && d3.live > 0, live:(d3 ? d3.live : 0) + 1}; });
 c3.addEventListener('pointerup', e => { if (!d3 || e.pointerType === 'mouse') return; d3.live = Math.max(0, d3.live - 1); const still = Math.hypot(e.clientX - d3.x, e.clientY - d3.y) < 10 && Date.now() - d3.t < 300 && !d3.multi; if (!still) { tap3.t = 0; return; }
   const now = Date.now(); if (now - tap3.t < 350 && Math.hypot(e.clientX - tap3.x, e.clientY - tap3.y) < 30) { tap3.t = 0; viewReset(); vib(10); } else tap3 = {t:now, x:e.clientX, y:e.clientY}; });
+/* the words on the 3D picture go for good once the mini has been turned */
+$('viewHint').classList.toggle('gone', !!lsGet('forge-turned'));
+c3.addEventListener('pointerup', e => { if (d3 && !lsGet('forge-turned') && Math.hypot(e.clientX - d3.x, e.clientY - d3.y) > 24) { lsSet('forge-turned', '1'); $('viewHint').classList.add('gone'); } });
 
 /* ---------- canvas gestures ---------- */
 // fit the drawing to the phone screen whenever the canvas changes size (first open, rotating the phone, the keyboard)

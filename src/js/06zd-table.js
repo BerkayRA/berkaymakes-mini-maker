@@ -38,7 +38,7 @@ function thPart(o, G, ok, e) {
   return thIn(thShape(o, G, ok), e, (a, b, n) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / q)); for (let i = 0; i < k; i++) { const t = (i + 0.5) / k; if (on(a[0] + (b[0] - a[0]) * t - n[0] * q / 2, a[1] + (b[1] - a[1]) * t - n[1] * q / 2)) return false; } return true; });
 }
 /* closed lines cut out of groups; l: closed lines without holes of their own */
-const thCut = (gs, l) => { const all = h => gs.some(g => h.every(p => pip(p, g.outer))), out = l.filter(h => !all(h)); let r = gs.map(g => ({outer:g.outer, holes:g.holes.concat(l.filter(h => pip(h[0], g.outer) && all(h)))})); for (const h of out) r = wgDiff(r, area(h) > 0 ? h : h.slice().reverse()); return r; };      // what reaches over the edge is cut out of it
+const thCut = (gs, l) => { const all = h => gs.some(g => h.every(p => pip(p, g.outer))), out = l.filter(h => !all(h)); let r = gs.map(g => ({outer:g.outer, holes:g.holes.concat(l.filter(h => pip(h[0], g.outer) && all(h) && !g.holes.some(q => h.every(p => pip(p, q)))))})); for (const h of out) r = wgDiff(r, area(h) > 0 ? h : h.slice().reverse()); return r; };      // what reaches over the edge is cut out of it
 /* a groove along a line, w wide */
 const thSlot = ([x0, y0, x1, y1, w], e = 0) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, a = (x1 - x0) / L, b = (y1 - y0) / L, h = w / 2 + e; return [[x0 - a * e + b * h, y0 - b * e - a * h], [x1 + a * e + b * h, y1 + b * e - a * h], [x1 + a * e - b * h, y1 + b * e + a * h], [x0 - a * e - b * h, y0 - b * e + a * h]]; };
 /* grooves along x or y that cross or touch each other as one shape; e: wider at every edge by e. Gives groups */

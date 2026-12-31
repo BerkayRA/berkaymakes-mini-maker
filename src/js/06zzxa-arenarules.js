@@ -1,0 +1,77 @@
+/* ================= the arena: rules, numbers and a player that plays by itself =================
+   Seven by seven squares, four pillars, the crown stone in the middle, five minis on each side. All of it is our own: how it is played, the numbers and the gifts.
+   A game G: {u: minis [{i, s side 0/1, x, y, w steps, r reach, d dice, g shield, h hearts, m hearts at the beginning, k gift, rooted, dim, down, risen, played}], p: laurels of both sides, t: whose turn, n: turns so far, left: how many minis may still be played, first, over} */
+const ARN = {N:7, mid:3, need:7, play:2, komi:2, pil:[[1, 2], [4, 1], [5, 4], [2, 5]]}, ARN_PIL = new Set(ARN.pil.map(([x, y]) => y * 7 + x));
+/* kind: [name, steps, reach, dice, shield, hearts, gift] */
+const ARN_KIND = {
+  barbarian:['Barbarian', 3, 1, 3, 4, 5, 'rage'], bard:['Bard', 3, 3, 2, 4, 4, 'song'], cleric:['Cleric', 2, 1, 2, 5, 4, 'heal'], druid:['Druid', 3, 3, 2, 4, 5, 'roots'], fighter:['Fighter', 3, 1, 3, 4, 5, 'steady'], monk:['Monk', 4, 1, 3, 4, 5, 'swift'],
+  paladin:['Paladin', 3, 1, 2, 5, 4, 'wall'], ranger:['Ranger', 3, 4, 3, 4, 4, 'eye'], rogue:['Rogue', 4, 1, 2, 4, 4, 'back'], sorcerer:['Sorcerer', 3, 4, 3, 3, 4, 'wild'], warlock:['Warlock', 3, 3, 2, 4, 5, 'drain'], wizard:['Wizard', 2, 3, 3, 3, 4, 'burst'], artificer:['Artificer', 3, 3, 2, 5, 3, 'pierce'],
+  dragon:['Dragon', 3, 2, 2, 4, 5, 'breath'], undead:['Undead', 3, 1, 3, 4, 4, 'rise'], beast:['Beast', 4, 1, 3, 4, 4, 'pack'], giant:['Giant', 2, 2, 3, 4, 5, 'push'], ooze:['Ooze', 2, 1, 3, 3, 6, 'sticky'], construct:['Construct', 2, 1, 3, 5, 4, 'stone'], fiend:['Fiend', 3, 1, 3, 4, 5, 'flame'],
+  fey:['Fey', 4, 2, 2, 5, 3, 'blink'], elemental:['Elemental', 3, 1, 3, 4, 4, 'push'], plant:['Plant', 1, 2, 3, 4, 6, 'roots'], aberration:['Aberration', 3, 3, 2, 4, 5, 'gaze'], monstrosity:['Monstrosity', 3, 1, 3, 4, 4, 'frenzy'], celestial:['Celestial', 3, 1, 2, 4, 5, 'heal'], flyer:['Flyer', 4, 1, 3, 4, 4, 'wings'], folk:['Folk', 3, 1, 2, 3, 3, 'eager']};
+/* gift: [name, what it does] */
+const ARN_GIFT = {
+  rage:['Rage', 'With two hearts or fewer: one die more.'], song:['Song', 'Friends next to it roll one die more.'], heal:['Healing', 'Instead of striking: gives itself or a friend next to it two hearts back.'], roots:['Roots', 'Whoever it hits cannot walk on the next turn.'], steady:['Steady hand', 'May roll one missed die again.'], swift:['Swift', 'May walk on after its strike, with the steps that are left.'],
+  wall:['Shield wall', 'Friends next to it have one shield more.'], eye:['Keen eye', 'From three squares away or more: one die more.'], back:['Backstab', 'Two dice more when a friend stands next to the enemy.'], wild:['Wild magic', 'Every six counts as two hits.'], drain:['Dark bargain', 'When it hits, it gets one heart back.'], burst:['Ball of fire', 'Every other enemy next to the target is struck with one die as well.'], pierce:['Bolt', 'Shields count one less against it.'],
+  breath:['Breath', 'Another enemy next to the target is struck with two dice as well.'], rise:['Comes back', 'The first time it falls, roll a die: from four on it stays with one heart.'], pack:['Pack', 'One die more when a friend stands next to the enemy.'], push:['Mighty blow', 'Pushes whoever it hits one square away, but not off the crown stone.'], sticky:['Sticky', 'Enemies next to it can walk only one square.'], stone:['Stone skin', 'Loses one heart at most with every strike.'], flame:['Hellfire', 'Whoever strikes it from the next square and hits with no die loses a heart.'],
+  blink:['Blink', 'Instead of walking it may appear on any free square up to three away.'], gaze:['Evil eye', 'Whoever it hits rolls one die less in the next strike.'], frenzy:['Frenzy', 'When it knocks out an enemy, it may walk and strike once more.'], wings:['Wings', 'Flies over minis and pillars.'], eager:['Eager', 'May be played in addition to your two minis.']};
+const arnMini = (s, i, x, q) => ({i, s, x, y:s ? 6 : 0, w:q[1], r:q[2], d:q[3], g:q[4], h:q[5], m:q[5], k:q[6]});
+/* teams: two lists of [name, steps, reach, dice, shield, hearts, gift]; five each stand on the squares 1 to 5 of their edge, the longest arms at the ends */
+const ARN_ROW = [1, 2, 3, 4, 5];
+function arnNew(A, B, first = 0) { const G = {u:[], p:first ? [ARN.komi, 0] : [0, ARN.komi], t:first, n:0, left:1, first, over:0, log:[]}; [A, B].forEach((l, s) => l.forEach((q, i) => G.u.push(arnMini(s, i, s ? 6 - ARN_ROW[i] : ARN_ROW[i], q)))); return G; }
+const arnCopy = G => Object.assign({}, G, {u:G.u.map(u => Object.assign({}, u)), p:G.p.slice(), log:[]});
+const arnFar = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), arnAt = (G, x, y) => G.u.find(u => !u.down && u.x === x && u.y === y), arnIn = (x, y) => x >= 0 && y >= 0 && x < 7 && y < 7;
+/* squares that a strike or an eye goes over: pillars are walked around */
+const ARN_WAY = (() => { const W = []; for (let s = 0; s < 49; s++) { const D = new Array(49).fill(99); D[s] = 0; let q = [s]; while (q.length) { const n = []; for (const c of q) { const x = c % 7, y = (c - x) / 7; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j, k = Y * 7 + X; if (!arnIn(X, Y) || ARN_PIL.has(k) || D[k] <= D[c] + 1) continue; D[k] = D[c] + 1; n.push(k); } } q = n; } W.push(D); } return W; })();
+const arnDist = (a, b) => ARN_WAY[a.y * 7 + a.x][b.y * 7 + b.x];
+/* where a mini can walk to: Map square -> steps used. steps: how many are left */
+function arnWalk(G, u, steps) {
+  const out = new Map([[u.y * 7 + u.x, 0]]); if (u.rooted) return out; let n = steps === undefined ? u.w : steps; if (n > 1 && G.u.some(e => !e.down && e.s !== u.s && e.k === 'sticky' && arnFar(e, u) === 1)) n = 1; const full = new Map(); for (const v of G.u) if (!v.down && v !== u) full.set(v.y * 7 + v.x, v); const fly = u.k === 'wings'; let q = [u.y * 7 + u.x]; const seen = new Set(q);
+  for (let s = 1; s <= n; s++) { const nx = []; for (const c of q) { const x = c % 7, y = (c - x) / 7; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j, k = Y * 7 + X; if (!arnIn(X, Y) || seen.has(k)) continue; const no = ARN_PIL.has(k) || full.has(k); if (no && !fly) continue; seen.add(k); nx.push(k); if (!no) out.set(k, s); } } q = nx; }
+  if (u.k === 'blink' && steps === undefined) for (let y = u.y - 3; y <= u.y + 3; y++) for (let x = u.x - 3; x <= u.x + 3; x++) { const k = y * 7 + x; if (arnIn(x, y) && !ARN_PIL.has(k) && !full.has(k) && !out.has(k)) out.set(k, 3); }
+  return out;
+}
+/* how many dice, and which number is needed */
+function arnDice(G, a, t) { let d = a.d; const near = f => G.u.some(v => !v.down && f(v)); if (a.k === 'rage' && a.h <= 2) d++; if (a.k === 'eye' && arnDist(a, t) >= 3) d++; const help = (a.k === 'back' || a.k === 'pack') && near(v => v.s === a.s && v !== a && arnFar(v, t) === 1); if (help) d += a.k === 'back' ? 2 : 1; if (near(v => v.s === a.s && v !== a && v.k === 'song' && arnFar(v, a) === 1)) d++; if (a.dim) d--; return Math.max(1, d); }
+function arnShield(G, t, a) { let g = t.g; if (G.u.some(v => !v.down && v.s === t.s && v !== t && v.k === 'wall' && arnFar(v, t) === 1)) g++; if (a && a.k === 'pierce') g--; return Math.max(2, Math.min(6, g)); }
+const arnReach = (G, a, t) => !t.down && t.s !== a.s && arnDist(a, t) <= a.r;
+/* takes hearts away and tells what happened: {lost, out} */
+function arnHurt(G, t, n, by, rnd) { if (t.k === 'stone') n = Math.min(1, n); const lost = Math.min(n, t.h); t.h -= lost; let out = 0; if (t.h <= 0) { if (t.k === 'rise' && !t.risen) { t.risen = 1; const w = 1 + Math.floor(rnd() * 6); if (w >= 4) { t.h = 1; return {lost, out:0, back:w}; } } t.h = 0; t.down = 1; out = 1; G.p[by]++; } return {lost, out}; }
+/* a strike with real dice. Changes G and tells everything that a table needs to see */
+function arnStrike(G, a, t, rnd = Math.random) {
+  const die = () => 1 + Math.floor(rnd() * 6), need = arnShield(G, t, a), n = arnDice(G, a, t), roll = Array.from({length:n}, die), near = arnFar(a, t) === 1, R = {a:a, t:t, need, roll, more:[]}; let again = -1; if (a.k === 'steady') { again = roll.findIndex(v => v < need); if (again >= 0) { R.first = roll[again]; roll[again] = die(); R.again = again; } }
+  const hits = roll.reduce((s, v) => s + (v >= need ? a.k === 'wild' && v === 6 ? 2 : 1 : 0), 0), others = G.u.filter(v => !v.down && v.s === t.s && v !== t && arnFar(v, t) === 1); R.hits = hits; a.dim = 0; const h = arnHurt(G, t, hits, a.s, rnd); Object.assign(R, h);
+  if (hits) { if (a.k === 'drain') { R.drain = a.h < a.m ? 1 : 0; a.h = Math.min(a.m, a.h + 1); } if (!t.down) { if (a.k === 'roots') t.rooted = 1; if (a.k === 'gaze') t.dim = 1; if (a.k === 'push' && !(t.x === 3 && t.y === 3)) { const X = t.x + Math.sign(t.x - a.x), Y = t.y + Math.sign(t.y - a.y); if (arnIn(X, Y) && !ARN_PIL.has(Y * 7 + X) && !arnAt(G, X, Y)) { t.x = X; t.y = Y; R.push = 1; } } } }
+  else if (t.k === 'flame' && near) R.burn = arnHurt(G, a, 1, t.s, rnd);
+  if (a.k === 'burst') for (const v of others) { const w = die(), q = arnShield(G, v, a); R.more.push(Object.assign({t:v, roll:[w], need:q}, w >= q ? arnHurt(G, v, 1, a.s, rnd) : {lost:0, out:0})); }
+  if (a.k === 'breath' && others.length) { const v = others.sort((p, q) => p.h - q.h || p.g - q.g)[0], w = [die(), die()], q = arnShield(G, v, a), c = w.filter(z => z >= q).length; R.more.push(Object.assign({t:v, roll:w, need:q}, c ? arnHurt(G, v, c, a.s, rnd) : {lost:0, out:0})); }
+  return R;
+}
+function arnHeal(G, a, t) { const n = Math.min(2, t.m - t.h); t.h += n; return n; }
+/* somebody has won? 1 + side, or 0 */
+function arnWon(G) { for (const s of [0, 1]) if (G.p[s] >= ARN.need) return 1 + s; for (const s of [0, 1]) if (!G.u.some(u => u.s === s && !u.down)) return 2 - s; return 0; }
+/* the turn is over and the other side begins: if it holds the crown stone, it gets a laurel */
+function arnEnd(G) { for (const u of G.u) { if (u.s === G.t) u.rooted = 0; u.played = 0; } G.t = 1 - G.t; G.n++; G.left = ARN.play; const c = arnAt(G, ARN.mid, ARN.mid), got = c && c.s === G.t ? 1 : 0; if (got) G.p[G.t]++; G.over = arnWon(G); return got; }
+const arnMay = (G, u) => !u.down && u.s === G.t && !u.played && (G.left > 0 || u.k === 'eager');
+/* chances: what a strike brings on average, and how likely it knocks out */
+const ARN_BIN = (() => { const F = [1]; for (let i = 1; i < 12; i++) F[i] = F[i - 1] * i; return (n, k, p) => F[n] / F[k] / F[n - k] * p ** k * (1 - p) ** (n - k); })();
+function arnHope(G, a, t, n0) { const g = arnShield(G, t, a), p = (7 - g) / 6, n = n0 || arnDice(G, a, t), one = a.k === 'wild' ? p + 1 / 6 : p; let ko = 0, e = 0; if (t.k === 'stone') { const q = 1 - (1 - p) ** n; return {e:q, ko:t.h === 1 ? q : 0, q}; } for (let k = 0; k <= n; k++) { const w = ARN_BIN(n, k, p), h = Math.min(t.h, a.k === 'wild' ? Math.round(k * one / p) : k); e += w * h; if (h >= t.h) ko += w; } if (a.k === 'steady') { const q = 1 - (1 - p) ** n; e += (1 - p ** n) * p * (t.h > 1 ? 1 : 0.4); ko = Math.min(1, ko + (1 - ko) * p * 0.35); void q; } if (t.k === 'rise' && !t.risen) ko *= 0.5; return {e, ko, q:1 - (1 - p) ** n}; }
+/* what a square is worth to a mini, and what may happen to it there */
+function arnSpot(G, u, x, y, W) {
+  const o = [u.x, u.y]; u.x = x; u.y = y; let v = 0; const all = G.u; if (x === ARN.mid && y === ARN.mid) v += W.mid; else v -= W.way * Math.max(Math.abs(x - 3), Math.abs(y - 3)); let harm = []; for (const e of all) if (!e.down && e.s !== u.s) { const d = arnFar(e, u); if (d <= (e.rooted ? 0 : e.w) + e.r) harm.push(arnHope(G, e, u)); } harm.sort((a, b) => b.e - a.e); harm = harm.slice(0, 2); let e = 0, k = 0; for (const h of harm) { e += h.e; k = 1 - (1 - k) * (1 - h.ko); } v -= W.fear * (e * 0.5 + k * (2.2 + (u.m > 4 ? 0.4 : 0))); if (u.k === 'song' || u.k === 'wall') v += 0.25 * all.filter(f => !f.down && f.s === u.s && f !== u && arnFar(f, u) === 1).length; if (all.some(f => !f.down && f.s === u.s && f !== u && f.k === 'wall' && arnFar(f, u) === 1)) v += 0.15; u.x = o[0]; u.y = o[1]; return v;
+}
+const ARN_WISH = {mid:3.2, way:0.28, fear:0.42, ko:2.4, hit:1};
+/* the best thing that a mini can do: {u, to, at (enemy) or heal (friend), then, v} */
+function arnBest(G, u, W = ARN_WISH, rnd = Math.random) {
+  let best = null; const walk = arnWalk(G, u), foes = G.u.filter(e => !e.down && e.s !== u.s), o = [u.x, u.y], take = q => { q.v += rnd() * 0.02; if (!best || q.v > best.v) best = q; }, now = arnSpot(G, u, u.x, u.y, W);
+  for (const [k, n] of walk) { const x = k % 7, y = (k - x) / 7, spot = arnSpot(G, u, x, y, W) - now; u.x = x; u.y = y; take({u, to:k, v:spot});
+    for (const t of foes) if (arnReach(G, u, t)) { const h = arnHope(G, u, t); let v = spot + W.hit * h.e + W.ko * h.ko; if (h.ko && t.x === 3 && t.y === 3) v += h.ko * W.mid; if (u.k === 'roots' || u.k === 'gaze') v += 0.35 * h.q; if (u.k === 'drain' && u.h < u.m) v += 0.7 * h.q; if (u.k === 'burst') for (const q of foes) if (q !== t && arnFar(q, t) === 1) { const p = (7 - arnShield(G, q, u)) / 6; v += p * (1 + (q.h === 1 ? W.ko : 0)); } if (u.k === 'breath') { const l = foes.filter(q => q !== t && arnFar(q, t) === 1).sort((p, q) => p.h - q.h)[0]; if (l) { const h2 = arnHope(G, u, l, 2); v += h2.e + W.ko * h2.ko; } } if (t.k === 'flame' && arnFar(u, t) === 1) v -= (1 - h.q) * (1 + (u.h === 1 ? W.ko : 0)); const q = {u, to:k, at:t, v}; if (u.k === 'swift' && n < u.w && !u.rooted) { let b2 = spot, w2 = -1; for (const [k2] of arnWalk(G, u, u.w - n)) { const X = k2 % 7, Y = (k2 - X) / 7, s2 = arnSpot(G, u, X, Y, W) - now; if (s2 > b2) { b2 = s2; w2 = k2; } } if (w2 >= 0) { q.then = w2; q.v += b2 - spot; } } take(q); }
+    if (u.k === 'heal') for (const f of G.u) if (!f.down && f.s === u.s && f.h < f.m && (f === u || arnFar(f, u) === 1)) { const n2 = Math.min(2, f.m - f.h); take({u, to:k, heal:f, v:spot + n2 * (f.h <= 2 ? 0.95 : 0.6)}); }
+    u.x = o[0]; u.y = o[1]; }
+  return best;
+}
+/* plays one mini */
+function arnDo(G, q, rnd = Math.random) { const u = q.u, out = {u, from:[u.x, u.y]}; if (u.k !== 'eager' || G.left > 0) G.left--; u.played = 1; u.x = q.to % 7; u.y = (q.to - u.x) / 7; if (q.at) { out.r = arnStrike(G, u, q.at, rnd); if (q.then !== undefined && !u.down) { const w = q.then; if (!arnAt(G, w % 7, (w - w % 7) / 7)) { u.x = w % 7; u.y = (w - u.x) / 7; } } if (u.k === 'frenzy' && out.r.out && !u.down && !q.more) { const b = arnBest(G, u, ARN_WISH, rnd); if (b && b.at) { G.left++; out.next = arnDo(G, Object.assign(b, {more:1}), rnd); } } } else if (q.heal) out.heal = [q.heal, arnHeal(G, u, q.heal)]; G.over = G.p[0] >= ARN.need || G.p[1] >= ARN.need || arnWon(G) ? arnWon(G) : 0; return out; }
+/* the next mini that the player without hands plays, or null when the turn is over */
+function arnThink(G, W = ARN_WISH, rnd = Math.random) { if (G.over) return null; let best = null; for (const u of G.u) if (arnMay(G, u)) { const q = arnBest(G, u, W, rnd); if (q && (!best || q.v > best.v)) best = q; } return best && (best.v > 0.01 || G.left > 0) ? best : null; }
+/* a whole game: {won 0/1, turns, p, mid: laurels from the stone} */
+function arnGame(A, B, first, rnd = Math.random, WA, WB) { const G = arnNew(A, B, first); let mid = 0; while (!G.over && G.n < 80) { let q; while (!G.over && (q = arnThink(G, (G.t ? WB : WA) || ARN_WISH, rnd))) arnDo(G, q, rnd); if (G.over) break; mid += arnEnd(G); } return {won:G.over ? G.over - 1 : G.p[0] === G.p[1] ? -1 : G.p[0] > G.p[1] ? 0 : 1, turns:G.n + 1, p:G.p, mid, down:G.u.filter(u => u.down).length}; }

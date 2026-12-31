@@ -1,7 +1,7 @@
 /* ================= a piece made of outlines: clips, rings and holders with a shape of their own =================
-   S.kind 'prof', S.moR: l = the layers, with ~ between them: from,to,colour,outline[_hole…]; an outline is x y x y… in mm with blanks between. The lowest 0.2 mm are 0.1 mm smaller all round, so that the first layer does not spread.
+   S.kind 'prof', S.moR: l = the layers, with ~ between them: from,to,colour,outline[_hole…]; an outline is x y x y… in mm with blanks between. The lowest 0.2 mm are 0.1 mm smaller all round, so that the first layer does not spread (not with x = 1, for fine writing on the underside).
    They lie as they are printed; X to the right, Y up, the plate at 0 */
-Object.assign(MORE, {prof:{n:'Piece', h:[10, 1, 300], l:'', b:0}}); KINDS.prof = MORE.prof.n; FLAT.prof = NOCLASS.prof = 1;
+Object.assign(MORE, {prof:{n:'Piece', h:[10, 1, 300], l:'', b:0, x:0}}); KINDS.prof = MORE.prof.n; FLAT.prof = NOCLASS.prof = 1;
 const pfNum = v => String(Math.round(v * 100) / 100), pfText = l => l.map(([a, b, c, gs]) => gs.map(g => [pfNum(a), pfNum(b), c.replace('#', ''), [g.outer, ...(g.holes || [])].map(r => r.map(p => pfNum(p[0]) + ' ' + pfNum(p[1])).join(' ')).join('_')].join(',')).join('~')).join('~');
 const pfRead = s => String(s || '').split('~').filter(Boolean).map(q => { const [a, b, c, r] = q.split(','), rings = String(r || '').split('_').map(t => { const n = t.trim().split(/\s+/).map(Number), o = []; for (let i = 0; i + 1 < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; }).filter(o => o.length > 2); return {a:+a, b:+b, c:'#' + c, g:{outer:rings[0] || [], holes:rings.slice(1)}}; }).filter(l => l.g.outer.length && l.b > l.a);
 /* an outline e mm further in, a hole e mm wider: every corner along the middle of its two sides */
@@ -10,7 +10,7 @@ function pfBox(l) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, z = 0; for (co
 function profParams(P, o) { const L = o.L = pfRead(o.l), [x0, y0, x1, y1, z] = pfBox(L), w = x1 - x0, h = y1 - y0; for (const k of Object.keys(P.tops)) P.tops[k] = z; return Object.assign(P, {brim:+o.b || 0, cell:w / S.grid.W, T:2, backD:0, ft:z, figW:w, figH:h, tabCx:w / 2, raiseTop:2, rN:0, nSunk:0, sinkD:0, ring:null, hull:[[0, 0], [w, 0], [w, h], [0, h]], pf:o, pn:{ox:-x0, oy:-y0}, pfo:[x0, y0]}); }
 function buildProf(G, P) {
   const parts = new Map(), [ox, oy] = P.pfo, at = h => { const i = S.mono ? -1 : S.colors.findIndex(q => q.toLowerCase() === h.toLowerCase()); return i < 0 ? S.slab : i; }, add = (ci, g, a, b) => { if (b > a + 1e-6) thMerge(parts, ci, extrude([g], lay02(a), lay02(b))); };
-  for (const {a, b, c, g} of P.pf.L) { const q = {outer:g.outer.map(p => [p[0] - ox, p[1] - oy]), holes:g.holes.map(h => h.map(p => [p[0] - ox, p[1] - oy]))}, ci = at(c); if (a < 0.1) { add(ci, pfIn(q, 0.1), 0, 0.2); add(ci, q, 0.2, b); } else add(ci, q, a, b); } return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
+  for (const {a, b, c, g} of P.pf.L) { const q = {outer:g.outer.map(p => [p[0] - ox, p[1] - oy]), holes:g.holes.map(h => h.map(p => [p[0] - ox, p[1] - oy]))}, ci = at(c); if (a < 0.1 && !+P.pf.x) { add(ci, pfIn(q, 0.1), 0, 0.2); add(ci, q, 0.2, b); } else add(ci, q, a, b); } return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
 }
 TH_KIND.prof = [profParams, buildProf]; UP_KIND.prof = UP_KIND.steps;
 /* layers: [[from, to, colour, [{outer, holes}]]] in mm -> a document; its picture shows what lies on top, or with o.under what lies on the plate, seen from there */
@@ -19,5 +19,5 @@ function pfDoc(name, layers, o = {}) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = [o.under ? x1 - (x + 0.5) * (x1 - x0) / W : x0 + (x + 0.5) * (x1 - x0) / W, y0 + (H - y - 0.5) * (y1 - y0) / H]; for (const q of top) if (pip(p, q.g.outer) && !q.g.holes.some(h => pip(p, h))) f[y * W + x] = pal.indexOf(q.c) + 1; } if (!f.some(Boolean)) f.fill(1);
   /* colours that the picture does not show are named apart */
   const seen = new Set(f), hid = pal.filter((h, i) => !seen.has(i + 1)); if (hid.length) { const keep = pal.filter((h, i) => seen.has(i + 1)), no = pal.map(h => keep.indexOf(h) + 1); for (let i = 0; i < f.length; i++) if (f[i]) f[i] = no[f[i] - 1]; pal.splice(0, pal.length, ...keep); }
-  return {id:newId(), name, W, H, cls:'medium', pal, f, b:Uint8Array.from(f), s:Object.assign({kind:'prof', moR:'l=' + pfText(layers) + (o.brim ? ';b=' + o.brim : ''), wm:false, size:'custom', factor:1, hMed:10}, hid.length ? {xc:hid.join(',')} : null, o.one ? {mono:1, monoC:o.one} : null), t:Date.now(), u:Date.now()};
+  return {id:newId(), name, W, H, cls:'medium', pal, f, b:Uint8Array.from(f), s:Object.assign({kind:'prof', moR:'l=' + pfText(layers) + (o.brim ? ';b=' + o.brim : '') + (o.raw ? ';x=1' : ''), wm:false, size:'custom', factor:1, hMed:10}, hid.length ? {xc:hid.join(',')} : null, o.one ? {mono:1, monoC:o.one} : null), t:Date.now(), u:Date.now()};
 }

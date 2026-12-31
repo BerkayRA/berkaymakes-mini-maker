@@ -116,3 +116,5 @@ function sbkParts(o, L, shown) {
   if (o.slots) { const A = sbkAba(q), n = sbkBeads(o), all = n.reduce((p, v) => p + v, 0), w = SBK.bead[1]; put('abacus', 'Abacus for spell slots', sbkFrame(q, look), id(SBK.x0 + 0.5, q.y0 + 0.5, z)); const d = sbkBead(look); let k = 0; if (shown) n.forEach((m, i) => { for (let j = 0; j < m; j++) out.push({key:'bead' + k++, n:'Bead', d, q:0, at:thAt([0, 1, 0], [0, 0, 1], [SBK.x0 + 0.5 + A.left + 0.6 + j * (w + 0.15) + (j >= m - Math.floor(m * 0.4) ? A.w - A.left - A.right - m * (w + 0.15) - 1 : 0), q.y0 + 0.5 + A.y(i), z + A.zr])}); }); put('bead', 'Bead', d, null, all); }
   out.dim = q; return out;
 }
+/* two short plates on one pin, for a test */
+const sbkTry = L => { const c = (L.one || SBK_COL.c).toLowerCase(), o = Object.assign({raw:1}, L.one ? {one:L.one} : null); return [[0, 2, 4], [1, 3]].map((own, i) => ({n:'Half {0}', d:pfDoc(T('Hinge of the spell book') + ' · ' + (i + 1), sbkPlate(27.5, 18, own, c), o)})); };

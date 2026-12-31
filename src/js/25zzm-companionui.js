@@ -9,10 +9,11 @@ function cpnShoulder(t, side, col) {
 }
 /* the slope of a round base of ours, D mm wide: its radius at the height z */
 const cpnRadius = (D, z) => { const H = baseHb(D), r = D / 2; return z < BAND ? r : r - 0.25 * H * (z - BAND) / (H - BAND); };
-/* a clip around such a base: three quarters of a ring that follows its slope, with a place for the tab in front */
-function cpnRim(D, col) {
+/* a clip around such a base: three quarters of a ring that follows its slope, with a place for the tab in front, or with more of them: at says how far round from the front, in radians */
+function cpnRim(D, col, at = [0]) {
   const H = baseHb(D), h = Math.min(3.2, lay02(H - 0.4)), wall = 1.6, out = D / 2 + 0.12 + wall, {w, t} = cpnSlot(), y1 = -(D / 2 + 0.12 + 1.4), y0 = y1 - t, bw = w / 2 + 1.4, A = Math.PI * 0.66, n = Math.max(24, Math.round(D * 1.6)), c = col || '#161616', out_ = [];
-  const ring = (ri, slot) => { const l = [], a0 = -Math.PI / 2 - A, a1 = -Math.PI / 2 + A, ab = Math.asin(bw / out), arc = (r, p, q, k) => { for (let i = 0; i <= k; i++) { const a = p + (q - p) * i / k; l.push([r * Math.cos(a), r * Math.sin(a)]); } }; arc(out, a0, -Math.PI / 2 - ab, n >> 1); l.push([-bw, y0 - 1.4 + 0.8], [-bw + 0.8, y0 - 1.4], [bw - 0.8, y0 - 1.4], [bw, y0 - 1.4 + 0.8]); arc(out, -Math.PI / 2 + ab, a1, n >> 1); const e = (r2, a) => [r2 * Math.cos(a), r2 * Math.sin(a)], m = (ri + out) / 2; l.push(e(m, a1 + 0.5 * wall / m)); arc(ri, a1, a0, n); l.push(e(m, a0 - 0.5 * wall / m)); return {outer:l, holes:slot ? [[[-w / 2, y0], [-w / 2, y1], [w / 2, y1], [w / 2, y0]]] : []}; };
+  const ring = (ri, slot) => { const l = [], a0 = -Math.PI / 2 - A, a1 = -Math.PI / 2 + A, ab = Math.asin(bw / out), arc = (r, p, q) => { const k = Math.max(3, Math.round(n * Math.abs(q - p) / (2 * A))); for (let i = 0; i <= k; i++) { const a = p + (q - p) * i / k; l.push([r * Math.cos(a), r * Math.sin(a)]); } }, rot = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)]; let from = a0;
+    for (const a of at) { arc(out, from, -Math.PI / 2 + a - ab); l.push(...[[-bw, y0 - 1.4 + 0.8], [-bw + 0.8, y0 - 1.4], [bw - 0.8, y0 - 1.4], [bw, y0 - 1.4 + 0.8]].map(p => rot(p, a))); from = -Math.PI / 2 + a + ab; } arc(out, from, a1); const e = (r2, a) => [r2 * Math.cos(a), r2 * Math.sin(a)], m = (ri + out) / 2; l.push(e(m, a1 + 0.5 * wall / m)); arc(ri, a1, a0); l.push(e(m, a0 - 0.5 * wall / m)); return {outer:l, holes:slot ? at.map(a => [[-w / 2, y0], [-w / 2, y1], [w / 2, y1], [w / 2, y0]].map(p => rot(p, a))) : []}; };
   for (let z = 0; z < h - 1e-6; z = lay02(z + 0.4)) { const b = Math.min(h, lay02(z + 0.4)); out_.push([z, b, c, [ring(cpnRadius(D, z) + 0.12, z >= h - CPN.deep - 1e-6)]]); } return pfDoc(T('Clip for a base of {0} mm', D), out_);
 }
 const cpnRimAt = D => -(D / 2 + 0.12 + 1.4) - cpnSlot().t / 2;      // the middle of its slot

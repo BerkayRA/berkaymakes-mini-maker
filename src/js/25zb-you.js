@@ -110,7 +110,7 @@ function youInks(o, g, max = 4, back = null) {
 /* the person as pixels: {w, h, a, b (as seen from behind), pal}, both cut to the same frame */
 function youFace(o) {
   const F = youGrid(o), B = youGrid(o, true); let x0 = YW, x1 = 0, y0 = YH, y1 = 0; F.forEach((l, i) => { if (!l) return; const x = i % YW, y = (i - x) / YW; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); const w = x1 - x0 + 1, h = y1 - y0 + 1, both = F.map((l, i) => l && B[i] || ''), ink = youInks(o, F, 4, both), more = youInks(o, both.map((l, i) => l || F[i])), pal = ['#000000'], a = new Uint8Array(w * h), b = new Uint8Array(w * h), no = l => { const c = ink[l] || more[l] || '#000000'; let i = pal.indexOf(c); if (i < 0) i = pal.length < 5 ? pal.push(c) - 1 : pal.reduce((p, q, j) => youFar(q, c) < youFar(pal[p], c) ? j : p, 0); return i + 1; };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const l = F[(y + y0) * YW + x + x0]; if (l) a[y * w + x] = no(l); } for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x]) b[y * w + w - 1 - x] = no(both[(y + y0) * YW + x + x0] || 'k'); return {w, h, a, b, pal};
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const l = F[(y + y0) * YW + x + x0]; if (l) a[y * w + x] = no(l); } for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x]) b[y * w + w - 1 - x] = no(both[(y + y0) * YW + x + x0] || 'k'); return {w, h, a, b, pal, x:x0, y:y0 - YT};
 }
 /* does this piece have that colour in it */
 const youHas = (k, id, l) => { const p = youPart(k, id), m = p[5] || {}; return [p[3], p[4], m.lap].some(s => s && s.includes(l)); };

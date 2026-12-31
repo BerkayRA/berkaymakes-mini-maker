@@ -3,7 +3,7 @@
 const FOLK_CARD = [63, 88], folkAll = o => [...Object.keys(FOLK), ...o.own.map(q => q.id)], folkMine = o => folkAll(o).filter(k => o.sel[k]);
 const folkBack = {eat:'#e9cf9e', craft:'#d9b48f', market:'#f0c9a0', order:'#c3cfdd', know:'#cfe0c6', road:'#bcd8d2', stage:'#dcc6e0', home:'#ead9c4'};
 /* the words of a card, as large as they fit: [lines, size] */
-function folkFit(x, s, w, h, m0, m1, wt = 500, fam = 'b') { let m = m0, l = []; for (; m > m1; m -= 0.1) { cdFont(x, m, fam, wt); l = scWrap(x, s, w, 12); if (l.length * m * 1.2 <= h) break; } return [l, m]; }
+function folkFit(x, s, w, h, m0, m1, wt = 500, fam = 'b') { let m = m0, l = []; for (; m > m1; m -= 0.1) { cdFont(x, m, fam, wt); l = scWrap(x, s, w, 12); if (l.length * m * 1.2 <= h && !l.some((q, i) => q.endsWith('…') && !(i === l.length - 1 && s.trim().endsWith('…')))) break; } return [l, m]; }
 function folkFrame(x, K) { const [W, H] = FOLK_CARD; x.fillStyle = K.bg; x.fillRect(0, 0, W, H); x.strokeStyle = K.line; x.lineWidth = 0.5; cdRR(x, 2.6, 2.6, W - 5.2, H - 5.2, 2.6); x.stroke(); x.lineWidth = 0.18; cdRR(x, 3.6, 3.6, W - 7.2, H - 7.2, 2); x.stroke(); x.textBaseline = 'alphabetic'; }
 function folkFront(x, id, o, K) {
   const [W, H] = FOLK_CARD, p = folkGet(o, id, o.lang), one = !o.back, t_ = s => tIn(o.lang, () => T(s)); folkFrame(x, K); x.textAlign = 'center'; x.fillStyle = K.ink; { const [s, m] = cdFit(x, p.n, W - 12, 7, 'd'); x.fillText(s, W / 2, 6.4 + m * 0.86); } x.fillStyle = K.mute; { const [s] = cdFit(x, p.j, W - 14, 3.3, 'b', 600); x.fillText(s, W / 2, 16.6); }

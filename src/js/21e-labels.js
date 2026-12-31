@@ -32,7 +32,7 @@ function lbWho() {
 }
 /* one label: {p, i, id, t (minutes), g, l: [{n, q}], sp: [{f, slot, g}], who, link} */
 function lbOf(p, i, who) {
-  const c = plCost(p), W = wfLines(p), l = W.l.filter(x => x.st !== 0 || x.only).map(x => ({n:spName(cpClean(x.n)), q:x.q, d:x.d})), sp = p.slots.map((id, k) => id && p.fils.has(id) ? {f:shelfGet(id), slot:k === 4 ? T('Ext') : 'A' + (k + 1), g:c ? (c.g.get(id) || 0) + c.purge / c.g.size : 0} : null).filter(x => x && x.f), w = who && who.get(p);
+  const c = plCost(p), W = wfLines(p), l = W.l.filter(x => x.st !== 0 || x.only).map(x => ({n:spName(cpClean(x.n)), q:x.q, d:x.d})), sp = p.slots.map((id, k) => id && p.fils.has(id) ? {f:shelfGet(id), slot:k === 4 ? T('Ext') : 'A' + (k + 1), g:c ? (c.g.get(id) || 0) + c.purge / c.g.size : 0} : null).concat(p.two ? p.swap.map(([k, , id]) => ({f:shelfGet(id), slot:(k === 4 ? T('Ext') : 'A' + (k + 1)) + '+', g:c ? (c.g.get(id) || 0) + c.purge / c.g.size : 0})) : []).filter(x => x && x.f), w = who && who.get(p);
   return {p, i, id:plId(p), t:c ? c.real || c.min : 0, g:c ? c.sum + c.purge : 0, l, sp, who:w ? [...w].map(([o, n]) => (o.who || T('an order')) + (w.size > 1 ? ' ' + n : '')) : [], link:LINK_BASE + '#plate=' + lbCode(p, i, c, l, sp), W, c};
 }
 const b36 = (v, n) => Math.max(0, Math.min(36 ** n - 1, Math.round(v) || 0)).toString(36).padStart(n, '0');

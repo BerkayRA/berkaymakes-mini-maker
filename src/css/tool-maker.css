@@ -8,3 +8,4 @@
 .f-phone .mkd .act .note:empty{display:none}.f-phone .mkd .act button:nth-of-type(2):last-of-type{grid-column:auto}
 /* a phone on its side: one row for the buttons, and the picture as high as the rest */
 @media (max-height:480px){.f-phone .dlg.mkd{padding:9px 14px;gap:6px}.f-phone .dlg.mkd h2{font-size:20px}.f-phone .dlg.mkd .act{display:flex;flex-wrap:nowrap;margin-top:0}.f-phone .dlg.mkd .act button{flex:1 1 0;width:auto;min-width:0;min-height:42px;padding:4px 8px}.f-phone .dlg.mkd .mktabs .seg{flex-wrap:nowrap}.f-phone .dlg.mkd .mktabs .seg button{min-height:36px;padding-top:2px;padding-bottom:2px}.f-phone .veil:not(.gmplay):not(.ogplay) .dlg.dpd.mkd:not(.smd):not(.kzd):not(.pqd) .mktabs:not([hidden])~.dpb:not(.one):not(.blank) .dps{height:max(150px,calc(100vh - 224px));height:max(150px,calc(100dvh - 224px))}}
+.mkd .mktabs .seg.two{display:grid;grid-template-columns:1fr 1fr}

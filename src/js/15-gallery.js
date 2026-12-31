@@ -145,7 +145,7 @@ function galDoc(it) {
   const W = w + 4, H = h + 2, f = new Uint8Array(W * H), b = new Uint8Array(W * H);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { f[(y + 2) * W + x + 2] = o.labels[y * w + x] + 1; const q = galDigit(MB, y * w + x) - 1; b[(y + 2) * W + x + 2] = o.labels[y * w + (w - 1 - x)] < 0 ? 0 : q < 0 ? 1 : pal.indexOf(m.p[q]) + 1; }
   for (const i of m.u || []) f[(Math.floor(i / w) + 2) * W + i % w + 2] = RAISED;      // outline details that stand up, as in the file they came from
-  return {id:null, name:m.n, W, H, pal, cls:SIZES[m.z] ? m.z : 'medium', f, b, s:m.mm > 0 && SIZES[m.z] ? {hMed:Math.round(m.mm / SIZES[m.z].f * 100) / 100, size:m.z, baseD:SIZES[m.z].base, factor:SIZES[m.z].f} : null, t:Date.now(), u:Date.now(), gid:m.id, gck:m.ck || ''};
+  return {id:null, name:m.n, W, H, pal, cls:SIZES[m.z] ? m.z : 'medium', f, b, s:m.o ? JSON.parse(JSON.stringify(m.o)) : m.mm > 0 && SIZES[m.z] ? {hMed:Math.round(m.mm / SIZES[m.z].f * 100) / 100, size:m.z, baseD:SIZES[m.z].base, factor:SIZES[m.z].f} : null, t:Date.now(), u:Date.now(), gid:m.id, gck:m.ck || ''};
 }
 function galOpen(it, where) { if (it.kind === 'sculpt') { scOpen(it.m); return; } const to = where || GAL.dest || 'draw'; GAL.dest = null; closeSheet(true); docOpen(galDoc(it), to); }
 function galPick(it) { GAL.sel = it; document.querySelectorAll('#galGrid .galcard.sel').forEach(c => c.classList.remove('sel')); const c = GAL.cards.get(it.key + '|' + (it.d ? it.d.u : it.m.fx || '')); if (c) c.classList.add('sel'); galInfo(it); }

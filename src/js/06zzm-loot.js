@@ -13,7 +13,7 @@ const ltType = (k, lang = LANG) => LT[k].t[lang === 'tr' ? 1 : 0], LT_KEYS = Obj
 /* the colours of a piece: o.col[k] the chosen one, o.few: light and dark become the main colour */
 const ltMix = (h, to, f) => { const a = rgbOf(h), b = rgbOf(to); return toHex(a.map((v, i) => Math.round(v + (b[i] - v) * f))); };
 function ltCols(k, o = {}) {
-  const c = Object.assign({}, LT_ART[k].c), [m, hi, lo] = LT[k].x, own = (o.col || {})[k]; if (own) { c[m] = own.toLowerCase(); if (hi !== ' ') c[hi] = ltMix(own, '#ffffff', 0.45); if (lo !== ' ') c[lo] = ltMix(own, '#000000', 0.36); }
+  const c = Object.assign({}, LT_ART[k].c), [m, hi, lo] = LT[k].x, own = (o.col || {})[k]; if (own) { c[m] = own.toLowerCase(); if (hi !== ' ') c[hi] = ltMix(own, '#ffffff', 0.45); if (lo !== ' ') { c[lo] = ltMix(own, '#000000', 0.36); if (c['-']) c['-'] = c[lo]; } }
   if (o.few) { const f = LT_ART[k].few; for (let i = 0; i < f.length; i += 2) c[f[i]] = c[f[i + 1]]; } if (o.line) c.k = o.line; return c;
 }
 
@@ -58,13 +58,13 @@ const LT_MORE = {scroll:{n:'#8a5a34'}, egg:{n:'#8a5a34', o:'#b98350'}, ring:{r:'
 const ltCubeMemo = new Map();
 /* the model as the Voxel Editor keeps it: {v, pal}; f: every cube becomes f × f × f */
 function ltModel(k, o = {}) {
-  const f = o.f || 1, c = Object.assign({}, LT_MORE[k], ltCols(k, o)), key = JSON.stringify([k, f, c]); let r = ltCubeMemo.get(key); if (r) return r; const g = LT_CUBE[k](), pal = [c.k], no = {k:1}, few = o.few ? LT_ART[k].few : '', let_ = v => { for (let i = 0; i < few.length; i += 2) if (few[i] === v) return few[i + 1]; return v; };
+  const f = o.f || 1, c = Object.assign({}, LT_MORE[k], ltCols(k, o)), key = JSON.stringify([k, f, c, o.few ? 1 : 0, o.same || 0]); let r = ltCubeMemo.get(key); if (r) return r; const g = LT_CUBE[k](), pal = [c.k], no = {k:1}, few = o.few ? LT_ART[k].few : '', let_ = v => { for (let i = 0; i < few.length; i += 2) if (few[i] === v) { v = few[i + 1]; break; } return o.same && o.same[v] || v; };
   const num = v => { v = let_(v); if (!no[v]) { const h = (c[v] || '#8a8a8a').toLowerCase(), i = pal.indexOf(h, 1); no[v] = i > 0 ? i + 1 : pal.push(h); } return no[v]; }, W = g.W * f, D = g.D * f, H = g.H * f, L = new Uint8Array(W * D * H); for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const v = g.L[(Math.floor(z / f) * g.D + Math.floor(y / f)) * g.W + Math.floor(x / f)]; if (v !== '.') L[(z * D + y) * W + x] = num(v); }
   r = {v:{W, D, H, L}, pal}; if (ltCubeMemo.size > 60) ltCubeMemo.clear(); ltCubeMemo.set(key, r); return r;
 }
 /* most of them print as they stand, so that their colours lie one above the other */
 const LT_POSE = {key:'back', book:'back'};
-function ltCube(k, o = {}) { const m = ltModel(k, {f:o.f || 2, few:o.few, col:o.col, line:o.line}), d = voDoc(m.v, m.pal, T(LT[k].n)); d.id = null; if (o.kit) d.s.kind = 'kit'; else d.s.vxT = LT_POSE[k] || 'up'; return d; }
+function ltCube(k, o = {}) { const m = ltModel(k, {f:o.f || 2, few:o.few, same:o.same, col:o.col, line:o.line}), d = voDoc(m.v, m.pal, T(LT[k].n)); d.id = null; if (o.kit) d.s.kind = 'kit'; else d.s.vxT = LT_POSE[k] || 'up'; return d; }
 
 /* ================= smooth: bodies in mm, the middle at 0, standing on z = 0 ================= */
 const ltArc = (cr, cz, R, a, b, n = 14) => Array.from({length:n + 1}, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cr + R * Math.cos(t), cz + R * Math.sin(t)]; });
@@ -125,7 +125,7 @@ function buildLoot(G, P) { const o = P.lt, at = bqLetters(o.c), parts = new Map(
 TH_KIND.loot = [lootParams, buildLoot];
 /* a smooth piece as a document; its picture is the flat drawing */
 function ltRoundDoc(k, o = {}) {
-  const c = Object.assign({}, LT_MORE[k], ltCols(k, Object.assign({}, o, {few:0}))), s = Math.round((o.s || 1) * 100), used = [...new Set(ltBodies(k, s / 100).l.map(q => q[0]))], one = o.one ? o.one.toLowerCase() : ''; if (k === 'egg') c.c = LT_MORE.egg.n; if (k === 'scroll') { c.c = LT_MORE.scroll.n; } if (k === 'ring') c.r = LT_MORE.ring.r;
+  const c = Object.assign({}, LT_MORE[k], ltCols(k, Object.assign({}, o, {few:0}))), s = Math.round((o.s || 1) * 100), same = o.same || {}, used = [...new Set(ltBodies(k, s / 100).l.map(q => q[0]))], one = o.one ? o.one.toLowerCase() : ''; for (const v in same) c[v] = c[same[v]]; if (k === 'egg') c.c = LT_MORE.egg.n; if (k === 'scroll') { c.c = LT_MORE.scroll.n; } if (k === 'ring') c.r = LT_MORE.ring.r;
   const rows = LT_ART[k].a, W = rows[0].length, H = rows.length, pc = ltCols(k, Object.assign({}, o, {few:1})), pal = [], no = {}, f = Uint8Array.from(rows.flatMap(r => [...r]), v => { if (v === '.') return 0; const h = (one || pc[v]).toLowerCase(); if (!no[h]) no[h] = pal.push(h); return no[h]; }), t = Date.now(), hex = v => (one || c[v]).toLowerCase(), have = new Set(pal), more = [...new Set(used.map(hex))].filter(h => !have.has(h)), main = hex(used[0]);
   const d = {id:null, name:T(LT[k].n) + ' · ' + T('smooth'), W, H, cls:'medium', pal, f, b:null, s:{kind:'loot', moR:thRec('loot', {k, h:s, c:used.map(v => v + ':' + hex(v).slice(1)).join('~')}), wm:false, col:{slab:main, base:main, wm:main}}, t, u:t}; if (more.length) d.s.xc = more.join(','); if (one) Object.assign(d.s, {mono:1, monoC:one}); return d;
 }

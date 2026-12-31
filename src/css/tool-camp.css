@@ -1,0 +1,6 @@
+/* a camp for the night */
+.campn{display:grid;gap:4px}.campr{display:flex;align-items:center;gap:6px}.campr b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}.campr button{min-width:44px;padding:0 10px;justify-content:center}.campr button span:empty{display:none}
+.nightl{display:grid;gap:8px}.nightw{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-left-width:5px;border-radius:12px}.nightw p{margin:0}.nightw b span{font-weight:500;opacity:.8;margin-left:6px}.nightw button{justify-self:start;margin-top:2px}.nightis i{font-style:normal;color:#fff;border-radius:6px;padding:1px 7px;margin-right:4px}
+.nightt{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.nightt button{display:grid;place-items:center;min-height:44px;padding:0;border-radius:10px;border:2px solid transparent}.nightt button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.campd .chips{gap:6px;flex-wrap:wrap;overflow:visible;padding:0;border:0;background:none}.campd .chips button{flex:0 1 auto;min-height:36px;padding:3px 12px}
+.campd .act .folkp{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.f-phone .campd .act .folkp{grid-column:1/-1;order:9}

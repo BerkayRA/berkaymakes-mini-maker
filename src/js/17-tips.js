@@ -55,6 +55,7 @@ const TIPS = {
   tmPaint:['Paint', ['B'], 'Drag over the squares. The right mouse button erases.'], tmRect:['Rectangle', ['U'], 'Drag from corner to corner to fill a room.'], tmFill:['Fill', ['G'], 'Fills squares that touch and have the same ground.'], tmErase:['Erase', ['E'], 'Takes squares away. Empty squares are not printed.'], tmPan:['Move', ['H'], 'Move the map. Holding the space bar does the same.'],
   tmHeights:['Heights', [], 'Raises squares by one to four steps of 12 mm, for stages, ledges and hills. Their tiles lie on printed frames with bricks, rock or boards on the sides, and a piece of steps leads up.'],
   tmGate:['A gate with a drawbridge', [], 'A gatehouse on the one-inch grid that closes the walls of this map. The gate slides up, the bridge folds down on two pins.'],
+  tmCamp:['A camp for the night', [], 'Tents whose side folds up, a fire for an LED light, bedrolls and logs for the squares of this map, and cards for the watch.'],
   tmArea:['Spell areas', [], 'Circles, cones, cubes and lines in feet, as thin frames that lie on the grid. Large ones print in parts that push together.'],
   tmSetBox:['Box and booklet', [], 'A box with trays that has a place for every tile, wall and thing of this map, and a booklet with the building plan. Good for giving or selling a whole dungeon.'],
   cdRules:['Numbers from the rules', [], 'Finds the monster by the name of the mini and fills in armour class, hit points and speed from the free fifth edition rules. Tap to pick another one. You can change every number by hand.'],

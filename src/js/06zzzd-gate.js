@@ -16,7 +16,7 @@ function gthParts(o, L) {
     const A = thArt(W, Ht, seed, stone), x0 = GTH.tower, x1 = W - GTH.tower, d = GTH.more; A.nm = gthName(nm); A.stones(0, 6, W, Ht); A.box(0, 0, W, 6, '.'); A.box(x0, 0, x1 - x0, d + 6, '.'); A.teeth(0, x0, 0, 6, 6, 4); A.teeth(x1, W, 0, 6, 6, 4); A.teeth(x0 + 1, x1 - 1, d, d + 6, 6, 5); A.course(0, x0, 7, 3); A.course(x1, W, 7, 3); A.course(x0, x1, d + 7, 3);
     for (const x of [x0 - 1, x1]) A.box(x, 6, 1, Ht - 6, 'k', 0); A.arch(m, Ht - oh, gw, oh, '.', {t:3, top:'r'});
     for (const x of [GTH.tower / 2, W - GTH.tower / 2]) { const y = Ht - Math.round(zr * 0.66) - 6; A.arch(x, y, 4, 11, '.', {t:2, top:'r', foot:1}); A.box(x - 4, y + 5, 8, 2, 'k', 0); }
-    if (front && pxPlain(o.word || '')) jlBoard(A, o.word, m, d + 11, x1 - x0 - 2); if (front) { flat(A, sx - 1, 0, sw + 2, 3); for (const X of [xs, W * u - xs]) flat(A, X / u - 2, 2, 4, 7); } const l = []; for (const x of [4, W - 14]) slot(A, x, zr, 10); return {A, l};
+    if (front && pxPlain(o.word || '')) jlBoard(A, o.word, m, d + 11, W - 6); if (front) { flat(A, sx - 1, 0, sw + 2, 3); for (const X of [xs, W * u - xs]) flat(A, X / u - 2, 2, 4, 7); } const l = []; for (const x of [4, W - 14]) slot(A, x, zr, 10); return {A, l};
   };
   { const {A, l} = face('Front', 5, 1); for (const s of [-1, 1]) { const X = s < 0 ? xs : W * u - xs; l.push([X, t + u - 0.05, X, t + 4 * u + 0.05, room]); A.box(Math.round(s < 0 ? sx : sx + sw - 4), Ht - 2, 4, 2, '.'); }
     const e = dkTabs(A, 0, hw, GTH.tab, 6), hx = [m - bw / 2 + 2, m + bw / 2 - 2], mg = o.tie ? hx.map(x => [x * u, tie * u, 2, t]) : []; if (o.tie) for (const x of hx) flat(A, x - 2, tie - 2, 4, 4); put('front', 'Front', wall(A, {e, x:jlMm(l), m:jlMm(mg)}), thAt([1, 0, 0], [0, 0, 1], [0, t, 0])); }

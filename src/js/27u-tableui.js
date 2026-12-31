@@ -23,8 +23,14 @@ function tbParts(k = TB.k) {
 function tbMarks() { const o = TB.order, m = o.marks.map(q => ({d:q.d, side:q.side})); for (let i = 1; i <= o.nums; i++) m.push({no:i, side:'foe'}); return m; }
 /* what the picture shows: the tray together with the tower that belongs to it */
 function tbScene(k = TB.k) { const L = tbLook(); if (k === 'tray' && TB.tray.gate) return thBoth(Object.assign({}, L, TB.tray, {tower:Object.assign({}, L, TB.tower, {emb:tbEmb(TB.tower.emb)})})); if (k !== 'order') return tbParts(k); return thRail(Object.assign({}, L, TB.order, {marks:tbMarks(), frames:tbFrames()})); }
+/* the lowest point of a group, from the corners themselves: the box around a turned die reaches lower than the die */
+function tbLow(g, box) {
+  const L = []; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh && m.geometry && m.geometry.attributes.position) L.push([new THREE.Box3().setFromObject(m).min.z, m]); }); L.sort((a, b) => a[0] - b[0]);
+  let z = Infinity; for (const [q, m] of L) { if (q >= z) break; if (m.isInstancedMesh) { z = q; continue; } const e = m.matrixWorld.elements, p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) z = Math.min(z, e[2] * p.getX(i) + e[6] * p.getY(i) + e[10] * p.getZ(i) + e[14]); }
+  return isFinite(z) ? z : box;
+}
 function tbGroup(parts, off, more = []) {
-  const g = thGroup(parts, {off}); for (const m of more) g.add(m); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), R = new THREE.Group(), pts = []; g.position.set(-c.x, -c.y, -b.min.z); R.add(g); for (const m of g.children) { const q = new THREE.Box3().setFromObject(m); for (const x of [q.min.x, q.max.x]) for (const y of [q.min.y, q.max.y]) for (const z of [q.min.z, q.max.z]) pts.push([x - c.x, y - c.y, z - b.min.z]); }
+  const g = thGroup(parts, {off}); for (const m of more) g.add(m); const b = new THREE.Box3().setFromObject(g); b.min.z = tbLow(g, b.min.z); const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), R = new THREE.Group(), pts = []; g.position.set(-c.x, -c.y, -b.min.z); R.add(g); for (const m of g.children) { const q = new THREE.Box3().setFromObject(m); for (const x of [q.min.x, q.max.x]) for (const y of [q.min.y, q.max.y]) for (const z of [q.min.z, q.max.z]) pts.push([x - c.x, y - c.y, z - b.min.z]); }
   R.userData = {l:s.x / 2, r:s.x / 2, h:s.z, D:s.y, t:3, sh:[s.x, s.y], pts}; return R;
 }
 function tbView(W, H, o = {}) { SP.key = ''; const v = spView(W, H, {items:[], add:[o.group || tbGroup(o.parts || tbScene(), o.off, o.more)], scene:o.scene || 'studio', th:o.th === undefined ? TB.turn : o.th, ph:o.ph === undefined ? TB.up : o.ph, room:0.03}); SP.key = ''; return v.c; }

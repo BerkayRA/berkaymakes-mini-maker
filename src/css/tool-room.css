@@ -1,0 +1,4 @@
+/* a room that changes */
+.roomb{display:block;border-radius:10px;touch-action:none;cursor:crosshair;max-width:100%}.roomk{display:flex;flex-wrap:wrap;gap:5px}.roomk button{flex:1 1 0;min-width:36px;max-width:56px;min-height:44px;padding:0;border-radius:10px;border:2px solid var(--line);font:400 20px var(--display);display:grid;place-items:center}.roomk button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.roomd .campr canvas{image-rendering:pixelated}.roomd .act .folkp{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.f-phone .roomd .act .folkp{grid-column:1/-1;order:9}
+@media (max-height:720px){.f-phone .roomd .dps{position:relative}}

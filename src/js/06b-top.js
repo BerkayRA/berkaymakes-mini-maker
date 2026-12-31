@@ -22,6 +22,7 @@ function topCells(kind, R, seed, keep) {
     else if (kind === 'sand') { const w = Math.sin((y + 1.7 * Math.sin(x / 5.2 + seed % 7) + 1.1 * topNoise(x / 6, y / 6, seed)) * 1.25); c = w > 0.05 ? 1 : 3; }
     else if (kind === 'snow') { const n = topNoise(x / 5, y / 5, seed) * 0.65 + topNoise(x / 2.4, y / 2.4, seed + 3) * 0.35; c = n > 0.47 ? 1 : 3; }
     else if (kind === 'water') { const row = Math.floor(y / 4), j = y % 4, i = (x + row * 5 + Math.floor(topRnd(row, 2, seed) * 6)) % 11; c = 3; if (j === 1 && i > 1 && i < 6 || j === 2 && (i === 1 || i === 6)) c = topRnd(Math.floor((x + row * 5) / 11), row, seed) < 0.42 ? 2 : 1; }
+    else if (TOPS[kind] && TOPS[kind].f) c = hrField(TOPS[kind].f, X, Y, 2 * R, 2 * R) ? 1 : 0;
     else if (kind === 'ring') { c = Math.abs(d - ring) < 0.62 || Math.abs(d - inner) < 0.55 ? 1 : glyphs.has(y * N + x) && d < ring - 0.9 && d > inner + 0.8 ? 1 : 0; }
     v[y * N + x] = c; }
   return {N, v};
@@ -39,7 +40,7 @@ function topPlan(P) {                               // {N, v, c (mm per cell)} o
 }
 /* the bodies: [palette index, height above the base's top, groups in mm] */
 function topBodies(P) {
-  if (P.duo) return duoTop(P); const T_ = topPlan(P), nm = namePlan(P), nl = nm && !nm.bad ? [[bestInk(S.bnC), S.topH || 0.4, nm.at.flatMap(a => arcText(nm.gl, nm.Rb, nm.u, a))]] : []; if (!T_) return nl; const {N, v, c} = T_, ca = topCol('a'), cb = topCol('b'), out = new Map(), hi = S.topH || 0.4, put = (ci, z, k) => { const key = ci + ':' + z; if (!out.has(key)) out.set(key, {ci, z, s:new Set()}); out.get(key).s.add(k); };
+  if (P.duo) return duoTop(P); const T_ = topPlan(P), nm = namePlan(P), nl = nm && !nm.bad ? [[bestInk(S.bnC), S.topH || 0.4, nm.all.flatMap(q => q.at.flatMap(a => arcText(q.gl, q.Rb, q.u, a)))]] : []; if (!T_) return nl; const {N, v, c} = T_, ca = topCol('a'), cb = topCol('b'), out = new Map(), hi = S.topH || 0.4, put = (ci, z, k) => { const key = ci + ':' + z; if (!out.has(key)) out.set(key, {ci, z, s:new Set()}); out.get(key).s.add(k); };
   put(ca, hi, 1); put(cb, hi, 2); put(ca, P.layer, 3); put(cb, P.layer, 4); const l = [];
   for (const {ci, z, s} of out.values()) { const m = new Uint8Array(N * N); let n = 0; for (let i = 0; i < m.length; i++) if (s.has(v[i])) { m[i] = 1; n++; } if (n) l.push([ci, z, mapGroups(trace(m, N, N, Math.min(0.1, 0.01 / c)), p => [(p[0] - N / 2) * c, (p[1] - N / 2) * c])]); }
   return l.concat(nl);

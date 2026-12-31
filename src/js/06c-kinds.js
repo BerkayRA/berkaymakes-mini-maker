@@ -3,7 +3,7 @@ const KINDS = {mini:'Mini', key:'Keychain', magnet:'Magnet', token:'Token', ring
 /* these belong to one mini; a mini that was kept without them gets these */
 /* the room at a joint that fitted this printer best, in mm: every kind of joint has a place of its own in the browser, d is what it starts with */
 const fitOf = (k, d, a = 0, b = 0.5) => { const s = lsGet('forge-' + k), v = parseFloat(s); return s !== null && isFinite(v) && v >= a && v <= b ? v : d; };
-const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, magIn:0, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0, mono:0, monoC:null}; Object.assign(S, OWN0);
+const OWN0 = {kind:'mini', topK:'plain', topA:null, topB:null, topH:0.4, keyD:4, keyX:0, magD:6, magH:2, magIn:0, tokArt:'all', tokRim:null, tokNo:0, xc:'', bnOn:false, bnTxt:'', bnBack:false, bnTx2:'', bnC:null, rgK:'word', rgTxt:'', rgGap:0.25, rgC:null, bsK:'round', bsA:0, bsB:0, bsD:0, bsEdge:0, bsClip:'', bsNo:0, bsMap:0, bsH:0, mono:0, monoC:null}; Object.assign(S, OWN0);
 /* colours that are not in the drawing (for the base, the letters, a rim) stand behind the drawing's own in S.pal and S.colors */
 const xcList = () => [...new Set(((S.xc || '') + (S.mono && S.monoC ? ',' + S.monoC : '')).toLowerCase().split(','))].filter(h => /^#[0-9a-f]{6}$/.test(h));      // the one colour of a print belongs to them as well: a piece of a puzzle need not have it in its picture
 function xcSync(g, live) {

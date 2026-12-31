@@ -29,4 +29,4 @@ function txPanel() { txShow(); if (txOn() && TX.cur !== E.cur) txDraw(); }
 $('edTxt').addEventListener('input', () => { if (E.tool === 'text') { txDraw(); txShow(); } });
 $('edTxt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); txDone(); } else if (e.key === 'Escape') { e.stopPropagation(); $('edTxt').value = ''; if (E.float && E.float.txt) txDrop(); edDraw(); edPanel(); } });
 $('edTxtZ').onclick = e => { const b = e.target.closest('button'); if (!b) return; TX.z = +b.dataset.z; txDraw(); txShow(); }; $('edTxtEdge').onclick = () => { TX.edge = !TX.edge; txDraw(); txShow(); }; $('edTxtOk').onclick = txDone;
-pxKeys($('edTxt')); pxKeys($('bnTxt'), {def:() => S.name}); pxKeys($('rgTxt'), {def:() => S.name});
+pxKeys($('edTxt')); pxKeys($('bnTxt'), {def:() => S.name}); pxKeys($('bnTx2')); pxKeys($('rgTxt'), {def:() => S.name});

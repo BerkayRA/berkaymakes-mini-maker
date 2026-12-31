@@ -2,7 +2,7 @@
    S.moR: h diameter, t thickness in all, k all or head, e 1 for a ridged edge, b the picture on the back (a name of TH_EMB, sign:… of COIN_SIGN, own: S.moB holds its rows, none). S.moT: words of the front | words of the back.
    In one colour (S.mono) the front is a relief in steps, the back is cut in. In colours the figure lies on the coin in layers, and the back is laid in flush. */
 const MD = {rel:0.8, cut:0.6, foot:0.6, ridge:1.7, deep:0.45, lug:{w:11, h:2.6, wall:1.8}};      // height of the relief, depth of the back, height of the smooth part of the edge at both sides, width and depth of a ridge
-Object.assign(MORE, {medal:{n:'Coin with two sides', h:[38, 26, 70], t:3.6, k:'head', e:1, b:'nozzle', lug:0}}); KINDS.medal = MORE.medal.n; FLAT.medal = NOCLASS.medal = 1;
+Object.assign(MORE, {medal:{n:'Coin with two sides', h:[38, 26, 90], t:3.6, k:'head', e:1, b:'nozzle', lug:0}}); KINDS.medal = MORE.medal.n; FLAT.medal = NOCLASS.medal = 1;
 /* words along the upper half of a circle around (0, 0), feet towards the middle: R0 = where they stand, u = one pixel in mm. {gs, span} */
 function arcOver(gl, R0, u) { const mid = R0 + 2.5 * u, gs = [], n = gl.reduce((s, g) => s + g.w + 1, -1) * u / mid; let a = n / 2; for (const g of gl) { pxSides(g); const th = Math.PI / 2 + a - g.w / 2 * u / mid, c = Math.cos(th), s = Math.sin(th); if (g.ink) gs.push(...mapGroups(trace(g.m, g.w, PXH, 0.02), p => { const l = (p[0] - g.w / 2) * u, r = R0 + (p[1] - PXH + 8) * u; return [c * r + s * l, s * r - c * l]; })); a -= (g.w + 1) * u / mid; } return {gs, span:n}; }
 /* the wordmark on one line, as one word: the second line moves behind the first */

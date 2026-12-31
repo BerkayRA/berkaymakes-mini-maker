@@ -85,7 +85,7 @@ function kindPic(d, side) { const k = setSig(d) + (side === 'b' ? '|b' : ''); le
 /* a piece without a drawing of its own, one colour from edge to edge: a stick, a cap, a plain wall */
 const picPlain = d => d.s.kind !== 'mini' && d.f[0] > 0 && d.f.every(v => v === d.f[0]);
 function docPic(d, side) {
-  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'medal' || d.s.kind === 'hpbase' || d.s.kind === 'mosaic' || d.s.kind === 'puz' && /k=y/.test(d.s.moR || '') || d.s.kind === 'trophy' && /q=(stand|plate)/.test(d.s.moR || '') || d.s.kind === 'shelf' || d.s.kind === 'dice' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray' || d.s.kind === 'probe' || d.s.kind && picPlain(d))) try { return kindPic(d, side); } catch (e) { console.warn(e); }
+  if (d.s && (d.s.kind === 'ring' || d.s.kind === 'solid' || d.s.kind === 'coin' || d.s.kind === 'medal' || d.s.kind === 'hpbase' || d.s.kind === 'mosaic' || d.s.kind === 'puz' && /k=y/.test(d.s.moR || '') || d.s.kind === 'trophy' && /q=(stand|plate)/.test(d.s.moR || '') || d.s.kind === 'shelf' || d.s.kind === 'dice' || d.s.kind === 'board' || d.s.kind === 'brick' || d.s.kind === 'rail' || d.s.kind === 'post' || d.s.kind === 'tray' || d.s.kind === 'probe' || d.s.kind === 'panel' && dlHas(d) || d.s.kind && picPlain(d))) try { return kindPic(d, side); } catch (e) { console.warn(e); }
   const W = d.W, F = d.f, B = d.b; const pal = d.pal;
   return side === 'f' ? galPic(W, d.H, i => F[i], pal) : galPic(W, d.H, i => { const y = Math.floor(i / W), x = i % W; return F[y * W + (W - 1 - x)] ? (B && B[i] && B[i] !== RAISED ? B[i] : 1) : 0; }, pal);
 }

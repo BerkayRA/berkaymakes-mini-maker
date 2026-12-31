@@ -59,7 +59,7 @@ function leaMaker(x, d, L) {
   /* the safety line stands at the very bottom, so that nobody has to look for it */
   const l = [...(d.first ? [['w', ...leaTwo(d.first)]] : []), ['w', ...leaT(HOW_SAFE[d.as])], ...(d.mag ? [['p', ...leaTwo(d.mag)]] : [])], room = h - M - y - 2; let mm = 3.9; while (mm > 2.4 && leaFlow(x, L, l, 0, 0, W - 17, mm) > room - 6) mm -= 0.05; const H = leaFlow(x, L, l, 0, 0, W - 17, mm) + 5.4, Y = h - M - H; x.strokeStyle = L.ink; x.lineWidth = 0.5; cdRR(x, M, Y, W, H, 2.4); x.stroke(); slpSign(x, M + 3.4, Y + 3.6, L, 'small'); leaFlow(x, L, l, M + 14, Y + 3.2, W - 17, mm, true);
 }
-const leaBatch = d => ({chest:'CHEST', village:'VILL', theatre:'SHADOW', bouquet:'FLOWER', duo:'TWO', wave:'MOVE', class:'CLASS', reward:'ROAD', oldgame:'GAME', game:'BOX', castle:'CASTLE', inn:'INN', tower:'TOWER', tray:'TRAY', screen:'SCREEN', order:'TURN', pen:'PEN', hold:'HOLD', bend:'BOOK', sign:'PLANT', scene:'SCENE', minis:'MINI', loot:'LOOT', quests:'BOARD', pboard:'HERO', world:'LAND'}[d.k] || 'BM') + '-' + leaDay();
+const LEA_NO = {chest:'CHEST', village:'VILL', theatre:'SHADOW', bouquet:'FLOWER', duo:'TWO', wave:'MOVE', class:'CLASS', reward:'ROAD', oldgame:'GAME', game:'BOX', castle:'CASTLE', inn:'INN', tower:'TOWER', tray:'TRAY', screen:'SCREEN', order:'TURN', pen:'PEN', hold:'HOLD', bend:'BOOK', sign:'PLANT', scene:'SCENE', minis:'MINI', loot:'LOOT', quests:'BOARD', pboard:'HERO', world:'LAND'}, leaBatch = d => (LEA_NO[d.k] || 'BM') + '-' + leaDay();
 
 /* ---- the whole inner side: how it goes together. Two steps beside each other, a wide one alone ---- */
 function leaInside(x, d, L) {

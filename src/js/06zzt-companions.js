@@ -31,7 +31,7 @@ const CPN_ART = {
   chest:['Small mimic', {a:'#8a5528',y:'#e8b72c',w:'#fbf7ea',r:'#d0303a'}, 0, '..k9../.ka9k./kaya7yak/kayaykakyayak/kkwkwkwkwkwkk/k13/kwkwkr3kwkwk/kaykakrrkayak/kaya3rraayak/kaya7yak/.k11./.kak.5kak./.k11./.4k5.4', '..k9../.ka9k./kaya7yak/kaya7yak/kaya7yak/k13/kaya7yak/kaya7yak/kaya7yak/kaya7yak/.k11./.kak.5kak./.k11./.4k5.4']
 };
 /* the measures all of them share: the tab is tab mm wide and T thick, a slot is clear wider all round and deep deep; c: mm for one square */
-const CPN = {tab:4, T:2.4, ft:3.4, clear:0.15, deep:2.4, D:14, c:{s:0.8, m:0.9, l:1.1}}, cpnSlot = () => ({w:CPN.tab + 2 * CPN.clear, t:CPN.T + 2 * CPN.clear});
+const slotPlay = () => fitOf('slotfit', 0.15, 0.02, 0.4), CPN = {tab:4, T:2.4, ft:3.4, get clear() { return slotPlay(); }, deep:2.4, D:14, c:{s:0.8, m:0.9, l:1.1}}, cpnSlot = () => ({w:CPN.tab + 2 * CPN.clear, t:CPN.T + 2 * CPN.clear});
 const cpnRows = s => s.split('/').map(r => r.replace(/(.)(\d+)/g, (m, c, n) => c.repeat(+n)));
 /* where a base has places for them (S.cpS: l and r): in front of the figure, as far apart as the edge allows. Called by params() */
 function cpSlots(s, rt, ft, Hb) { const {w, t} = cpnSlot(), y = -(ft / 2 + 0.8 + CPN.T / 2), R = rt - 0.9, x = Math.min(rt * 0.565, Math.sqrt(Math.max(0, R * R - (Math.abs(y) + t / 2) ** 2)) - w / 2); return x < w / 2 + 0.4 && s.length > 1 || x < 0 ? null : [...new Set(s)].filter(c => c === 'l' || c === 'r').map(c => ({w, t, cx:c === 'l' ? -x : x, cy:y, depth:Math.min(CPN.deep, Hb - 1), k:c})); }
@@ -41,3 +41,5 @@ function cpnDoc(k, o = {}) {
   const f1 = new Uint8Array(W * H), b1 = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = o.flip ? W - 1 - x : x; f1[y * W + x] = at[F[y][i]]; b1[y * W + W - 1 - x] = at[B[y][i]]; }
   return {id:newId(), name:T(n), W, H, cls:'tiny', pal, f:f1, b:b1, s:{kind:'mini', size:'custom', factor:1, hMed:Math.round(H * (CPN.c[o.size] || CPN.c.m) * 100) / 100, baseD:CPN.D, tabFix:CPN.tab, part:o.part || '', wm:false, thickScale:true, col:{slab:'#000000', base:'#000000', wm:pal.find((h, i) => i && okl(h)[0] > 0.6) || pal[1]}}, t:Date.now(), u:Date.now()};
 }
+/* a test piece: a strip with a slot for every number in l, each with its dots */
+function cpnSlots(name, hex, l) { const W = 18 * l.length, H = 15, c = hex.toLowerCase(), box = e => moRect(e, e, W - e, H - e, 1.5 - e), at = i => 18 * i + 9, cut = l.map((v, i) => moRect(at(i) - CPN.tab / 2 - v, 4.2 - CPN.T / 2 - v, at(i) + CPN.tab / 2 + v, 4.2 + CPN.T / 2 + v).reverse()), dots = l.flatMap((v, i) => Array.from({length:i + 1}, (_, k) => circle(0.8, 20).map(p => [p[0] + at(i) + (k - i / 2) * 3, p[1] + 11.2]).reverse())); return pfDoc(name, [[0, 1.6, c, [{outer:box(0), holes:[]}]], [1.6, 3.4, c, [{outer:box(0), holes:cut}]], [3.4, 4, c, [{outer:box(0), holes:[...cut, ...dots]}]]], {one:c}); }

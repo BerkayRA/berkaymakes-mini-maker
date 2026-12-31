@@ -42,7 +42,7 @@ function galPic(W, H, cell, pal) {
 
 /* ---- collections, grouped ---- */
 const GAL_GROUPS = [['Dragons', ['vintage-r', 'vintage', 'dragons-v18', 'dragons', 'dragon-sheets', 'class-dragons']], ['Heroes and races', ['characters', 'paper', 'human-heroes', 'race-heroes', 'class-sheets', 'default', 'default-wide', 'bold', 'mixed', 'new-races', 'race-variants']],
-  ['Creatures', ['creatures', 'creatures-hl', 'creatures-med', 'phoenix', 'sea', 'goblin-gang', 'sheets']], ['Specials', ['prime', 'nov-minis', 'sculpts']], ['Experimental', ['vintage-v21', 'vintage-v20']]];
+  ['Creatures', ['creatures', 'creatures-hl', 'creatures-med', 'phoenix', 'sea', 'goblin-gang', 'sheets']], ['Specials', ['prime', 'symbols', 'two-faced', 'nov-minis', 'sculpts']], ['Experimental', ['vintage-v21', 'vintage-v20']]];
 const MINE = {mine:['My minis', 'heart'], drafts:['Put away by itself', 'clock'], favs:['Favourites', 'star'], fixes:['My corrections', 'pencil']};
 const isMine = k => k in MINE;
 function galSetLabel(k) { if (MINE[k]) return T(MINE[k][0]); const st = GAL.data && GAL.data.sets.find(x => x.k === k); return T(st ? st.l : k === 'all' ? 'Everything' : k); }
@@ -145,7 +145,7 @@ function galDoc(it) {
   const W = w + 4, H = h + 2, f = new Uint8Array(W * H), b = new Uint8Array(W * H);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { f[(y + 2) * W + x + 2] = o.labels[y * w + x] + 1; const q = galDigit(MB, y * w + x) - 1; b[(y + 2) * W + x + 2] = o.labels[y * w + (w - 1 - x)] < 0 ? 0 : q < 0 ? 1 : pal.indexOf(m.p[q]) + 1; }
   for (const i of m.u || []) f[(Math.floor(i / w) + 2) * W + i % w + 2] = RAISED;      // outline details that stand up, as in the file they came from
-  return {id:null, name:m.n, W, H, pal, cls:SIZES[m.z] ? m.z : 'medium', f, b, s:null, t:Date.now(), u:Date.now(), gid:m.id, gck:m.ck || ''};
+  return {id:null, name:m.n, W, H, pal, cls:SIZES[m.z] ? m.z : 'medium', f, b, s:m.mm > 0 && SIZES[m.z] ? {hMed:Math.round(m.mm / SIZES[m.z].f * 100) / 100, size:m.z, baseD:SIZES[m.z].base, factor:SIZES[m.z].f} : null, t:Date.now(), u:Date.now(), gid:m.id, gck:m.ck || ''};
 }
 function galOpen(it, where) { if (it.kind === 'sculpt') { scOpen(it.m); return; } const to = where || GAL.dest || 'draw'; GAL.dest = null; closeSheet(true); docOpen(galDoc(it), to); }
 function galPick(it) { GAL.sel = it; document.querySelectorAll('#galGrid .galcard.sel').forEach(c => c.classList.remove('sel')); const c = GAL.cards.get(it.key + '|' + (it.d ? it.d.u : it.m.fx || '')); if (c) c.classList.add('sel'); galInfo(it); }

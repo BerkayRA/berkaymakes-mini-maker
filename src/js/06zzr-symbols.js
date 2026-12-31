@@ -1,0 +1,13 @@
+/* ================= the pictures of the twelve classes. They stand in the Gallery as symbols/<class>; whoever corrects one there sees the correction on the player's board, in the coat of arms and on the notice board as well ================= */
+const SYM = {memo:new Map(), ids:null}, symId = e => (SYM.ids || (SYM.ids = Object.fromEntries(Object.entries(PB_CLASS).map(([k, c]) => [c.e, 'symbols/' + k]))))[e];
+/* the corrected drawing of a picture, or null: rows of letters (k black, w white, c the colour of the class, l another one) without the black line round it, and the colour that covers most of it */
+function symOf(e) {
+  const id = symId(e), q = id && FIX.l[id]; if (!q) return null; const had = SYM.memo.get(e); if (had && had.t === q.t) return had; const W = q.w + 2, H = q.h + 2, F = galGrid(q, 'f'), at = (x, y) => x < 1 || y < 1 || x > q.w || y > q.h ? 0 : galDigit(F, (y - 1) * q.w + x - 1), n = q.p.map(() => 0); for (let i = 0; i < q.w * q.h; i++) { const v = galDigit(F, i); if (v) n[v - 1]++; }
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), kind = q.p.map(h => { const c = rgb(h), a = Math.max(...c), b = Math.min(...c); return a < 46 ? 'k' : b > 196 && a - b < 34 ? 'w' : ''; }), main = q.p.map((h, i) => kind[i] ? -1 : n[i]), top = main.indexOf(Math.max(...main)), let_ = q.p.map((h, i) => kind[i] || (i === top ? 'c' : 'l'));
+  const out = new Uint8Array(W * H), st = [0]; out[0] = 1; while (st.length) { const i = st.pop(), x = i % W, y = (i - x) / W; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H || out[Y * W + X] || at(X, Y)) continue; out[Y * W + X] = 1; st.push(Y * W + X); } }
+  const rows = []; for (let y = 1; y <= q.h; y++) { let r = ''; for (let x = 1; x <= q.w; x++) { const v = at(x, y), l = v ? let_[v - 1] : '.'; r += l === 'k' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => out[(y + b) * W + x + a]) ? '.' : l; } rows.push(r); }
+  while (rows.length > 1 && /^\.*$/.test(rows[0])) rows.shift(); while (rows.length > 1 && /^\.*$/.test(rows[rows.length - 1])) rows.pop(); const a = Math.min(...rows.map(r => { const i = r.search(/[^.]/); return i < 0 ? 999 : i; })), b = Math.max(...rows.map(r => r.replace(/\.+$/, '').length)); if (!(b > a)) return null; const o = {t:q.t, rows:rows.map(r => r.slice(a, b)), hex:top >= 0 && main[top] > 0 ? q.p[top].toLowerCase() : ''}; SYM.memo.set(e, o); return o;
+}
+const symRows = e => { const s = symOf(e); return s && s.rows; }, symHex = e => { const s = symOf(e); return s && s.hex; };
+/* the corrections are read once at the start, so that a board drawn without the Gallery knows them too */
+setTimeout(() => fixLoad().catch(() => {}), 900);

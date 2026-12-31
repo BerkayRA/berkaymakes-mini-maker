@@ -41,7 +41,7 @@ function pbDialList(o, P) {
   const mm = (X, Y) => [r02(X * PB.u), r02((P.H - Y) * PB.u)], l = [], add = (X, Y, ...q) => l.push([...mm(X, Y), ...q]), hp = Math.max(0, Math.min(99, Math.round(o.hp) || 0)); add(P.xm - 25, P.cyH, 18, 10, 0, 1.5, 0, 270, 2, 2.1, Math.floor(hp / 10)); add(P.xm + 25, P.cyH, 18, 10, 0, 1.5, 180, 270, 2, 2.1, hp % 10);
   for (const r of P.rows) for (const c of r.l) { if (c.w === 1) { add(c.x, c.cy, 11, c.m + 1, 0, c.m > 6 ? 0.95 : 1.05, 270, 90, 1, 1.6, Math.min(c.m, c.now)); continue; } const f = c.from || 0, t = Math.floor(c.m / 10), h = 13.2 / PB.u; add(c.x - h, c.cy, 11, t - f + 1, f, 0.87, 0, 90, 1, 1.6, Math.max(0, Math.min(t, Math.floor(c.now / 10)) - f)); add(c.x + h, c.cy, 11, 10, 0, 0.87, 180, 90, 1, 1.6, c.now % 10); } return l;
 }
-const pbArtOf = k => PB_ART[k] || HR_ART[HR_CH[k] ? HR_CH[k].s === 'castle' ? 'tower' : k : k] || null;
+const pbArtOf = k => symRows(k) || PB_ART[k] || HR_ART[HR_CH[k] ? HR_CH[k].s === 'castle' ? 'tower' : k : k] || null;
 /* the drawing: k the plate, c the colour of the class, w letters and numbers, y the second colour */
 function pbArt(o, P) {
   const {W, H} = P, A = thArt(W, H), C = PB_CLASS[o.cls], u = PB.u, m = PB.m, z = {c:3, w:4, y:4}, put = (x, y, v) => A.put(x, y, v, z[v] || 0), txt = (s, cx, y, v, n = 1, tight) => { const L = pxLine(s, n, tight), x0 = Math.round(cx - L.w / 2); for (const [i, j] of L.l) put(x0 + i, y + j, v); return Object.assign(L, {x0}); }, ring = (cx, cy, a, b, v, ok) => { for (let y = Math.floor(cy - b); y <= cy + b; y++) for (let x = Math.floor(cx - b); x <= cx + b; x++) { const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy); if (d >= a && d < b && (!ok || ok(dx, dy))) put(x, y, v); } }, line = (x0, x1, y, v) => { for (let x = x0; x < x1; x++) put(x, y, v); }, tri = (cx, y, n, v, up) => { for (let i = 0; i < n; i++) { const w = 2 * (n - 1 - i) + 1, Y = up ? y - i : y + i; for (let j = 0; j < w; j++) put(Math.floor(cx) - (w >> 1) + j, Y, v); } };
@@ -67,7 +67,7 @@ function pbClear(A, l, places) {
 }
 /* the wordmark on its lower side lies under the name, where nothing goes through */
 TH_UNDER.pboard = P => { if (!S.wm || !WM) return []; const w = 84, k = w / WM.W, x = (PB.m + 72) * PB.u, y = P.figH - (PB.m + 14) * PB.u; return mapGroups(WM.groups, p => [x - (p[0] - WM.W / 2) * k, y + (p[1] - WM.H / 2) * k]); };
-const pbCols = o => { const C = PB_CLASS[o.cls] || {c:'#b3242a'}, c = o.c || C.c; return {k:o.k || '#111111', c, w:o.few === 2 ? c : o.w || '#f2f2ee', y:o.few ? o.w || '#f2f2ee' : o.y || C.y || '#f2b632'}; };
+const pbCols = o => { const C = PB_CLASS[o.cls] || {c:'#b3242a'}, c = o.c || C.e && symHex(C.e) || C.c; return {k:o.k || '#111111', c, w:o.few === 2 ? c : o.w || '#f2f2ee', y:o.few ? o.w || '#f2f2ee' : o.y || C.y || '#f2b632'}; };
 const pbName = o => pxSay(pxPlain(o.name)) || (PB_CLASS[o.cls] ? T(PB_CLASS[o.cls].n) : T('Hero'));
 /* the board. D: diameter of the base of the mini, coin: of the coin */
 function pbDoc(o, D = 25, coin = 25) {

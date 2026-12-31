@@ -90,9 +90,9 @@ function ptnCollar(z, col) {
   const o = [...out, [-hw, y2], [-hw + 0.6, y2 - 0.35], [-s, y2], [s, y2], [s, y1], [-s, y1], [-hw + 0.6, y1 + 0.35], [-hw, y1], [-hw, y0 + 0.8], [-hw + 0.8, y0], [hw - 0.8, y0], [hw, y0 + 0.8]]; return pfDoc(T('Collar for the label'), [[0, 2.4, col, [{outer:o, holes:[circle(ri, 72).reverse()]}]]]);
 }
 /* words on up to three lines, as large as they fit: {q: mm of a pixel, l: [{L, x, y}…]} with y from above */
-function ptnWords(txt, w, h) {
+function ptnWords(txt, w, h, most = 1.6) {
   const t = pxPlain(txt).replace(/\s+/g, ' '); if (!t) return null; const W = t.split(' '), ways = [[t]]; for (let i = 1; i < W.length; i++) { ways.push([W.slice(0, i).join(' '), W.slice(i).join(' ')]); for (let j = i + 1; j < W.length; j++) ways.push([W.slice(0, i).join(' '), W.slice(i, j).join(' '), W.slice(j).join(' ')]); } let best = null;
-  for (const l of ways.slice(0, 400)) { const L = l.map(s => pxLine(s, 1)), hh = L.reduce((a, q) => a + 5 + q.up + q.dn, 0) + 2 * (L.length - 1), ww = Math.max(...L.map(q => q.w)), q = Math.min(w / ww, h / hh, 1.6); if (!best || q > best.q + 0.01) best = {q, L, hh, ww}; } if (!best) return null; best.q = Math.floor(best.q * 20) / 20; let y = 0; best.l = best.L.map(L => { y += L.up; const r = {L, x:(best.ww - L.w) / 2, y}; y += 5 + L.dn + 2; return r; }); return best;
+  for (const l of ways.slice(0, 400)) { const L = l.map(s => pxLine(s, 1)), hh = L.reduce((a, q) => a + 5 + q.up + q.dn, 0) + 2 * (L.length - 1), ww = Math.max(...L.map(q => q.w)), q = Math.min(w / ww, h / hh, most); if (!best || q > best.q + 0.01) best = {q, L, hh, ww}; } if (!best) return null; best.q = Math.floor(best.q * 20) / 20; let y = 0; best.l = best.L.map(L => { y += L.up; const r = {L, x:(best.ww - L.w) / 2, y}; y += 5 + L.dn + 2; return r; }); return best;
 }
 /* words as outlines, their middle at (cx, cy); tight 0.02 pulls corners that touch apart */
 function ptnInk(txt, w, h, cx, cy) { const B = ptnWords(txt, w, h); if (!B || B.q < 0.3) return null; const W = Math.ceil(B.ww) + 2, H = B.hh + 2, m = new Uint8Array(W * H); for (const {L, x, y} of B.l) for (const [i, j] of L.l) m[(y + j + 1) * W + Math.round(x) + i + 1] = 1; return {q:B.q, g:mapGroups(trace(m, W, H, 0.03), ([x, y]) => [(x - W / 2) * B.q + cx, (y - H / 2) * B.q + cy])}; }

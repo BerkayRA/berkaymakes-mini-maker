@@ -2,7 +2,7 @@
 const TD = {l:null, due:0};
 const tdDay = () => new Date().toLocaleDateString(LANG === 'tr' ? 'tr-TR' : 'en-GB', {weekday:'long', day:'numeric', month:'long'});
 const tdOpen = (tab, then) => { SHOP.tab = tab; go('workshop'); shopDraw(); if (then) then(); };
-const tdLoad = () => Promise.all([admLoad().then(A => A && Promise.all([A.crgDays(), A.lauPref(), A.cluFirst()])), plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
+const tdLoad = () => Promise.all([admLoad().then(A => A && Promise.all([A.crgDays(), A.lauPref(), A.cluFirst(), A.fpkLoad()])), plLoad(), mktLoad(), cpsLoad(), monLoad(), docsLoadOnce(), mthLoad()]);
 function tdList() {
   const out = [], add = (icon, t, s, act, hot) => out.push({icon, t, s, act, hot:!!hot}), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = s => Math.round((new Date(s + 'T00:00').getTime() - d0.getTime()) / 864e5), some = l => l.slice(0, 3).join(', ') + (l.length > 3 ? ' + ' + (l.length - 3) : '');
   const till = mktNow(); if (till) add('stand', T('The till is open: {0}', till.n || T('Market day')), T('{0} sales so far', (till.sales || []).length), () => tdOpen('stock', mktOpen), true);
@@ -15,6 +15,7 @@ function tdList() {
   { const l = SHOP.orders.filter(o => o.st === 'new' && !o.due); if (l.length) add('heart', T(l.length === 1 ? '1 new order without a date' : '{0} new orders without a date', l.length), some(l.map(o => o.who || '?')), () => tdOpen('orders')); const u = SHOP.orders.filter(o => o.st === 'done' && !o.paid && +o.price > 0); if (u.length) add('coin', T('Not paid yet: {0}', money(u.reduce((s, o) => s + +o.price, 0))), some(u.map(o => o.who || '?')), () => tdOpen('orders')); }
   // the posts of a launch
   if (ADM) for (const q of ADM.lauToday()) add('spark', q.t, q.s, q.run, q.hot);
+  if (ADM) for (const q of ADM.fpkToday()) add('check', q.t, q.s, q.run, q.hot);
   if (ADM) for (const q of ADM.cluToday()) add('carton', q.t, q.s, q.run, q.hot);
   // what goes out of the house, and customers who do not know it yet
   if (ADM) { const {crgWait, crgWhen, crgNext, crgGone} = ADM, l = crgWait(); if (l.length) add('carton', T(l.length === 1 ? '1 parcel waits for the cargo' : '{0} parcels wait for the cargo', l.length), crgWhen() || some(l.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen()), crgNext() === 0); const u = crgGone().filter(o => !o.sh.told); if (u.length) add('chat', T('Tell the customer that the parcel is on its way'), some(u.map(o => o.who || '?')), () => tdOpen('orders', () => crgOpen())); }

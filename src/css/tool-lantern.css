@@ -1,0 +1,2 @@
+.land .lansix{grid-template-columns:repeat(6,minmax(0,1fr))}.land .lansix .mktile{padding:4px 2px}.land .lansix canvas,.land .lanall canvas{image-rendering:pixelated}
+.land .act .folkp{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.f-phone .land .act .folkp{grid-column:1/-1;order:9}

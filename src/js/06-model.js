@@ -38,7 +38,8 @@ function params() {
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2 + fy};
-  return kindParams({duo, f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, cps:kind === 'mini' && !duo && !strip && S.cpS ? cpSlots(S.cpS, rt, ft, Hb) : null, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:duo || strip ? Math.max(D, Lw) : groundRoom(D, ft),
+  const rd = kind === 'mini' && !duo && !strip && S.rd ? rdPlan(G, cell) : null; if (rd && rd.tabs) { const l = rd.tabs.map(([a, b]) => ({w:b - a + 2 * c, t:slot.t, depth:slot.depth, cy:slot.cy, cx:(a + b) / 2 - tabCx})); Object.assign(slot, l[0], {more:l.slice(1)}); }      // a cut for a rider or for a seat, see 06zzzb-mounts.js
+  return kindParams({duo, f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, rd, cps:kind === 'mini' && !duo && !strip && S.cpS ? cpSlots(S.cpS, rt, ft, Hb) : null, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:duo || strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -180,12 +181,12 @@ function buildModelIn() {
     const gs = insetGroups(G, P, ci, sel, S.blackKeep ? 0 : S.edgeIn, S.colGap, sk && !S.blackKeep ? S.sinkClear : 0);
     if (gs.length) add('figure', ci, extrude(gs, z0, z1));
   }
-  if (P.rN) addM('figure', S.slab, raisedAt, P.T, P.raiseTop); pegBodies(G, P, add, warn); mvBodies(G, P, parts, add, warn);
+  if (P.rN) addM('figure', S.slab, raisedAt, P.T, P.raiseTop); pegBodies(G, P, add, warn); mvBodies(G, P, parts, add, warn); if (P.rd) for (const q of P.rd.sides) add('figure', S.slab, extrude([{outer:q, holes:[]}], 0, P.T));
   if (ring) add('figure', S.slab, extrude(P.ring.groups, 0, P.T));
   let wmStroke = 0; P.top = 0; if (P.kind === 'mini') {
   // tab
   const ch = P.tabCh;
-  if (P.tabD > 0) for (const [x0, x1] of P.duo ? P.duo.tabs.map(t => [t.x0, t.x1]) : P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
+  if (P.tabD > 0) for (const [x0, x1] of P.duo ? P.duo.tabs.map(t => [t.x0, t.x1]) : P.rd && P.rd.tabs ? P.rd.tabs : P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
   const mg = P.bm && P.bm.at.length ? P.bm : null; if (P.duo) for (const b of duoBase(P)) add('base', S.baseC, b); else if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.cps ? Object.assign({more:P.cps}, P.slot) : P.slot, 128, P.bd, S.bsEdge));
   if (P.duo) { duoBand(add, P, warn); duoSay(P, warn); } else if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));

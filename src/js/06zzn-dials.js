@@ -2,7 +2,7 @@
    Half-way up the disc is thicker, and the hole follows it: so it cannot fall out, and nothing needs supports. Beside the hole lies a springy arm with a nose that falls into a notch at every number.
    S.moR.j of a panel, one dial after the other: x, y of its middle in mm from the lower left corner of the drawing, radius, how many numbers, the first of them, a pixel of its numbers in mm, where one reads it and where the middle of the arm lies (degrees, 0 right, 90 up), the grip (DIAL_GRIP), its pixel in mm, the number, counted from 0, that stands at the mark when it comes off the plate, and a gap of its own for the test pieces.
    S.moR.o: colours of the numbers and of the grips. S.moR.y: round places for a base or a coin: x, y, diameter, depth, a picture in its floor (DIAL_SIGN). */
-Object.assign(MORE.panel, {j:'', o:'', y:''});
+Object.assign(MORE.panel, {j:'', o:'', y:'', a:''});
 /* a: how much thicker the middle is, click: how far the arm has to give way, slit: its room, rim: from the numbers to the edge, grip: how high the grip stands over the numbers */
 const DIAL = {try:[0.3, 0.35, 0.45], a:1, foot:0.1, step:0.4, click:0.55, slit:1, rim:0.9, grip:2.6, w:1.9, sign:0.6};
 const DIAL_GRIP = [null, '..#../.###./#####/.###./..#..', '.##.##./#######/#######/.#####./..###../...#...', '..#../..#../#####/.###./##.##', '..#../.##../.###./#####/.###.', '..#../..#../.###./#####/.###.', '.###./#####/#####/#####/.###.'], DIAL_SIGN = [null, '......#....../.....###...../.....###...../....#####..../#############/.###########./...#######.../...#######.../..#########../..####.####../.###.....###./.#.........#.'];

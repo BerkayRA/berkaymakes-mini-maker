@@ -1,14 +1,16 @@
 /* ================= dials that print in place: a round disc in a hole of a flat piece (kind `panel`), numbers around its edge, a grip in its middle =================
    Half-way up the disc is thicker, and the hole follows it: so it cannot fall out, and nothing needs supports. Beside the hole lies a springy arm with a nose that falls into a notch at every number.
-   S.moR.j of a panel, one dial after the other: x, y of its middle in mm from the lower left corner of the drawing, radius, how many numbers, the first of them, a pixel of its numbers in mm, where one reads it and where the middle of the arm lies (degrees, 0 right, 90 up), the grip (DIAL_GRIP), its pixel in mm, and the number, counted from 0, that stands at the mark when it comes off the plate.
+   S.moR.j of a panel, one dial after the other: x, y of its middle in mm from the lower left corner of the drawing, radius, how many numbers, the first of them, a pixel of its numbers in mm, where one reads it and where the middle of the arm lies (degrees, 0 right, 90 up), the grip (DIAL_GRIP), its pixel in mm, the number, counted from 0, that stands at the mark when it comes off the plate, and a gap of its own for the test pieces.
    S.moR.o: colours of the numbers and of the grips. S.moR.y: round places for a base or a coin: x, y, diameter, depth, a picture in its floor (DIAL_SIGN). */
 Object.assign(MORE.panel, {j:'', o:'', y:''});
 /* a: how much thicker the middle is, click: how far the arm has to give way, slit: its room, rim: from the numbers to the edge, grip: how high the grip stands over the numbers */
-const DIAL = {a:1, foot:0.1, step:0.4, click:0.55, slit:1, rim:0.9, grip:2.6, w:1.9, sign:0.6};
+const DIAL = {try:[0.3, 0.35, 0.45], a:1, foot:0.1, step:0.4, click:0.55, slit:1, rim:0.9, grip:2.6, w:1.9, sign:0.6};
 const DIAL_GRIP = [null, '..#../.###./#####/.###./..#..', '.##.##./#######/#######/.#####./..###../...#...', '..#../..#../#####/.###./##.##', '..#../.##../.###./#####/.###.', '..#../..#../.###./#####/.###.', '.###./#####/#####/#####/.###.'], DIAL_SIGN = [null, '......#....../.....###...../.....###...../....#####..../#############/.###########./...#######.../...#######.../..#########../..####.####../.###.....###./.#.........#.'];
+/* the gap between disc and hole: as in the joints of wiggling minis, until the dials were tested themselves */
+const dlPlay = () => fitOf('dialfit', wgPlay(), 0.2, 0.6);
 /* the measures of a dial in a plate T thick */
 function dlPlan(q, T) {
-  const [x, y, R, n, first = 0, u = 1, read = 90, arm = 270, grip = 1, gu = 1.6, now = 0] = q, c0 = wgPlay(), a = Math.min(DIAL.a, T * 0.42), max = R + a, rn = max - c0 - DIAL.click, rad = Math.PI / 180, wide = (R < 14 ? 90 : 80) * rad, r0 = arm * rad - wide / 2, r1 = arm * rad + wide / 2, t0 = R < 14 ? 0.85 : 1.2, side = Math.abs(Math.cos(read * rad)) > 0.7;
+  const [x, y, R, n, first = 0, u = 1, read = 90, arm = 270, grip = 1, gu = 1.6, now = 0, gap = 0] = q, c0 = gap || dlPlay(), a = Math.min(DIAL.a, T * 0.42), max = R + a, rn = max - c0 - DIAL.click, rad = Math.PI / 180, wide = (R < 14 ? 90 : 80) * rad, r0 = arm * rad - wide / 2, r1 = arm * rad + wide / 2, t0 = R < 14 ? 0.85 : 1.2, side = Math.abs(Math.cos(read * rad)) > 0.7;
   return {x, y, R, n, first, u, read:read * rad, r0, r1, grip, gu, now, c0, a, max, rn, rb:rn - c0, h:DIAL.click + 2 * c0, an:r1 - (DIAL.w + 0.35) / max, t0, si:max + c0 + t0, so:max + c0 + t0 + DIAL.slit, at:R - DIAL.rim - (side ? 1.5 : 2.5) * u, rd:z => R + a * (1 - Math.abs(2 * z / T - 1))};
 }
 const dlBump = (x, w, h) => Math.abs(x) >= w ? 1e9 : h * (1 - Math.cos(Math.PI * x / w)) / 2, dlTurn = 2 * Math.PI, dlNear = a => { a %= dlTurn; return a > Math.PI ? a - dlTurn : a < -Math.PI ? a + dlTurn : a; };

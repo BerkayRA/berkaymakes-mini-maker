@@ -1,0 +1,2 @@
+/* a board for every player */
+.pbd .dps{height:min(42vh,380px)}.f-phone .pbd .dps{height:min(30vh,250px)}.pbown{display:grid;grid-template-columns:1fr 84px auto;gap:8px;align-items:end}.pbkept .hrk{flex:0 0 118px}.pbkept .hrtile{gap:5px;font-size:12px}.pbkept .hrtile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbd .note.small{font-size:11px;opacity:.75;overflow-wrap:anywhere}.pbtog{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:4px 10px}

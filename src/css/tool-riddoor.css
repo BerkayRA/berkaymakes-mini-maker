@@ -1,0 +1,3 @@
+/* a door with a riddle */
+.rdls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.rdls button{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:10px;border:2px solid transparent}.rdls button canvas{max-width:86%;height:auto!important;image-rendering:pixelated}.rdls button.on{background:#f4ecd6;border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.f-phone .rdls{grid-template-columns:repeat(4,minmax(0,1fr))}.f-phone .rdls button{aspect-ratio:auto;min-height:48px}.rdls.big{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important}
+.riddd .act .folkp{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.f-phone .riddd .act .folkp{grid-column:1/-1;order:9}

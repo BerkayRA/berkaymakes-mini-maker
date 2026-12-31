@@ -33,12 +33,12 @@ function params() {
   // bottom row extent (cells) -> tab
   let bx0 = G.W, bx1 = -1; for (let x = 0; x < G.W; x++) if (G.front[(G.H - 1) * G.W + x] >= 0) { if (x < bx0) bx0 = x; bx1 = x; }
   const extent = (bx1 - bx0 + 1) * cell, tabCx = duo ? duo.cx : own2 ? (sA + Lw - sB) / 2 : (bx0 + bx1 + 1) / 2 * cell, fy = duo ? duo.fy : bd && S.bsEdge ? 0.15 + ft / 2 - bd / 2 : 0;      // fy: the figure stands that far from the middle of the foot, toward its front edge
-  const tabW = duo ? Math.min(...duo.tabs.map(t => t.w)) : strip ? Math.min(D - (dr ? 3 : own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
-  const tabD = Math.max(1, Math.min(3 * f, Hb - floorMin - 0.3));
+  const tabW = duo ? Math.min(...duo.tabs.map(t => t.w)) : strip ? Math.min(D - (dr ? 3 : own2 ? 4 : 5), Math.max(Math.min(3, extent), extent * 0.9)) : S.tabFix ? Math.min(+S.tabFix, extent) : Math.min(12 * f, Math.max(Math.min(3, extent), extent * 0.9));
+  const tabD = Math.max(1, Math.min(S.tabFix ? 2 : 3 * f, Hb - floorMin - 0.3));
   const tabCh = Math.min(0.5 * Math.min(f, 2), tabD / 3, tabW / 4);
   const c = S.clear;
   const slot = {w:tabW + 2 * c, t:T + 2 * c, depth:tabD + 0.3, cy:ft / 2 - T / 2 + fy};
-  return kindParams({duo, f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:duo || strip ? Math.max(D, Lw) : groundRoom(D, ft),
+  return kindParams({duo, f, cell, backD, T, tops, reliefIdx, levels, rN, raiseTop, sinkD, dr, ft, D, Hb, rb, rt, extent, tabCx, tabW, tabD, tabCh, slot, cps:kind === 'mini' && !duo && !strip && S.cpS ? cpSlots(S.cpS, rt, ft, Hb) : null, bd, fy, hooks:strip && S.bsClip ? String(S.bsClip).split(';')[1].split(',').map(x => +x - tabCx) : [], room:duo || strip ? Math.max(D, Lw) : groundRoom(D, ft),
           figW:G.W * cell, figH:G.H * cell,
           layer:0.2, minW:Math.max(0.3, 1.1 * (S.nozzle || 0.4)), thin:2.1 * (S.nozzle || 0.4)}, G);
 }
@@ -127,7 +127,7 @@ function backLines(G, bl, not) {
   return l;
 }
 function oneColour(M) { const by = new Map(), ci = monoIdx(); for (const p of M.parts) { if (!by.has(p.role)) by.set(p.role, {role:p.role, ci, bodies:[]}); by.get(p.role).bodies.push(...p.bodies); } M.parts = [...by.values()]; return M; }
-const buildModel = () => { const M = buildModelIn(); return S.mono ? oneColour(M) : M; };
+const buildModel = () => { const M = buildModelIn(); if (S.part && M.P.kind === 'mini') M.parts = M.parts.filter(p => p.role === S.part); return S.mono ? oneColour(M) : M; };
 function buildModelIn() {
   const G = S.grid, P = params(), parts = new Map(), warn = [], ring = P.ring ? P.ring.m : null; if (P.kind === 'token') return buildToken(G, P); if (P.kind === 'ring') return buildRing(G, P); if (P.kind === 'tile') return buildTile(G, P); if (P.kind === 'clips') return buildClips(G, P); if (P.kind === 'riser') return buildRiser(G, P); if (P.kind === 'fly') return buildFly(G, P); if (P.kind === 'step') return buildStep(G, P); if (P.kind === 'leaf') return buildLeaf(G, P); if (P.mo) return buildMore(G, P); if (P.kind === 'solid') return buildSolid(G, P); if (P.kind === 'kit') return buildKit(G, P);
   const add = (role, ci, body) => { const k = role + ':' + ci; if (!parts.has(k)) parts.set(k, {role, ci, bodies:[]}); parts.get(k).bodies.push(body); };
@@ -187,7 +187,7 @@ function buildModelIn() {
   const ch = P.tabCh;
   for (const [x0, x1] of P.duo ? P.duo.tabs.map(t => [t.x0, t.x1]) : P.dr ? drTab(P, P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2) : [[P.tabCx - P.tabW / 2, P.tabCx + P.tabW / 2]]) add('figure', S.slab, extrude([{outer:[[x0, 0], [x0, -P.tabD + ch], [x0 + ch, -P.tabD], [x1 - ch, -P.tabD], [x1, -P.tabD + ch], [x1, 0]], holes:[]}], 0, P.T));
   // base
-  const mg = P.bm && P.bm.at.length ? P.bm : null; if (P.duo) for (const b of duoBase(P)) add('base', S.baseC, b); else if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.slot, 128, P.bd, S.bsEdge));
+  const mg = P.bm && P.bm.at.length ? P.bm : null; if (P.duo) for (const b of duoBase(P)) add('base', S.baseC, b); else if (mg) for (const b of bmBase(P)) add('base', S.baseC, b); else add('base', S.baseC, baseUpper(P.rb, P.rt, BAND, P.Hb, P.cps ? Object.assign({more:P.cps}, P.slot) : P.slot, 128, P.bd, S.bsEdge));
   if (P.duo) { duoBand(add, P, warn); duoSay(P, warn); } else if (P.bd) stripBand(add, P); else wmStroke = wmBand(add, 'base', P.D, P.rb, 0, 0, 1, mg); if (P.bm && !mg) warn.push(T('There is no room for a {0} mm magnet under this base.', fx(P.bm.D, 0)));
   for (const [ci, z, gs] of topBodies(P)) { add('base', ci, extrude(gs, P.Hb, P.Hb + z)); P.top = Math.max(P.top, z); }      // the texture on top, see 06b-top.js
   } else if (P.kind === 'key') { loopSay(P.ring, warn); if (!P.ring || P.ring.a < 5) warn.push(T('The ring only touches the figure on a narrow spot and may break off. Move it, or give the top of the drawing more width.')); }
@@ -207,7 +207,7 @@ function buildModelIn() {
   if (G.dropped) warn.push(T('The artwork has more than 12 colours; {0} rare colours were merged into their nearest match.', G.dropped));
   if (G.mismatch) warn.push(T('The back does not match the front outline in {0} cells: {1} fall outside it and are left out, {2} inside it have no back colour and use the base colour. They are highlighted under Back fit.', G.mismatch, G.extra, G.missing));
   if (P.kind === 'mini' && P.extent > P.room + 0.05) warn.push(T('The ground line (the bottom row) is {0} px, {1} mm wide, but the base top only has room for {2} mm under the figure, so it overhangs the edge. Shorten it to {3} px or less, centred under the figure (the Pixel editor\'s "Add ground line" does this).', Math.round(P.extent / P.cell), fx(P.extent), fx(P.room), Math.floor(P.room / P.cell)));
-  if (P.kind === 'mini' && P.extent < 6 * P.f) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
+  if (P.kind === 'mini' && P.extent < 6 * P.f && !S.tabFix) warn.push(T('The bottom row is only {0} mm wide, so the tab is {1} mm. Consider adding a ground line to the artwork.', fx(P.extent), fx(P.tabW)));
   if (S.bnOn && P.kind === 'mini') { const n = namePlan(P); if (n && n.bad) warn.push(T('The name does not fit on this base. Choose a shorter one or a bigger size.')); else if (n && n.low < 0.6) warn.push(T('The letters on the base are only {0} mm per pixel, too fine for a 0.4 mm nozzle. Choose a shorter name or a bigger size.', fx(n.low, 2))); if (n && !n.bad && contrast(S.colors[bestInk(S.bnC)], S.colors[S.baseC]) < 1.6) warn.push(T('The name has nearly the same colour as the base. Choose another one.')); }
   if (wmStroke && wmStroke < 0.6) warn.push(T('Wordmark strokes are about {0} mm. Make it wider for cleaner letters.', fx(wmStroke, 2)));
   if ((P.bd ? Math.max(P.figW, P.D) : P.figW + P.D + 12) > BED - 6 || Math.max(P.figH + P.tabD, P.bd ? 0 : P.D) > BED - 6) warn.push(T('Figure and base do not fit side by side on a 256 mm plate; print them on separate plates.'));

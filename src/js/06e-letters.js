@@ -57,7 +57,7 @@ function nameFit(P, gl) {
   q.gl = gl; return q;
 }
 /* all: every line of letters with the angles it stands at; the back edge may have words of its own. low: the smallest pixel of them in mm */
-function namePlan(P) { if (!S.bnOn || P.kind !== 'mini' || P.bd) return null; const gl = pxGlyphs(nameTxt()); if (!gl.length) return null; const q = nameFit(P, gl), own = S.bnBack && pxPlain(S.bnTx2) ? pxGlyphs(S.bnTx2) : []; if (q.bad) return q; q.at = S.bnBack && !own.length ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI / 2]; q.all = [q]; q.low = q.u; if (own.length) { const r = nameFit(P, own); if (r.bad) return r; r.at = [Math.PI / 2]; q.all.push(r); q.low = Math.min(q.u, r.u); } return q; }
+function namePlan(P) { if (!S.bnOn || P.kind !== 'mini' || P.bd) return null; const gl = pxGlyphs(nameTxt()); if (!gl.length) return null; const q = nameFit(P, gl), own = S.bnBack && pxPlain(S.bnTx2) ? pxGlyphs(S.bnTx2) : []; if (q.bad) return q; q.at = P.cps ? [Math.PI / 2] : S.bnBack && !own.length ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI / 2]; q.all = [q]; q.low = q.u; if (own.length && !P.cps) { const r = nameFit(P, own); if (r.bad) return r; r.at = [Math.PI / 2]; q.all.push(r); q.low = Math.min(q.u, r.u); } return q; }
 const nameHit = (m, x, y, pad) => m.all.some(n => { const r = Math.hypot(x, y); if (r < n.Ri - 0.4 - pad || r > n.Rb + Math.max(1, ...n.gl.map(g => g.dn)) * n.u + 0.5 + pad) return false; const a = Math.atan2(y, x); return n.at.some(t => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) < n.span / 2 + (0.5 + pad) / r); });
 
 /* ---- a ring that goes around a base: with a word all round, or with a small sign that sticks out in front ---- */

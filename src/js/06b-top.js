@@ -36,7 +36,7 @@ function topCol(slot) {
 }
 function topPlan(P) {                               // {N, v, c (mm per cell)} or null
   if (!S.topK || S.topK === 'plain' || !TOPS[S.topK] || P.bd) return null; const nm = namePlan(P), c = Math.max(0.8, Math.min(1.3, P.cell)), kx = Math.max(P.extent, P.slot.w) / 2 + 0.45, ky = P.ft / 2 + 0.45;
-  return {c, ...topCells(S.topK, (P.rt - 0.1) / c, topHash(S.name || ''), (x, y) => Math.abs(x) * c - c / 2 < kx && Math.abs(y) * c - c / 2 < ky || nm && !nm.bad && nameHit(nm, x * c, -y * c, c * 0.6))};
+  return {c, ...topCells(S.topK, (P.rt - 0.1) / c, topHash(S.name || ''), (x, y) => Math.abs(x) * c - c / 2 < kx && Math.abs(y) * c - c / 2 < ky || nm && !nm.bad && nameHit(nm, x * c, -y * c, c * 0.6) || P.cps && P.cps.some(q => Math.abs(x * c - q.cx) < q.w / 2 + c / 2 + 0.45 && Math.abs(-y * c - q.cy) < q.t / 2 + c / 2 + 0.45))};
 }
 /* the bodies: [palette index, height above the base's top, groups in mm] */
 function topBodies(P) {

@@ -84,22 +84,19 @@ function extrude(groups, z0, z1) {
 const circle = (r, N = 128) => Array.from({length:N}, (_, i) => [r * Math.cos(2 * Math.PI * i / N), r * Math.sin(2 * Math.PI * i / N)]);
 /* the outline of a strip base, half as long as a, from y0 to y1, with round corners; front: nearly square ones at y0, where a wall stands right at the edge */
 function stripOutline(a, y0, y1, front, n = 8) { const R = Math.min(2, (y1 - y0) * 0.3, a * 0.6), F = front ? 0.6 : R, o = []; for (const [x, y, q, r] of [[a - F, y0 + F, 3, F], [a - R, y1 - R, 0, R], [-a + R, y1 - R, 1, R], [-a + F, y0 + F, 2, F]]) for (let i = 0; i <= n; i++) { const t = (q + i / n) * Math.PI / 2; o.push([x + r * Math.cos(t), y + r * Math.sin(t)]); } return o; }
-function baseUpper(rb, rt, z0, Hb, sl, N = 128, bd = 0, front = 0) {      // bd: a strip that deep instead of a round base; front: upright on the front side
+function baseUpper(rb, rt, z0, Hb, sl, N = 128, bd = 0, front = 0) {      // bd: a strip that deep instead of a round base; front: upright on the front side; sl.more: more slots, [{w, t, cx, cy, depth}]
   const pos = [], idx = [], P = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; }, edge = r => bd ? stripOutline(r, -bd / 2 + (front ? 0 : rb - r), bd / 2 - (rb - r), front) : circle(r, N); if (bd) N = edge(rb).length;
   const bot = edge(rb).map(p => P(p[0], p[1], z0)), top = edge(rt).map(p => P(p[0], p[1], Hb));
   for (let i = 0; i < N; i++) { const a = bot[i], c = bot[(i + 1) % N], a1 = top[i], c1 = top[(i + 1) % N]; idx.push(a, c, c1, a, c1, a1); }
   const ctr = P(0, 0, z0); for (let i = 0; i < N; i++) idx.push(ctr, bot[(i + 1) % N], bot[i]);
-  const rect = (hw, ht, z) => [[-hw, sl.cy - ht], [hw, sl.cy - ht], [hw, sl.cy + ht], [-hw, sl.cy + ht]].map(p => P(p[0], p[1], z));
-  const hw = sl.w / 2, ht = sl.t / 2;
-  const mouth = rect(hw + LEAD, ht + LEAD, Hb), neck = rect(hw, ht, Hb - LEAD), floor = rect(hw, ht, Hb - sl.depth);
-  const {flat, t} = capTriangulate([edge(rt), mouth.map(v => [pos[v * 3], pos[v * 3 + 1]])], N + 4);
-  const ids = [...top, ...mouth];
+  const holes = [sl, ...(sl.more || [])].map(q => { const rect = (hw, ht, z) => [[-hw, -ht], [hw, -ht], [hw, ht], [-hw, ht]].map(p => P(p[0] + (q.cx || 0), p[1] + q.cy, z)), hw = q.w / 2, ht = q.t / 2; return {mouth:rect(hw + LEAD, ht + LEAD, Hb), neck:rect(hw, ht, Hb - LEAD), floor:rect(hw, ht, Hb - q.depth)}; });
+  const {flat, t} = capTriangulate([edge(rt), ...holes.map(q => q.mouth.map(v => [pos[v * 3], pos[v * 3 + 1]]))], N + 4 * holes.length);
+  const ids = [...top, ...holes.flatMap(q => q.mouth)];
   for (let k = 0; k < t.length; k += 3) { let a = t[k], c = t[k + 1], d = t[k + 2];
     const s = (flat[2 * c] - flat[2 * a]) * (flat[2 * d + 1] - flat[2 * a + 1]) - (flat[2 * d] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]);
     if (s < 0) { const q = c; c = d; d = q; } idx.push(ids[a], ids[c], ids[d]); }
   const pocket = (lo, hi) => { for (let i = 0; i < 4; i++) { const a = lo[i], c = lo[(i + 1) % 4], a1 = hi[i], c1 = hi[(i + 1) % 4]; idx.push(a, c1, c, a, a1, c1); } };
-  pocket(neck, mouth); pocket(floor, neck);
-  idx.push(floor[0], floor[1], floor[2], floor[0], floor[2], floor[3]);
+  for (const {mouth, neck, floor} of holes) { pocket(neck, mouth); pocket(floor, neck); idx.push(floor[0], floor[1], floor[2], floor[0], floor[2], floor[3]); }
   return {pos, idx};
 }
 

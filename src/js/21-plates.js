@@ -35,7 +35,7 @@ const PL_FREE = [0, 0.075, 0.16];                    // how much further than th
 /* the jobs: a figure, a base, or both together; hx = its colours */
 function plJobs() {
   const out = [], some = PL.items.some(i => !i.mix && plSize(i)); for (const it of PL.items) { const s = plSize(it); it.fil = null; if (!s || it.mix && some) continue; const low = l => [...new Set(l.map(h => h.toLowerCase()))];
-    if (!s.D) { out.push({it, roles:['figure'], hx:low(s.fig)}); continue; } if (it.only) { out.push({it, roles:[it.only], hx:low(it.only === 'base' ? s.bas : s.fig)}); continue; }
+    if (!s.D) { out.push({it, roles:['figure'], hx:low(s.fig)}); continue; } const one = it.only || it.d.s && it.d.s.part; if (one) { out.push({it, roles:[one], hx:low(one === 'base' ? s.bas : s.fig)}); continue; }
     if (PL.base === 'with') out.push({it, roles:['figure', 'base'], hx:low([...s.fig, ...s.bas])}); else { out.push({it, roles:['figure'], hx:low(s.fig)}); if (PL.base === 'own') out.push({it, roles:['base'], hx:low(s.bas)}); } } return out;
 }
 /* job.can: for each colour, the spools it may use, as Map id -> extra distance. The closest fit is always allowed. */

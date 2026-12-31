@@ -31,6 +31,8 @@ function qbGroup(cards = []) {
   if (QU.box) { const X = TVB.W * u + 16, Y = -30; parts.push(...qbBoxAt(o, X, Y)); if (QU.done.length && cards.old) cards.old.slice(0, 3).forEach((c, i) => { const m = qbPaper(c); m.position.set(X + TVB_BOX.w * u / 2 + (i - 1) * 0.8, Y - 7 - i * 3.6, 5.4 + QC[1] / 2 + i * 0.7); m.rotation.y = (i - 1) * 0.02; more.push(m); }); }
   return tbGroup(parts, null, more);
 }
+/* the cards of this week as pictures, for the pictures of the product */
+async function qbCards() { const o = Object.assign({}, QU.o, {lang:LANG}), out = []; for (const [i, q] of qbOf(qbWeek()).entries()) try { out.push(qcCanvas(q, o, i + 1, await qcPic(q, o, QU.pool), 6, 0)); } catch (e) { console.warn(e); out.push(null); } return out; }
 function qbPaper(c) { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.colorSpace = 'srgb'; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.BoxGeometry(QC[0], 0.3, QC[1]), new THREE.MeshStandardMaterial({color:0xffffff, map:t, roughness:0.95})); m.castShadow = m.receiveShadow = true; const uv = m.geometry.attributes.uv; void uv; return m; }
 /* change the words of a quest, or write one */
 function qbWrite(q, fresh, done) {

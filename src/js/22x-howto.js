@@ -27,6 +27,10 @@ const HOW = {
   pen:{as:'home', steps:() => howTb(dkSteps('pen'))},
   hold:{as:'home', steps:() => howTb(dkSteps('hold')), use:() => ['The cable goes through between the two feet.']},
   bend:{as:'home', steps:() => howTb(dkSteps('bend'))},
+  loot:{as:'adult', use:() => [LTU.how === 'cube' && LTU.kit ? 'Push the parts out of their cards and build them up in the order of the numbers. The sheet shows every step.' : '', 'Give a player the piece together with its card: the card says what it does.']},
+  quests:{as:'adult', steps:() => qbSteps(), use:() => ['Every quest hangs on its own pin. When it is done, it goes into the pocket.']},
+  pboard:{as:'adult', use:() => ['Turn every dial once with a little force before the first evening: after that it runs freely and clicks at every number.', 'To the right the number goes up, to the left it goes down.']},
+  world:{as:'adult', steps:() => wwSteps(), use:() => [WWU.set.mark === 'none' ? '' : 'The figure shows where the party is.', WWU.set.bits ? 'The round pieces mark a treasure, a camp, a quest, and places where the party has been.' : '']},
   sign:{as:'home', use:() => ['Hold it at its stick when you push it into the soil. Indoors or in the shade it lasts longest.']},
   scene:{as:'home', steps:() => { const o = diLook(); return diSteps(o).map(s => ({t:s.t, th:s.th, ph:s.ph, off:s.off, parts:s.parts, g:() => diGroup(o, {parts:s.parts, minis:s.minis})})); }, use:() => ['Only an LED strip may light it: other lamps get too hot.']},
   minis:{as:'adult', use:() => [HOW_TAB]}

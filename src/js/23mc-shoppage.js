@@ -9,7 +9,8 @@ const shpAll = () => { const o = SHP.o.ord, at = p => { const i = o.indexOf(p.id
 async function pdWith(p, fn) { await Promise.all([pdLoad(), cpsFonts()]); return pdAlone(() => pdInside(p, fn)); }
 async function pdInside(p, fn) {
   const k = p.k, kk = PDU.k, mm = PDU.minis, was = {}; for (const a of ['num', 'off', 'own', 'name', 'way']) was[a] = PDU[a][k]; PDU.k = k; PDU.ph = await pdpLoad(p); await pdLend(k, p.r); for (const [a, b] of [['num', p.num], ['off', p.off], ['own', p.own], ['name', p.n], ['way', p.way]]) if (b !== undefined) PDU[a][k] = pdCopy(b);
-  try { await pdPrepare(); return await fn(); } finally { pdFree(); PDU.ph = []; await pdBack(k); for (const a of Object.keys(was)) if (was[a] === undefined) delete PDU[a][k]; else PDU[a][k] = was[a]; PDU.k = kk; PDU.minis = mm; }
+  PDU.asked = p.price > 0 && p.cur === CALC.cur ? +p.price : 0;      // a product that is kept has its price: every text and picture says the same
+  try { await pdPrepare(); return await fn(); } finally { PDU.asked = 0; pdFree(); PDU.ph = []; await pdBack(k); for (const a of Object.keys(was)) if (was[a] === undefined) delete PDU[a][k]; else PDU[a][k] = was[a]; PDU.k = kk; PDU.minis = mm; }
 }
 /* the words of a product, as they stand in its window: the title, the lines below it, and the points */
 function shpWords(p, l) { const t = String((p.w || {})[l] || '').split('\n').map(s => s.trim()), i = t.findIndex(s => /^•/.test(s)), top = (i < 0 ? t : t.slice(0, i)).filter(Boolean); return {t:top[0] || '', d:top.slice(1).join(' '), b:t.filter(s => /^•/.test(s)).map(s => s.replace(/^•\s*/, ''))}; }

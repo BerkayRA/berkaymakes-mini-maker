@@ -13,9 +13,11 @@ function buildProf(G, P) {
   for (const {a, b, c, g} of P.pf.L) { const q = {outer:g.outer.map(p => [p[0] - ox, p[1] - oy]), holes:g.holes.map(h => h.map(p => [p[0] - ox, p[1] - oy]))}, ci = at(c); if (a < 0.1) { add(ci, pfIn(q, 0.1), 0, 0.2); add(ci, q, 0.2, b); } else add(ci, q, a, b); } return {P, parts:[...parts.values()].sort((a, b) => a.ci - b.ci), warn:[]};
 }
 TH_KIND.prof = [profParams, buildProf]; UP_KIND.prof = UP_KIND.steps;
-/* layers: [[from, to, colour, [{outer, holes}]]] in mm -> a document; its picture shows what lies on top */
+/* layers: [[from, to, colour, [{outer, holes}]]] in mm -> a document; its picture shows what lies on top, or with o.under what lies on the plate, seen from there */
 function pfDoc(name, layers, o = {}) {
-  const l = layers.flatMap(([a, b, c, gs]) => gs.map(g => ({a, b, c:c.toLowerCase(), g}))), [x0, y0, x1, y1] = pfBox(l), u = Math.max(0.5, Math.max(x1 - x0, y1 - y0) / 96), W = Math.max(2, Math.ceil((x1 - x0) / u)), H = Math.max(2, Math.ceil((y1 - y0) / u)), pal = [...new Set(l.map(q => q.c))], f = new Uint8Array(W * H), top = l.slice().sort((a, b) => a.b - b.b);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = [x0 + (x + 0.5) * (x1 - x0) / W, y0 + (H - y - 0.5) * (y1 - y0) / H]; for (const q of top) if (pip(p, q.g.outer) && !q.g.holes.some(h => pip(p, h))) f[y * W + x] = pal.indexOf(q.c) + 1; } if (!f.some(Boolean)) f.fill(1);
-  return {id:newId(), name, W, H, cls:'medium', pal, f, b:Uint8Array.from(f), s:Object.assign({kind:'prof', moR:'l=' + pfText(layers) + (o.brim ? ';b=' + o.brim : ''), wm:false, size:'custom', factor:1, hMed:10}, o.one ? {mono:1, monoC:o.one} : null), t:Date.now(), u:Date.now()};
+  const l = layers.flatMap(([a, b, c, gs]) => gs.map(g => ({a, b, c:c.toLowerCase(), g}))), [x0, y0, x1, y1] = pfBox(l), u = Math.max(0.5, Math.max(x1 - x0, y1 - y0) / 96), W = Math.max(2, Math.ceil((x1 - x0) / u)), H = Math.max(2, Math.ceil((y1 - y0) / u)), pal = [...new Set(l.map(q => q.c))], f = new Uint8Array(W * H), top = l.slice().sort((a, b) => o.under ? b.a - a.a : a.b - b.b);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = [o.under ? x1 - (x + 0.5) * (x1 - x0) / W : x0 + (x + 0.5) * (x1 - x0) / W, y0 + (H - y - 0.5) * (y1 - y0) / H]; for (const q of top) if (pip(p, q.g.outer) && !q.g.holes.some(h => pip(p, h))) f[y * W + x] = pal.indexOf(q.c) + 1; } if (!f.some(Boolean)) f.fill(1);
+  /* colours that the picture does not show are named apart */
+  const seen = new Set(f), hid = pal.filter((h, i) => !seen.has(i + 1)); if (hid.length) { const keep = pal.filter((h, i) => seen.has(i + 1)), no = pal.map(h => keep.indexOf(h) + 1); for (let i = 0; i < f.length; i++) if (f[i]) f[i] = no[f[i] - 1]; pal.splice(0, pal.length, ...keep); }
+  return {id:newId(), name, W, H, cls:'medium', pal, f, b:Uint8Array.from(f), s:Object.assign({kind:'prof', moR:'l=' + pfText(layers) + (o.brim ? ';b=' + o.brim : ''), wm:false, size:'custom', factor:1, hMed:10}, hid.length ? {xc:hid.join(',')} : null, o.one ? {mono:1, monoC:o.one} : null), t:Date.now(), u:Date.now()};
 }

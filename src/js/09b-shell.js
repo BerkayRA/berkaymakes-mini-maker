@@ -56,7 +56,7 @@ function go(v, quiet) {
   VIEW = v; for (const [k, id] of Object.entries(VIEWS)) { const el = $(id); if (el) el.hidden = k !== v; }
   document.querySelectorAll('#rail [data-go], #tabbar [data-go]').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const inBar = document.querySelector(`#tabbar [data-go="${v}"]`); if (inBar) $('tabMore').removeAttribute('aria-current'); else $('tabMore').setAttribute('aria-current', 'page');
-  lsSet('forge-view', v); if (!quiet) { try { history.replaceState(null, '', '#' + v); } catch (e) {} }
+  lsSet('forge-view', v); if (!quiet) { const n = was ? bhOpen() : 0; if (!was || !bhPush(n, '#' + v)) try { history.replaceState({bm:n, v}, '', '#' + v); } catch (e) {} } else if (BKH.on && (!history.state || !history.state.v)) try { history.replaceState({bm:bhAt(), v}, ''); } catch (e) {}
   document.title = (v === 'home' ? '' : T({draw:'Draw', mini:'Mini Maker', gallery:'Gallery', settings:'Settings'}[v] || VIEW_NAMES[v] || v) + ' · ') + 'BerkayMakes Forge';
   placeView(); if (onShow[v]) onShow[v](true); fitBars();
 }

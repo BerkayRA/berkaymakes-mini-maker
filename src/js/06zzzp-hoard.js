@@ -50,6 +50,11 @@ function freHeld(g) {
   const {W, D, H, L} = g, at = (x, y, z) => (z * D + y) * W + x, id = new Int32Array(L.length), size = [0]; for (let s = 0; s < L.length; s++) { if (L[s] === '.' || id[s]) continue; const l = [s], n = size.length; id[s] = n; for (const i of l) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const X = x + a, Y = y + b, Z = z + c; if (X < 0 || Y < 0 || Z < 0 || X >= W || Y >= D || Z >= H) continue; const j = at(X, Y, Z); if (L[j] !== '.' && !id[j]) { id[j] = n; l.push(j); } } } size.push(l.length); } const big = size.indexOf(Math.max(...size)); for (let i = 0; i < L.length; i++) if (id[i] !== big) L[i] = '.';
   for (let z = H - 1; z > 0; z--) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const v = L[at(x, y, z)]; if (v === '.') continue; let held = false; for (let b = -1; b < 2 && !held; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < W && Y < D && L[at(X, Y, z - 1)] !== '.') { held = true; break; } } if (held) continue; let best = 1e9, to = [0, 0]; for (let Y = 0; Y < D; Y++) for (let X = 0; X < W; X++) if (L[at(X, Y, z - 1)] !== '.') { const q = (X - x) ** 2 + (Y - y) ** 2; if (q < best) { best = q; to = [Math.sign(X - x), Math.sign(Y - y)]; } } L[at(x + to[0], y + to[1], z - 1)] = v; } return g;
 }
+/* the same, but what would hang in the air is left out instead: a step that juts out begins one cube further in */
+function freTrim(g) {
+  const {W, D, H, L} = g, at = (x, y, z) => (z * D + y) * W + x; for (let z = 1; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { if (L[at(x, y, z)] === '.') continue; let held = false; for (let b = -1; b < 2 && !held; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < W && Y < D && L[at(X, Y, z - 1)] !== '.') { held = true; break; } } if (!held) L[at(x, y, z)] = '.'; }
+  return freHeld(g);
+}
 /* the dragon in cubes, 52 × 44 of them. few: without black, the marks are gaps */
 const hrdCubes = memo1(few => { const S_ = freTimes(hrdDragon(0.72), HRD.k), g = freCubes(S_, 0); if (few) for (let i = 0; i < g.L.length; i++) if (g.L[i] === 'k') g.L[i] = '.'; return freHeld(g); });
 

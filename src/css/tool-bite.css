@@ -1,0 +1,4 @@
+/* bookmarks that bite */
+.bited .bitet{grid-template-columns:repeat(7,minmax(0,1fr))}.bited .bitet .lttile{aspect-ratio:34/46}.bited .rbxw{gap:6px;margin-top:-4px}.bited .rbxw .btn{font-size:12px;padding:6px 10px;min-height:0}
+.f-phone .bited .bitet{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bitem{display:flex;align-items:end;gap:8px;padding:7px;border:1px solid var(--line);border-radius:12px}.bitem.on{border-color:var(--acc)}.bitem .fld{flex:1;min-width:0}.bitem .bitep{flex:none;display:grid;place-items:center;width:60px;height:60px;padding:3px;border-radius:9px;background:var(--stage)}.bitem .icon{flex:none}

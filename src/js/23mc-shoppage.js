@@ -29,7 +29,7 @@ async function shpMake(say) {
   const l = shpAll().filter(p => !SHP.o.off.includes(p.id)), out = [], hero = [], pic = async (c, r, m) => ({b:await new Promise(q => c.toBlob(q, 'image/jpeg', 0.84)), w:c.width, h:c.height, r:r ? 1 : 0, m:m ? 1 : 0}); let n = 0;
   for (const p of l) { say(n++, l.length); await new Promise(r => setTimeout(r, 20)); await pdWith(p, async () => {
     if (!p.w) p.w = {tr:pdText('tr'), en:pdText('en')}; const q = shpBase(p), ks = shpPicks(), ph = ks.filter(pdpNo), big = ks.length > 4 ? 800 : 900; for (const k of ks) q.i.push(await pic(pdShot(k, big, big), pdpNo(k) || k === 'scene', !pdpNo(k) && k !== 'scene')); if (hero.length < 3) hero.push(await pic(pdShot(ph.length ? ph[0] : 'scene', 1000, 900), 1));
-    if (SHP.o.ch[p.id] !== 0) { if (MTO_KIND[p.k]) q.u = await mtoLink(p, mtoSet(p)); else if (ownPage(p.k)) q.u = ownUrl(p); } out.push(q); }); }
+    if (SHP.o.ch[p.id] !== 0) { if (MTO_KIND[p.k]) q.u = await mtoLink(p, mtoSet(p), 1); else if (ownPage(p.k)) q.u = ownUrl(p); if (!q.u) delete q.u; } out.push(q); }); }
   say(n, l.length); await pdListKeep(); const o = shpHead(out); o.hero = hero; return o;
 }
 /* the letters, taken from the page itself: online they are files, in the offline file they lie in the styles */

@@ -42,7 +42,7 @@ const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34'
     one('seg', NOOKW, 'k', 'Which world?', () => NOK_SCENES.map(k => [k, NOOK[k].n]), {again:1, set:v => { NOOKW.o.k = v; NOOKW.o.cols = {}; }}),
     words(NOOKW, 'word', 14, 'Words on the front', 'None')], {warn:() => VL_SAFE});
 
-  make(RIDD, ['k', 'n', 'sets', 'code', 'turn', 'word', 'title', 'stone', 'boss', 'txt', 'lang', 'cols', 'one'], [words(RIDD, 'word', 14, 'Words over the door', 'None'), stones(RIDD)]);
+  make(RIDD, ['k', 'n', 'sets', 'word', 'stone', 'boss', 'lang', 'cols', 'one'], [words(RIDD, 'word', 14, 'Words over the door', 'None'), stones(RIDD)]);
   make(GATEH, ['k', 'size', 'stone', 'word', 'tie', 'cols', 'one'], [words(GATEH, 'word', 14, 'Words over the gate', 'None'), stones(GATEH)]);
   const jw = () => JL_WORD[JAIL.o.k], jtext = (k, n, L, i) => ({k, t:'text', plain:1, max:90, n, get:() => JAIL.o[k] || jlLine_(L, JAIL.o[i], JAIL.o.lang), set:v => { const s = mtoCut(v, 90).trim(); JAIL.o[k] = s === jlLine_(L, JAIL.o[i], JAIL.o.lang) ? '' : s; }, say:() => JAIL.o[k] || jlLine_(L, JAIL.o[i], JAIL.o.lang), on:() => JAIL.o.sheet});
   make(JAIL, ['k', 'size', 'stone', 'word', 'word2', 'word3', 'sheet', 'crime', 'doom', 'own1', 'own2', 'lang', 'cols', 'one'], [

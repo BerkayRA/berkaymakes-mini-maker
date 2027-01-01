@@ -11,7 +11,7 @@ const CMP_CLOTH = {stripe:'Stripes', plain:'Plain, with a hem', patch:'Patched',
 /* where everything of it lies: line(a) is the middle of the left cloth, a mm up the slope */
 function cmpDim(size) {
   const q = CMP.tent[size] || CMP.tent.s, u = TH.u, t = TH.t, half = q.W / 2, H = half * q.k, L = Math.hypot(1, q.k), s = [1 / L, q.k / L], n = [-q.k / L, 1 / L], d = CMP.in, line = a => [-d * n[0] + a * s[0], -d * n[1] + a * s[1]], a0 = (t + t / 2 * n[1] + 0.15 + d * n[1]) / s[1], a1 = (half * u - 0.2 + t / 2 * n[0] + d * n[0]) / s[0], Ls = Math.floor((a1 - a0) / u), top = a0 + Ls * u, p = line(top - t / 2), P = [q.W * u - p[0], p[1]], c = line(top), open = Math.min(...[[t / 2, t / 2 + TH.r + 0.1], [-t / 2, t / 2 + 0.1]].map(([e, off]) => { const v = [c[0] + n[0] * e - P[0], c[1] + n[1] * e - P[1]]; return Math.atan2(v[1], v[0]) - Math.asin(Math.min(1, off / Math.hypot(...v))); })) + Math.atan2(q.k, 1);
-  return Object.assign({}, q, {u, t, half, H, L, s, n, line, a0, Ls, top, P, open, HH:Math.ceil(H) + CMP.top, Lc:q.len - 5, w:q.W * u, deep:q.len * u, hole:+(Math.hypot(t, t) + 0.5).toFixed(2)});
+  return Object.assign({}, q, {nm:q.n, u, t, half, H, L, s, n, line, a0, Ls, top, P, open, HH:Math.ceil(H) + CMP.top, Lc:q.len - 5, w:q.W * u, deep:q.len * u, hole:+(Math.hypot(t, t) + 0.5).toFixed(2)});
 }
 /* the cloth: which letter and how high at a, b (pixels from the middle, pixels up). f: the face of an end, else a side */
 function cmpWeave(o, A, W, f) {
@@ -43,20 +43,20 @@ function cmpEnd(q, kind, o, L, look) {
   const slots = cmpTongues(q).map(([a, b]) => { const p0 = q.line(q.a0 + a * u - 0.15), p1 = q.line(q.a0 + b * u + 0.15); return m < 0 ? [q.w - p0[0], p0[1], q.w - p1[0], p1[1], room] : [...p0, ...p1, room]; }), hole = [m < 0 ? q.w - P[0] : P[0], P[1]], bare = (x, y) => { if (A.get(x, y) !== '.') A.put(x, y, 'k', 0); };
   for (let j = 0; j < HH; j++) for (let x = 0; x < W; x++) { const X = (x + 0.5) * u, Y = (HH - j - 0.5) * u; if (Math.hypot(X - hole[0], Y - hole[1]) < q.hole / 2 + 0.75) bare(x, j); for (const [x0, y0, x1, y1] of slots) { const L_ = Math.hypot(x1 - x0, y1 - y0), e = Math.max(0, Math.min(1, ((X - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / (L_ * L_))); if (Math.hypot(X - x0 - e * (x1 - x0), Y - y0 - e * (y1 - y0)) < room / 2 + 0.75) bare(x, j); } }
   for (const x of [3, W - 7]) { const h = t + 0.15 + 1; slots.push([x * u - 0.15, h / 2 - 1, (x + 4) * u + 0.15, h / 2 - 1, h]); A.box(x - 1, HH - 3, 6, 3, 'k', 0); if (kind === 'open') for (let i = -1; i < 5; i++) if (Math.abs(x + i + 0.5 - half) < db - 0.2) A.put(x + i, HH - 1, '.', 0); }
-  return thDoc(cmpName(q.n, {open:'Front, open', shut:'Front, shut', back:'Back'}[kind]), A, 'panel', {f, x:jlMm(slots), m:jlMm([[...hole, +(q.hole + 2 * f).toFixed(2), t]])}, look);
+  return thDoc(cmpName(q.nm, {open:'Front, open', shut:'Front, shut', back:'Back'}[kind]), A, 'panel', {f, x:jlMm(slots), m:jlMm([[...hole, +(q.hole + 2 * f).toFixed(2), t]])}, look);
 }
 /* where the tongues of the left cloth are, in pixels up the slope */
 const cmpTongues = q => [[4, 11], [q.Ls - 15, q.Ls - 8]];
 function cmpCloth(q, right, o, L, look) {
   const {Lc:W, Ls:H} = q, A = thArt(W, H, right ? 4 : 5), K = TH.k, weave = cmpWeave(o, A, W); for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const h = H - j - 0.5; if (h < 1 || j < 4 || x < 1 || x === W - 1) { A.put(x, j, 'k', 0); continue; } const [v, z] = weave((x + 0.5 - W / 2) * (right ? 1 : -1), h); A.put(x, j, v, z); } if (o.sign) cmpSign(A, o.sign, W / 2, H * 0.48, q.k < 2 || H > 40 ? 2 : 2);
-  const e = right ? [[-8, (H - 2) * K, 8, 6], [W * K, (H - 2) * K, 8, 6]] : cmpTongues(q).flatMap(([a, b]) => [[-7, a * K, 7, (b - a) * K], [W * K, a * K, 7, (b - a) * K]]); return thDoc(cmpName(q.n, right ? 'Side that folds up' : 'Fixed side'), A, 'panel', {f:L.f, e:jlCells(e)}, look);
+  const e = right ? [[-8, (H - 2) * K, 8, 6], [W * K, (H - 2) * K, 8, 6]] : cmpTongues(q).flatMap(([a, b]) => [[-7, a * K, 7, (b - a) * K], [W * K, a * K, 7, (b - a) * K]]); return thDoc(cmpName(q.nm, right ? 'Side that folds up' : 'Fixed side'), A, 'panel', {f:L.f, e:jlCells(e)}, look);
 }
 /* the floor: grass outside, a groove for each cloth, inside a mat and the bedrolls */
 function cmpFloor(q, o, L, look) {
   const W = q.W, D = q.len - 4, A = thArt(W, D, 6), K = TH.k; A.box(0, 0, W, D, 'k', 0); for (let y = 0; y < D; y++) for (const s of [0, 1]) for (let i = 0; i < 3; i++) { const x = s ? W - 1 - i : i; if (A.rnd(s * 9 + (i >> 1), y >> 1, 3) < 0.8 - i * 0.12) A.put(x, y, 'e', 3 + Math.floor(A.rnd(i, y, 5) * 3)); }
   const x0 = 7, x1 = W - 7, w = x1 - x0; for (let y = 1; y < D - 1; y++) for (let x = x0; x < x1; x++) { const edge = y < 3 || y > D - 4; if (edge) { A.put(x, y, (x + (y > D / 2 ? D - 1 - y : y)) % 3 ? 'd' : 'k', 4); continue; } const r = (x - x0) % 4, c = (y - 3) % 11; if (r === 3) continue; if (c === 10 && r === 1) { A.put(x, y, 'd', 4); continue; } A.put(x, y, 'w', Math.floor((x - x0) / 4) % 2 ? 2 : 3); }
   if (o.beds) { const n = q.W > 50 ? 3 : 2, bw = n > 2 ? 14 : 13, gap = (w - n * bw) / (n - 1 || 1); for (let i = 0; i < n; i++) cmpRoll(A, Math.round(x0 + i * (bw + gap)), 2, bw, 36, i, 1); }
-  return thDoc(cmpName(q.n, 'Floor'), A, 'panel', {f:L.f, w:q.W > 50 ? 12 : 10, e:jlCells([3, W - 7].flatMap(x => [[x * K, -6, 4 * K, 6], [x * K, D * K, 4 * K, 6]]))}, Object.assign({wm:true}, look));
+  return thDoc(cmpName(q.nm, 'Floor'), A, 'panel', {f:L.f, w:q.W > 50 ? 12 : 10, e:jlCells([3, W - 7].flatMap(x => [[x * K, -6, 4 * K, 6], [x * K, D * K, 4 * K, 6]]))}, Object.assign({wm:true}, look));
 }
 /* a bedroll, seen from above: the pillow at the far end, the blanket turned down. n: which pattern; on: it lies on a floor and needs its own line around it */
 function cmpRoll(A, x, y, w, h, n = 0, on = 0) {

@@ -1,7 +1,7 @@
 /* ================= free shapes: a body is a function that says how far a point is from its skin (below 0: inside), and another that says which colour lies there =================
    S: {s:[width, depth, height] in units, f(x, y, z), c(x, y, z) → letter}. x to the right, y away from the viewer, z up, the bed is z = 0: what is below is cut off.
    Out of it come smooth bodies, one for each colour, that share every point where they touch (freNet), and a grid of cubes (freCubes). */
-const freHyp = (x, y, z) => Math.sqrt(x * x + y * y + z * z), freMix = (a, b, t) => a + (b - a) * t, freSat = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const freHyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z), freMix = (a, b, t) => a + (b - a) * t, freSat = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const freBall = (x, y, z, r) => freHyp(x, y, z) - r;
 const freEgg = (x, y, z, a, b, c) => { const p = freHyp(x / a, y / b, z / c), q = freHyp(x / (a * a), y / (b * b), z / (c * c)); return q < 1e-9 ? -Math.min(a, b, c) : p * (p - 1) / q; };
 const freBox = (x, y, z, a, b, c, r = 0) => { const X = Math.abs(x) - a + r, Y = Math.abs(y) - b + r, Z = Math.abs(z) - c + r; return freHyp(Math.max(X, 0), Math.max(Y, 0), Math.max(Z, 0)) + Math.min(Math.max(X, Y, Z), 0) - r; };
@@ -39,7 +39,7 @@ const freRnd = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 +
 function freNet(S, u = 1.8, h = 0.6) {
   const e = h / u, [W, D, H] = S.s, nx = Math.ceil(W / e) + 2, ny = Math.ceil(D / e) + 2, nz = Math.ceil(H / e) + 2, nxy = nx * ny, N = nxy * nz, d = new Float32Array(N), L = new Uint8Array(N), at = i => (i - 0.5) * e, code = {}, names = [''], num = v => code[v] || (code[v] = names.push(v) - 1), f = (x, y, z) => Math.max(S.f(x, y, z), -z);
   /* far away from the skin a whole block is empty */
-  const B = 5, far = (B - 1) / 2 * e * 1.75 * (S.soft || 1.2); for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) { const c = (B - 1) / 2, v = f(at(i + c), at(j + c), at(k + c)), out = v > far; for (let c_ = k; c_ < Math.min(nz, k + B); c_++) for (let b = j; b < Math.min(ny, j + B); b++) for (let a = i; a < Math.min(nx, i + B); a++) { const q = c_ * nxy + b * nx + a; if (out) d[q] = v; else { const x = at(a), y = at(b), z = at(c_), w = f(x, y, z); d[q] = w; if (w < 0) L[q] = num(S.c(x, y, z)); } } }
+  const B = 5, far = (B - 1) / 2 * e * 1.75 * (S.soft || 1.2); for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) { const c = (B - 1) / 2, v = f(at(i + c), at(j + c), at(k + c)), out = v > far; for (let c_ = k; c_ < Math.min(nz, k + B); c_++) for (let b = j; b < Math.min(ny, j + B); b++) for (let a = i; a < Math.min(nx, i + B); a++) { const q = c_ * nxy + b * nx + a; if (out) d[q] = v; else { const x = at(a), y = at(b), z = at(c_), w = f(x, y, z); d[q] = w; if (w < 0) L[q] = num(S.c(x, y, z, w)); } } }
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (!i || !j || !k || i === nx - 1 || j === ny - 1 || k === nz - 1) { const q = k * nxy + j * nx + i; if (L[q]) { L[q] = 0; d[q] = e * 0.02; } }
   /* one point in every cell where the colour changes */
   const cell = new Int32Array(N).fill(-1), J = [], V = [], ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], off = [0, 1, nx, nx + 1, nxy, nxy + 1, nxy + nx, nxy + nx + 1];
@@ -59,5 +59,5 @@ function freNet(S, u = 1.8, h = 0.6) {
   }
   return names.map((n, i) => [n, {pos:out[i].pos, idx:out[i].idx}]).filter(([n, b]) => n && b.idx.length);
 }
-/* ---- the same shape in cubes: {W, D, H, L:[letters]}; at: how much of a cube has to be inside ---- */
-function freCubes(S, at = 0.12) { const [W, D, H] = S.s.map(Math.ceil), L = Array(W * D * H).fill('.'); for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) if (S.f(x + 0.5, y + 0.5, z + 0.5) < at) L[(z * D + y) * W + x] = S.c(x + 0.5, y + 0.5, z + 0.5); return {W, D, H, L}; }
+/* ---- the same shape in cubes: {W, D, H, L:[letters]}; at: how much of a cube has to be inside, g: units for a cube ---- */
+function freCubes(S, at = 0.12, g = 1) { const [W, D, H] = S.s.map(v => Math.ceil(v / g)), L = Array(W * D * H).fill('.'); for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const X = (x + 0.5) * g, Y = (y + 0.5) * g, Z = (z + 0.5) * g; if (S.f(X, Y, Z) < at) L[(z * D + y) * W + x] = S.c(X, Y, Z); } return {W, D, H, L}; }

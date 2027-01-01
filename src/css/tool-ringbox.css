@@ -1,0 +1,3 @@
+.rbxd .rbxs{grid-template-columns:repeat(4,minmax(0,1fr))}.rbxd .rbxs .mktile{min-height:0;padding:7px 3px}.rbxd .rbxk{grid-template-columns:repeat(5,minmax(0,1fr))}.rbxd .rbxk .mktile{min-height:0;padding:6px 3px}
+.rbxd .rbxw{gap:6px;margin-top:-4px}.rbxd .rbxw .btn{font-size:12px;padding:6px 10px;min-height:0}
+.rbxd .rbxn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

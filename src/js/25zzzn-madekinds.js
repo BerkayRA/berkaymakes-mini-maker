@@ -31,6 +31,13 @@ const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34'
     pics(SBOOK, 'sign', 'Sign on the cover', names(SBK_SIGN), {p:k => sbkIcon(k, sbkCols(SBOOK.o).c)}),
     pics(SBOOK, 'leather', 'Leather', names(SBK_LEATHER), {again:1, p:k => sbkIcon('none', SBK_LEATHER[k][1]), set:v => { SBOOK.o.leather = v; SBOOK.o.cols = Object.fromEntries(Object.entries(SBOOK.o.cols).filter(([k]) => k !== 'c')); }})]);
 
+  make(RINGB, ['k', 'shape', 'kind', 'few', 'size', 'sl', 'sw', 'sd', 'st', 'two', 'sw2', 'mag', 'open', 'ring', 'txt', 'cols', 'one'], [
+    pics(RINGB, 'shape', 'What shall it look like?', () => Object.entries(RBX_K).filter(([, q]) => RINGB.o.k === 'round' || !q.smooth).map(([k, q]) => [k, q.n]), {again:1, p:k => rbxIcon(k), set:v => { RINGB.o.shape = v; RINGB.o.kind = Object.keys(RBX_K[v].kinds)[0]; RINGB.o.cols = {}; }}),
+    pics(RINGB, 'kind', 'In which colours?', () => Object.entries(RBX_K[RINGB.o.shape].kinds).map(([k, q]) => [k, q[0]]), {on:() => !RINGB.o.one, p:k => rbxIcon(RINGB.o.shape, k), set:v => { RINGB.o.kind = v; RINGB.o.cols = {}; }}),
+    words(RINGB, 'txt', 36, 'Words inside the lid', 'Without words a heart stands there'),
+    list(RINGB, 'size', 'Size of the ring', () => rbxSizeList(), {on:() => RINGB.o.size !== 'own', set:v => rbxPick(RINGB.o, v)}),
+    ...[['sw', 'How wide is the band?', () => true], ['sw2', 'Band of the second ring', () => !!RINGB.o.two]].map(([k, n, on]) => list(RINGB, k, n, () => RBX_BAND, {on:() => on() && RBX_BAND.some(q => q[0] === String(RINGB.o[k])), get:() => String(RINGB.o[k]), set:v => { RINGB.o[k] = +v; }}))]);
+
   const flask = x => { const o = POT.o, C = ptnCol(Object.assign({}, o, x)), a = ptnArt(Object.assign(ptnO(o), {k:x.shape || o.shape, txt:'', y:'none'})), c = document.createElement('canvas'); c.width = a.W; c.height = a.H; const q = c.getContext('2d'); a.c.forEach((v, i) => { if (v === '.') return; q.fillStyle = C[v]; q.fillRect(i % a.W, Math.floor(i / a.W), 1, 1); }); return c; };
   make(POT, ['k', 'shape', 'liquid', 'z', 'v', 'y', 'txt', 'stop', 'q', 'dice', 'seed', 'cols', 'one'], [
     pics(POT, 'shape', 'Shape', names(PTN_SHAPE, q => q.n), {p:k => flask({shape:k})}),

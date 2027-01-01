@@ -7,8 +7,8 @@ const SIZE_CLASSES = {
   gargantuan: {key: 'G', f: 4,   D: 100, W: 170}};
 const CLASS_ORDER = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
 const HEIGHT_GROUP = {tiny: 'TSM', small: 'TSM', medium: 'TSM', large: 'L', huge: 'H', gargantuan: 'G'};
-const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases', 'pile', 'line', 'rack', 'cells', 'pocket'];
-const ANY = new Set(['pile', 'line', 'rack', 'cells', 'pocket']);   // rows for things that are no minis; their sizes are their own
+const MODES = ['single', 'bulk', 'ready', 'flat', 'tray', 'bases', 'pile', 'line', 'rack', 'cells', 'slots', 'pocket'];
+const ANY = new Set(['pile', 'line', 'rack', 'cells', 'slots', 'pocket']);   // rows for things that are no minis; their sizes are their own
 const FIL = {black: '#1c1c1c', white: '#f2f2f2', silver: '#a7adb3', yellow: '#f4c430', green: '#3fa34d', 'dark green': '#1f5130',
   gold: '#c9a227', blue: '#2a5bd7', brown: '#7a4a2a', violet: '#7b4bb7', red: '#c8322b', skin: '#e8b48f'};
 
@@ -233,12 +233,20 @@ function cellBlocks(row, ri, P, nx) {
 const cellForms = row => { const z = anySizes(row), per = clamp(Math.round(+row.per || z.n), 1, Math.max(1, z.n)), l = []; for (let nx = 1; nx <= per; nx++) if (nx * Math.ceil(per / nx) - per <= Math.max(1, 0.2 * per)) l.push(nx); return l; };
 /* where they lie: [number in the row, middle x, middle y, 1 = turned]; the first one is at the back on the left */
 const cellPieces = b => Array.from({length: b.n}, (_, i) => { const c = i % b.nx, r = Math.floor(i / b.nx); return b.rot ? [b.from + i, b.ox + r * (b.v + b.rib) + b.v / 2, b.oy + (b.nx - 1 - c) * (b.u + b.rib) + b.u / 2, 1] : [b.from + i, b.ox + c * (b.u + b.rib) + b.u / 2, b.oy + (b.ny - 1 - r) * (b.v + b.rib) + b.v / 2, 0]; });
+/* finger rings in a cushion: a slot for every ring, L long, W wide (as the band), H deep, and T how high a stone stands on the ring. They stand side by side and look to the front; cushion lies between them and around them */
+const CUSH = {x: 6, y: 8, e: 6}, slotDims = row => ({u: sizeIn(row.L, 24, 12, 40), v: sizeIn(row.W, 2.8, 1, 12), deep: sizeIn(row.H, 13, 4, 30), st: row.T === undefined || row.T === null || row.T === '' ? 6.5 : clamp(+row.T || 0, 0, 20)});
+function slotBlocks(row, ri, P, nx) {
+  const z = anySizes(row), q = slotDims(row), per = clamp(Math.round(+row.per || z.n), 1, z.n), out = [];
+  for (let a = 0; a < z.n; a += per) { const ny = Math.ceil(per / nx); out.push({...anyBase(row, ri, P), kind: 'slots', n: Math.min(per, z.n - a), from: a, part: z.n > per ? out.length : -1, nx, ny, ...q, w: +(nx * (q.u + CUSH.x) - CUSH.x + 2 * CUSH.e).toFixed(2), len: +(ny * (q.v + CUSH.y) - CUSH.y + 2 * CUSH.e).toFixed(2), H: q.u + q.st}); } return out;
+}
+/* where they stand: [number in the row, middle x, middle y, 1 = turned], in the middle of their room */
+const slotPieces = b => { const a = b.u + CUSH.x, c = b.v + CUSH.y, w = b.nx * a - CUSH.x, d = b.ny * c - CUSH.y, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return Array.from({length: b.n}, (_, i) => { const x = (i % b.nx) * a + b.u / 2 - w / 2, y = d / 2 - Math.floor(i / b.nx) * c - b.v / 2; return b.rot ? [b.from + i, cx - y, cy + x, 1] : [b.from + i, cx + x, cy + y, 0]; }); };
 function pocketBlocks(row, ri, P) { const z = anySizes(row), base = anyBase(row, ri, P); return Array.from({length: Math.min(40, z.n)}, (_, i) => ({...base, kind: 'pocket', n: 1, part: z.n > 1 ? i : -1, w: z.W, len: z.L, H: z.H})); }
 /* in a box of columns: piles up to 40 mm high, lines about as deep as they are wide */
 function anyBlocks(row, ri, P, maxLen) {
   const z = anySizes(row); if (!z.n) return []; if (row.mode === 'pocket') return pocketBlocks(row, ri, P);
   if (row.mode === 'rack') { for (let n = 1; n <= z.n; n++) { const l = rackBlocks(row, ri, P, n); if (Math.max(...l.map(b => b.len)) <= Math.min(maxLen, 130) || n === z.n) return l; } }
-  if (row.mode === 'cells') { let best = null; for (const nx of cellForms(row)) { const l = cellBlocks(row, ri, P, nx), b = l[0]; if (b.len > maxLen || b.w > maxLen) continue; const s = b.w * b.len * (1 + 0.1 * Math.abs(Math.log(b.w / b.len))); if (!best || s < best[0]) best = [s, l]; } return best ? best[1] : []; }
+  if (row.mode === 'cells' || row.mode === 'slots') { const make = row.mode === 'cells' ? cellBlocks : slotBlocks; let best = null; for (const nx of cellForms(row)) { const l = make(row, ri, P, nx), b = l[0]; if (b.len > maxLen || b.w > maxLen) continue; const s = b.w * b.len * (1 + 0.1 * Math.abs(Math.log(b.w / b.len))); if (!best || s < best[0]) best = [s, l]; } return best ? best[1] : []; }
   if (row.mode === 'pile') { const per = Math.round(+row.per || 0); if (per > 0) { const out = []; for (let a = 0; a < z.n; a += per) out.push(a); const b = pileBlocks(row, ri, P, 1)[0]; return out.map((a, i) => { const e = Math.min(z.n, a + per); return {...b, n: e - a, from: a, part: out.length > 1 ? i : -1, H: +(sumOf(z.each, a, e) + 0.4).toFixed(2)}; }); } return pileBlocks(row, ri, P, Math.max(1, Math.ceil(sumOf(z.each, 0, z.n) / 40))); }
   let best = null; const long = Math.max(...z.each.map(e => e[0])); for (let k = 1; k <= 8; k++) { const cap = k * (long + LGAP); if (k > 1 && cap > maxLen) break; for (const n of [1, 2, 3, 4]) { const l = lineBlocks(row, ri, P, cap, n); if (l.some(b => b.len > maxLen)) continue; const s = l.reduce((q, b) => q + b.w * b.len, 0) * (1 + 0.12 * Math.abs(Math.log(l[0].w / l[0].len))) * (1 + 0.1 * (l.length - 1)); if (!best || s < best[0]) best = [s, l]; break; } } return best ? best[1] : [];
 }
@@ -327,14 +335,14 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
     blocks.forEach((b, i) => {
       if (i) y += d;
       const bb = {...b, x0: x, x1: x + c.w, y0: y, y1: y + b.len}; if (b.any) Object.assign(bb, {ox: x, oy: y, rot: 0});      // ox, oy: where the things begin when their room is larger
-      const keepNarrow = (b.kind === 'trough' || b.kind === 'wells' || b.kind === 'flat' || b.any) && c.w - b.w > 8 + d;
+      const keepNarrow = (b.kind === 'trough' || b.kind === 'wells' || b.kind === 'flat' || b.any) && c.w - b.w > (b.kind === 'slots' ? 40 : 8) + d;      // a cushion fills its room
       if (keepNarrow) { bb.x1 = x + b.w; bb.sideWall = true; }
       B.push(bb); y += b.len;
     });
     const left = wF + Yi - y;
     if (left > 0.01) {
       const last = B[B.length - 1];
-      if (left < 6 + d && last.kind !== 'wells' && last.kind !== 'flat' || last.any && left < 12) { last.y1 += left; }
+      if (left < 6 + d && last.kind !== 'wells' && last.kind !== 'flat' || last.any && left < (last.kind === 'slots' ? 40 : 12)) { last.y1 += left; }
       else B.push({kind: 'spare', x0: x, x1: x + c.w, y0: y + d, y1: wF + Yi, H: 0});
     }
     for (const b of [...B]) if (b.sideWall) B.push({kind: 'spare', x0: b.x1 + d, x1: x + c.w, y0: b.y0, y1: b.y1, H: 0, side: true});
@@ -352,7 +360,7 @@ function finishBox(cols, Hin, P, d, kind, opt = {}) {
   return B;
 }
 const fileTag = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
-const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, line: 3, pile: 3, rack: 3, cells: 3, pocket: 4, wells: 4, trough: 5}[b.kind] ?? 6);
+const kindOrder = b => ({single: 0, ready: 1, bulk: 2, flat: 3, line: 3, pile: 3, rack: 3, cells: 3, slots: 3, pocket: 4, wells: 4, trough: 5}[b.kind] ?? 6);
 
 /* ---------- trays: everything in trays of one size that slide onto each other, with one lid on top ----------
    Every compartment is a rectangle that may lie anywhere (and, when it holds no minis, turned). The upper trays have a slanted foot, so their floor is a little smaller */
@@ -380,7 +388,7 @@ function trayPlan(P, lim) {
     if (!(+row.count > 0) || !SIZE_CLASSES[row.cls] && !ANY.has(row.mode)) return; const t = +row.box > 0 ? +row.box : 0, put = l => l.map(b => ({...b, tray: t})), fits = l => l.every(b => (b.turn || b.kind === 'wells' ? Math.min(b.w, b.len) <= Math.min(mx, my) - 2 * cf && Math.max(b.w, b.len) <= most - 2 * cf : b.w <= mx - 2 * cf && b.len <= my - cf));
     if (row.mode === 'pile') { const z = anySizes(row), l = []; let was = 0; for (let n = 1; n <= Math.min(14, z.n); n++) { const q = pileBlocks(row, ri, P, n); if (q.length !== was && Math.max(...q.map(b => b.H)) <= 110) l.push(put(q)); was = q.length; } if (l.length && fits(l[0])) flex.push(l); }
     else if (row.mode === 'rack') { const z = anySizes(row), l = []; let was = 0; for (let n = 1; n <= Math.min(8, z.n); n++) { const q = rackBlocks(row, ri, P, n); if (q.length !== was && fits(q)) l.push(put(q)); was = q.length; } if (l.length) flex.push(l); }
-    else if (row.mode === 'cells') { const l = cellForms(row).map(nx => cellBlocks(row, ri, P, nx)).filter(fits).map(put); if (l.length > 1) flex.push(l); else if (l.length) fixed.push(...l[0]); }
+    else if (row.mode === 'cells' || row.mode === 'slots') { const make = row.mode === 'cells' ? cellBlocks : slotBlocks, l = cellForms(row).map(nx => make(row, ri, P, nx)).filter(fits).map(put); if (l.length > 1) flex.push(l); else if (l.length) fixed.push(...l[0]); }
     else if (row.mode === 'line') { const z = anySizes(row), long = Math.max(...z.each.map(e => e[0])), all = z.each.reduce((s, e) => s + e[0] + LGAP, 0), l = [], seen = new Set(); for (let c = long; ; c += Math.max(12, (most - long) / 9)) { for (let n = 1, good = 0; n <= Math.min(30, z.n) && good < 4; n++) { const q = lineBlocks(row, ri, P, Math.min(c, all), n), k = q.map(b => b.w + '|' + b.len).join(); if (!fits(q)) continue; good++; if (!seen.has(k)) { seen.add(k); l.push(put(q)); } } if (c >= Math.min(all, most)) break; } if (l.length) flex.push(l); }
     else { const l = rowBlocks(row.mode === 'tray' ? {...row, mode: 'flat', stack: 1} : row, ri, P, maxLen); if (!fits(l)) return; const v = []; for (const n of [1, 2, 3, 4]) { const q = l.flatMap(b => splitBlock(b, n)); if (!v.some(o => o.length === q.length)) v.push(put(q)); } if (v.length > 1) flex.push(v); else fixed.push(...put(l)); if (P.autoBases) for (const b of l) if (b.kind === 'single' || b.kind === 'bulk') { const e = byD.get(b.m.D) || {cls: b.cls, n: 0, top: 0}; e.n += b.n; e.top = Math.max(e.top, b.m.top || 0); byD.set(b.m.D, e); } }
   });

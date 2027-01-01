@@ -228,7 +228,7 @@ function makeGeometry(wasm) {
   const cellTop = (b, B) => Math.min(B.zl - 0.6, B.zf + clamp(0.55 * b.H, 6, 14));
   /* walls round compartments that lie anywhere: every one gets a ring as high as it needs, neighbours share theirs, and gaps too narrow to print are filled */
   const ringTop = (b, B, P) => {
-    const most = B.zl - 0.6, zf = B.zf; return Math.min(most, b.kind === 'pocket' ? most : b.kind === 'pile' ? zf + b.H + 1.2 : b.kind === 'line' ? zf + Math.max(8, 0.55 * b.H) : b.kind === 'cells' ? cellTop(b, B) : b.kind === 'rack' ? zf + Math.max(8, 0.5 * b.H) : zf + Math.max(8, P.ribFrac * b.H));
+    const most = B.zl - 0.6, zf = B.zf; return Math.min(most, b.kind === 'pocket' ? most : b.kind === 'pile' ? zf + b.H + 1.2 : b.kind === 'line' ? zf + Math.max(8, 0.55 * b.H) : b.kind === 'cells' ? cellTop(b, B) : b.kind === 'slots' ? zf + b.deep : b.kind === 'rack' ? zf + Math.max(8, 0.5 * b.H) : zf + Math.max(8, P.ribFrac * b.H));
   };
   function rings(B, P) {
     const d = B.d, l = B.cols.map(c => c.blocks[0]).filter(b => b.kind !== 'spare'), sq = (b, g) => k(k(CrossSection.square([b.x1 - b.x0 + 2 * g, b.y1 - b.y0 + 2 * g])).translate([b.x0 - g, b.y0 - g])), rooms = k(CrossSection.union(l.map(b => sq(b, 0)))), tops = [...new Set(l.map(b => +ringTop(b, B, P).toFixed(2)))].sort((a, b) => a - b);
@@ -248,6 +248,10 @@ function makeGeometry(wasm) {
       for (let i = 1; i < b.nx; i++) { const c = i * (b.u + b.rib) - b.rib; inner.push(b.rot ? over(b.oy + c) : up(b.ox + c)); } for (let i = 1; i < b.ny; i++) { const c = i * (b.v + b.rib) - b.rib; inner.push(b.rot ? up(b.ox + c) : over(b.oy + c)); }
       if (P.floorText && b.tags) for (const [i, px, py, q] of cellPieces(b)) { const t = b.tags[i - b.from]; if (!t) continue; const w1 = q ? b.v : b.u, h1 = q ? b.u : b.v, T0 = textPolys(String(t), 1, P.locale), cap = Math.min(8, (w1 - 6) / Math.max(0.1, T0.w), (h1 - 6) * 0.6); if (cap < 2.8) continue; const T1 = textPolys(String(t), cap, P.locale); cuts.push(ext(k(csPoly(T1.polys).translate([px - T1.w / 2, py - cap / 2])), zf - (B.tongue ? 0.6 : 0.4), zf + 0.3)); }
     }
+    if (b.kind === 'slots') {      // a cushion as high as the slots are deep. Every slot is a little narrower in its lower half, so that the ring stands by itself
+      const zt = Math.min(B.zl - 0.6, zf + b.deep), zm = zf + Math.round(b.deep * 2.5) * 0.2, all = k(k(CrossSection.square([w + 0.4, h + 0.4])).translate([x0 - 0.2, y0 - 0.2])), holes = e => k(CrossSection.union(slotPieces(b).map(([, px, py, q]) => { const a = q ? b.v - e : b.u, c = q ? b.u : b.v - e; return k(k(CrossSection.square([a, c])).translate([px - a / 2, py - c / 2])); })));
+      inner.push(ext(k(all.subtract(holes(Math.min(0.6, b.v / 4)))), zf - 0.2, zm), ext(k(all.subtract(holes(0))), zm - 0.02, zt));
+    }
     if (b.kind === 'rack') {
       const a = rackA(b), c0 = b.rot ? b.oy : b.ox, s0 = b.rot ? y0 : x0, s1 = b.rot ? y1 : x1, pr = b.rot ? prismX : prismY, l0 = (b.rot ? x0 : y0) - 0.2, l1 = (b.rot ? x1 : y1) + 0.2, c1 = c0 + b.w;
       if (a > 0.5) { inner.push(pr([[s0 - 0.2, zf - 0.2], [c0 + a, zf - 0.2], [c0, zf + a], [s0 - 0.2, zf + a]], l0, l1), pr([[s1 + 0.2, zf - 0.2], [s1 + 0.2, zf + a], [c1, zf + a], [c1 - a, zf - 0.2]], l0, l1)); }
@@ -258,7 +262,7 @@ function makeGeometry(wasm) {
   const pushOff = (b, B, P) => P.floorText && roomText(b, B, P) ? Math.min(18, (b.y1 - b.y0) / 2 - 13) : 0;
   /* the name of a compartment, cut into its floor: {cs, box: [x0, y0, x1, y1]} */
   function roomText(b, B, P) {
-    if (!b.any || b.kind === 'line' && b.rib && b.lines.length > 1 || b.kind === 'cells' || b.kind === 'rack') return null; const s = blockLabel(b, P); if (!s || s[0] === '×') return null; const w = b.x1 - b.x0, h = b.y1 - b.y0, T0 = textPolys(s, 1, P.locale), cap = Math.min(7, (w - 9) / Math.max(0.1, T0.w), (h - (b.kind === 'pocket' ? 18 : 6)) * 0.6); if (!(cap >= 2.8)) return null;
+    if (!b.any || b.kind === 'line' && b.rib && b.lines.length > 1 || b.kind === 'cells' || b.kind === 'slots' || b.kind === 'rack') return null; const s = blockLabel(b, P); if (!s || s[0] === '×') return null; const w = b.x1 - b.x0, h = b.y1 - b.y0, T0 = textPolys(s, 1, P.locale), cap = Math.min(7, (w - 9) / Math.max(0.1, T0.w), (h - (b.kind === 'pocket' ? 18 : 6)) * 0.6); if (!(cap >= 2.8)) return null;
     const T = textPolys(s, cap, P.locale), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2 + (b.kind === 'pocket' ? 3 : 0), x = cx - T.w / 2, y = cy - cap / 2; return {cs: k(csPoly(T.polys).translate([x, y])), box: [x - 3, y - 2.5, x + T.w + 3, y + cap + 2.5]};
   }
   /* the floors of the upper trays: slots across the pieces that lie or stand on them, away from the edge, the latch and the name. A slot is narrower than the smallest tile */

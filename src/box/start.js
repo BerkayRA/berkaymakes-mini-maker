@@ -10,7 +10,7 @@ function chip(n) { CHIP.now = n; for (const p of PNLS) p.classList.toggle('on', 
 function chips() { $('chips').innerHTML = PNLS.map(p => `<button type="button" role="tab" data-chip="${p.dataset.chip}" aria-selected="${p.dataset.chip === CHIP.now}">${esc(T(p.dataset.chip))}</button>`).join(''); }
 $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { chip(b.dataset.chip); document.querySelector('.boxws').scrollTop = 0; } };
 function applyForm() {
-  const f = window.__form(); root.classList.toggle('one-dock', innerWidth < 1400 && f === 'f-desk'); if (f !== FORM) { root.classList.remove('f-desk', 'f-pad', 'f-phone'); root.classList.add(f); FORM = f; const ph = f === 'f-phone'; PNLS.forEach((p, i) => { if (ph) p.open = true; (ph ? $('boxPhone') : i < 3 ? $('dockA') : $('dockB')).append(p); }); if (ph) $('view').append($('planBox')); else $('chips').before($('planBox')); if (V.mode === 'plan' && !ph) vMode('open'); chip(CHIP.now); }
+  const f = window.__form(); root.classList.toggle('one-dock', innerWidth < 1400 && f === 'f-desk'); if (f !== FORM) { root.classList.remove('f-desk', 'f-pad', 'f-phone'); root.classList.add(f); FORM = f; const ph = f === 'f-phone'; PNLS.forEach((p, i) => { if (ph) p.open = true; (ph ? $('boxPhone') : i < 4 ? $('dockA') : $('dockB')).append(p); }); if (ph) $('view').append($('planBox')); else $('chips').before($('planBox')); if (V.mode === 'plan' && !ph) vMode('open'); chip(CHIP.now); }
   root.style.setProperty('--mvh', Math.round(Math.max(250, Math.min(innerHeight * 0.4, 420))) + 'px'); fitBar();
 }
 addEventListener('resize', applyForm);

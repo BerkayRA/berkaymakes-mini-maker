@@ -1,0 +1,86 @@
+/* ================= made to order, for the tools of 25zzh-maker.js: what a customer may choose through a link. 22u-made.js has the rest, 22v-madeui.js draws the fields =================
+   Besides the fields of 22u-made.js: 'pics' one of l, each with its picture p(key); 'list' one of l, by name only; 'slots' several places, each of them one of l;
+   'many' some of l, always as many as the product has: what is tapped comes in, and the first one goes, so the price stays true.
+   mk 1: the recipe keeps only what stands in slim, and the tool puts the rest right (its sane) */
+const CMP_MIX = {red:['Red and cream', '#b3242a', '#f2ead6'], green:['Green and cream', '#2f6b34', '#f2ead6'], blue:['Blue and white', '#2f5fa8', '#f4f2ea'], night:['Black and violet', '#26262a', '#7a4f9a'], sand:['Brown and sand', '#8a5a34', '#e3c9a0'], gold:['Red and gold', '#8f1f28', '#e0a92e']};
+const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34':'Green', '#2f5fa8':'Blue', '#7a4f9a':'Violet', '#e0a92e':'Gold', '#8a5a34':'Brown', '#8c8c8c':'Grey'};
+{
+  /* the three usual kinds of fields: words, one of several with a picture, one of several by name */
+  const words = (W, k, max, n, ph, x) => Object.assign({k, t:'text', max, n, ph, get:() => W.o[k] || '', set:v => { W.o[k] = mtoCut(v, max).trim(); }, say:() => pxSay(pxUpper(W.o[k] || '')) || '–'}, x);
+  const one = (t, W, k, n, l, x = {}) => Object.assign({k, t, n, l, get:() => W.o[k], say:() => { const q = l().find(q => q[0] === (x.get ? x.get() : W.o[k])); return q ? T(q[1]) : '–'; }}, x, {set:v => { if (l().some(q => q[0] === v)) (x.set || (v => { W.o[k] = v; }))(v); }});
+  const pics = (...a) => one('pics', ...a), list = (...a) => one('list', ...a), names = (l, f = q => q[0]) => () => Object.entries(l).map(([k, q]) => [k, typeof q === 'string' ? q : f(q)]), stones = (W, x) => list(W, 'stone', 'Stones', names(TH_STONES), x);
+  /* some of many: get gives the keys in the order in which they were chosen */
+  const many = (k, n, l, p, get, put) => ({k, t:'many', n, l, p, get, set:v => { const was = get(), all = new Set(l().map(q => q[0])), now = [...new Set(Array.isArray(v) ? v : [])].filter(q => all.has(q)).slice(0, was.length); for (const q of was) if (now.length < was.length && !now.includes(q)) now.push(q); put(now); }, say:() => { const m = new Map(l()); return get().map(q => T(m.get(q) || '–')).join(', '); }});
+  const glyph = (k, hex = '#2a1c12') => !k || k === 'none' ? 'x' : mkPix(PXP[k][2].replace(/^\d+:/, '').split('/').map(r => r.replace(/0/g, '.').replace(/1/g, 'd')), {d:hex}, 3), sign = k => !k || k === 'none' ? 'None' : k === 'berkaymakes' ? 'Monogram' : vslName(k);
+  const make = (W, slim, f, x) => { MTO_KIND[W.id] = Object.assign({mk:1, slim, f}, x); };
+
+  make(LANTERN, ['w', 'size', 'pal', 'frame', 'top', 'star', 'light', 'lit', 'txt', 'sign', 'who', 'cols', 'one'], [
+    {k:'w', t:'slots', n:'The six windows', again:1, l:() => [...Object.keys(LAN_SCENE), 'words'].map(k => [k, lanSay(k)]), p:k => lanPic(LANTERN.o, k, 2, 1), get:() => LANTERN.o.w.slice(), set:v => { if (Array.isArray(v)) LANTERN.o.w = LANTERN.o.w.map((k, i) => mtoHas(LAN_SCENE, v[i]) || v[i] === 'words' ? v[i] : k); }, say:() => LANTERN.o.w.map(k => T(lanSay(k))).join(', ')},
+    words(LANTERN, 'txt', 40, 'Words in your window', 'A name, a year, a wish', {on:() => LANTERN.o.w.includes('words')}),
+    pics(LANTERN, 'sign', 'Picture above them', () => LAN_SIGNS.filter(k => k === 'none' || PXP[k]).map(k => [k, sign(k)]), {p:k => glyph(k), on:() => LANTERN.o.w.includes('words')}),
+    pics(LANTERN, 'pal', 'Colours of the windows', names(LAN_PAL), {on:() => !LANTERN.o.one, p:k => lanPic(Object.assign({}, LANTERN.o, {pal:k, cols:{}, one:''}), 'keep', 2, 1), set:v => { LANTERN.o.pal = v; LANTERN.o.cols = Object.fromEntries(Object.entries(LANTERN.o.cols).filter(([k]) => 'ar'.includes(k))); }}),
+    one('seg', LANTERN, 'top', 'The roof', () => Object.entries(LAN_TOP))], {warn:() => VL_SAFE});
+
+  make(HOARD, ['k', 'kind', 'few', 'box', 'h', 'rooms', 'txt', 'stone', 'cols', 'one'], [
+    pics(HOARD, 'kind', 'Which dragon?', names(HRD_KIND), {p:hrdFace, set:v => { HOARD.o.kind = v; HOARD.o.cols = Object.fromEntries(Object.entries(HOARD.o.cols).filter(([k]) => !'row'.includes(k))); }}),
+    words(HOARD, 'txt', 24, 'Sign on the front', 'No sign', {on:() => HOARD.o.box || HOARD.o.k === 'mini'})]);
+
+  make(SBOOK, ['k', 'see', 'cls', 'leather', 'sign', 'title', 'name', 'inner', 'mag', 'card', 'n', 'div', 'slots', 'lv', 'half', 'all', 'cols', 'one'], [
+    pics(SBOOK, 'cls', 'Whose book is it?', names(SBK_CLASS), {again:1, p:k => sbkIcon(SBK_CLASS[k][2], SBK_LEATHER[SBK_CLASS[k][1]][1]), set:v => { SBOOK.o.cls = v; [, SBOOK.o.leather, SBOOK.o.sign] = SBK_CLASS[v]; SBOOK.o.cols = Object.fromEntries(Object.entries(SBOOK.o.cols).filter(([k]) => k !== 'c')); }}),
+    words(SBOOK, 'title', 16, 'Title', 'None'), words(SBOOK, 'name', 16, 'Name', 'None'),
+    pics(SBOOK, 'sign', 'Sign on the cover', names(SBK_SIGN), {p:k => sbkIcon(k, sbkCols(SBOOK.o).c)}),
+    pics(SBOOK, 'leather', 'Leather', names(SBK_LEATHER), {again:1, p:k => sbkIcon('none', SBK_LEATHER[k][1]), set:v => { SBOOK.o.leather = v; SBOOK.o.cols = Object.fromEntries(Object.entries(SBOOK.o.cols).filter(([k]) => k !== 'c')); }})]);
+
+  const flask = x => { const o = POT.o, C = ptnCol(Object.assign({}, o, x)), a = ptnArt(Object.assign(ptnO(o), {k:x.shape || o.shape, txt:'', y:'none'})), c = document.createElement('canvas'); c.width = a.W; c.height = a.H; const q = c.getContext('2d'); a.c.forEach((v, i) => { if (v === '.') return; q.fillStyle = C[v]; q.fillRect(i % a.W, Math.floor(i / a.W), 1, 1); }); return c; };
+  make(POT, ['k', 'shape', 'liquid', 'z', 'v', 'y', 'txt', 'stop', 'q', 'dice', 'seed', 'cols', 'one'], [
+    pics(POT, 'shape', 'Shape', names(PTN_SHAPE, q => q.n), {p:k => flask({shape:k})}),
+    pics(POT, 'liquid', 'What is in it?', names(PTN_COL), {p:k => flask({liquid:k, cols:Object.assign({}, POT.o.cols, {a:PTN_COL[k][1], b:PTN_COL[k][2], c:PTN_COL[k][3]})}), set:v => { POT.o.liquid = v; POT.o.cols = Object.fromEntries(Object.entries(POT.o.cols).filter(([k]) => !'abc'.includes(k))); }}),
+    words(POT, 'txt', 40, 'Words on the label', 'Potion of patience'),
+    pics(POT, 'y', 'The picture on it', names(PTN_SIGN), {p:k => PTN_SIGN[k][1] ? mkPix(PTN_SIGN[k][1].split('/').map(r => r.replace(/#/g, 'd')), {d:'#2a1c12'}, 4) : 'x'})]);
+
+  make(NOOKW, ['k', 'size', 'light', 'stone', 'word', 'emb', 'extra', 'signs', 'lamp', 'books', 'cols', 'one'], [
+    one('seg', NOOKW, 'k', 'Which world?', () => NOK_SCENES.map(k => [k, NOOK[k].n]), {again:1, set:v => { NOOKW.o.k = v; NOOKW.o.cols = {}; }}),
+    words(NOOKW, 'word', 14, 'Words on the front', 'None')], {warn:() => VL_SAFE});
+
+  make(RIDD, ['k', 'n', 'sets', 'code', 'turn', 'word', 'title', 'stone', 'boss', 'txt', 'lang', 'cols', 'one'], [words(RIDD, 'word', 14, 'Words over the door', 'None'), stones(RIDD)]);
+  make(GATEH, ['k', 'size', 'stone', 'word', 'tie', 'cols', 'one'], [words(GATEH, 'word', 14, 'Words over the gate', 'None'), stones(GATEH)]);
+  const jw = () => JL_WORD[JAIL.o.k], jtext = (k, n, L, i) => ({k, t:'text', plain:1, max:90, n, get:() => JAIL.o[k] || jlLine_(L, JAIL.o[i], JAIL.o.lang), set:v => { const s = mtoCut(v, 90).trim(); JAIL.o[k] = s === jlLine_(L, JAIL.o[i], JAIL.o.lang) ? '' : s; }, say:() => JAIL.o[k] || jlLine_(L, JAIL.o[i], JAIL.o.lang), on:() => JAIL.o.sheet});
+  make(JAIL, ['k', 'size', 'stone', 'word', 'word2', 'word3', 'sheet', 'crime', 'doom', 'own1', 'own2', 'lang', 'cols', 'one'], [
+    {k:'word', t:'text', max:22, n:'Words on it', get:() => JAIL.o[jw()] || '', set:v => { JAIL.o[jw()] = mtoCut(v, 22).trim(); }, say:() => pxSay(pxUpper(JAIL.o[jw()] || '')) || '–'},
+    stones(JAIL, {on:() => JAIL.o.k === 'cell'}), jtext('own1', 'Crime', JL_CRIME, 'crime'), jtext('own2', 'Sentence', JL_DOOM, 'doom')]);
+  make(ARENA, ['k', 't', 'names', 'bases', 'what', 'word', 'lang', 'cols', 'one'], [words(ARENA, 'word', 12, 'Word on the lid', 'Arena', {on:() => ARENA.o.what.box})]);
+  make(VESSEL, ['k', 'n', 'mids', 'cabin', 'rail', 'water', 'wheel', 'plank', 'boats', 'small', 'masts', 'set', 'look', 'sign', 'word', 'nest', 'flags', 'bow', 'seed', 'cols', 'one'], [
+    pics(VESSEL, 'look', 'The sails', () => Object.entries(VSL_LOOK), {p:k => vslLookPic(k, VESSEL.o, {cols:VESSEL.o.cols, one:''}), on:() => VESSEL.o.masts && VESSEL.o.set}),
+    pics(VESSEL, 'sign', 'Emblem', () => VSL_SIGN.map(k => [k, k ? k === 'berkaymakes' ? 'Monogram' : vslName(k) : 'None']), {p:k => vslSignPic(k, {cols:VESSEL.o.cols, one:''}), on:() => VESSEL.o.masts && VESSEL.o.set}),
+    words(VESSEL, 'word', 12, 'Word on the big sail', 'None', {on:() => VESSEL.o.masts && VESSEL.o.set})]);
+  make(PARTYW, ['k', 'l', 'title', 'years', 'rows', 'stand', 'minis', 'stone', 'cols', 'one'], [words(PARTYW, 'title', 26, 'Name of the group', ''), words(PARTYW, 'years', 14, 'The years', ''),
+    {k:'names', t:'lines', max:300, n:'Their names, one in every line', rows:() => PARTYW.o.l.length, get:() => PARTYW.o.l.map(q => q.n || '').join('\n'), set:v => { const l = String(v || '').split('\n').map(s => mtoCut(s, 16).trim()); PARTYW.o.l = PARTYW.o.l.map((q, i) => Object.assign({}, q, {n:l[i] || ''})); }, say:() => PARTYW.o.l.map(q => pxSay(q.n || '–')).join(', ')}]);
+
+  make(CAMP, ['k', 'size', 'cloth', 'sign', 'front', 'beds', 'wing', 'lit', 'low', 'flame', 'tw', 'th', 'n', 'all', 'cols', 'one'], [
+    {k:'mix', t:'look', n:'Colours of the cloth', on:() => CAMP.o.k !== 'fire' && !CAMP.o.one, l:() => Object.entries(CMP_MIX).map(([k, [n, a, b]]) => [k, n, [a, b, a]]), get:() => { const C = cmpHex({cols:CAMP.o.cols || {}}, 'tent'); return (Object.entries(CMP_MIX).find(([, [, a, b]]) => a === C.c && b === C.d) || [''])[0]; }, set:v => { if (mtoHas(CMP_MIX, v)) CAMP.o.cols = Object.assign({}, CAMP.o.cols, {c:CMP_MIX[v][1], d:CMP_MIX[v][2]}); }, say() { const k = this.get(); return k ? T(CMP_MIX[k][0]) : T('Your own'); }},
+    list(CAMP, 'cloth', 'Cloth', () => Object.entries(CMP_CLOTH), {on:() => CAMP.o.k !== 'fire' && CAMP.o.size !== 'r'}),
+    pics(CAMP, 'sign', 'Sign on the cloth', () => CMP_SIGN.map(k => [k, sign(k)]), {p:k => glyph(k), on:() => CAMP.o.k !== 'fire' && CAMP.o.size !== 'r'})], {warn:() => CAMP.o.k === 'fire' || CAMP.o.k === 'things' && CAMP.o.all ? CMP_SAFE[CAMP.o.lit] : ''});
+
+  make(DEEDS, ['k', 'ep', 'sel', 'shape', 'size', 'back', 'lv', 'loop', 'cols', 'one'], [
+    many('ep', 'Which deeds?', () => Object.keys(DEED).map(k => [k, DEED[k][LANG === 'tr' ? 1 : 0]]), k => dedPic(dedFind(DEEDS.o, k), {shape:DEEDS.o.shape, lv:0, loop:0, cols:DEEDS.o.cols, one:DEEDS.o.one}, 3), () => Object.keys(DEEDS.o.ep).filter(k => DEED[k] && DEEDS.o.ep[k] > 0), v => { const was = DEEDS.o.ep; DEEDS.o.ep = Object.fromEntries(v.map(k => [k, was[k] || 1])); if (!DEEDS.o.ep[DEEDS.o.sel]) DEEDS.o.sel = v[0]; }),
+    pics(DEEDS, 'shape', 'Shape', names(DED_SHAPE), {p:k => dedPic(dedFind(DEEDS.o, DEEDS.o.sel) || dedAll(DEEDS.o)[0], {shape:k, lv:0, loop:0, cols:DEEDS.o.cols, one:DEEDS.o.one}, 3)})]);
+
+  const board = () => REMAINS.o.k === 'board';
+  make(REMAINS, ['k', 'base', 'size', 'few', 'plain', 'n', 'cur', 'col', 'txt', 't1', 't2', 'shape', 'wood', 'see', 'lang'], [
+    Object.assign(many('n', 'Which pieces?', () => REM_KEYS.map(k => [k, remName(REMAINS.o, k)]), k => remTile(REMAINS.o, k), () => Object.keys(REMAINS.o.n).filter(k => REM[k] && REMAINS.o.n[k] > 0), v => { const was = REMAINS.o.n; REMAINS.o.n = Object.fromEntries(v.map(k => [k, was[k] || 1])); if (!v.includes(REMAINS.o.cur)) REMAINS.o.cur = v[0]; REMAINS.o.see = v.length > 1 ? 'all' : 'one'; }), {on:() => !board()}),
+    pics(REMAINS, 'cur', 'What hangs on the board?', () => REM_KEYS.map(k => [k, remName(REMAINS.o, k)]), {p:k => remTile(REMAINS.o, k), on:board, set:v => { REMAINS.o.cur = v; REMAINS.o.n = {[v]:1}; }}),
+    words(REMAINS, 't1', 16, 'Name of the beast', 'Owlbear', {on:board}), words(REMAINS, 't2', 16, 'Second line', '', {on:board})]);
+
+  make(STORY, ['a', 'each', 'hex', 'hexs', 'faces', 'lang'], [{k:'hex', t:'look', n:'Colour of the dice', on:() => !STORY.o.each, l:() => Object.entries(SD_HEX).map(([h, n]) => [h, n, [h, h, h]]), get:() => STORY.o.hex, set:v => { if (mtoHas(SD_HEX, v)) STORY.o.hex = v; }, say:() => SD_HEX[STORY.o.hex] ? T(SD_HEX[STORY.o.hex]) : T('Your own')}]);
+
+  make(TOWN, ['k', 'sel', 'cur', 'size', 'see', 'lang'], [many('sel', 'Who comes to your table?', () => Object.keys(FOLK).map(k => { const q = folkGet(TOWN.o, k, LANG); return [k, q.n + ', ' + q.j]; }), k => folkPic(folkGet(TOWN.o, k).look, true), () => Object.keys(TOWN.o.sel).filter(k => mtoHas(FOLK, k)), v => { TOWN.o.sel = Object.fromEntries(v.map(k => [k, 1])); if (!TOWN.o.sel[TOWN.o.cur]) TOWN.o.cur = v[0]; TOWN.o.see = v.length > 1 ? 'all' : 'one'; })]);
+
+  make(COMP, ['k', 'hero', 'sh', 'sel', 'q', 'tint', 'flip', 'size', 'at', 'whole', 'lids', 'D', 'own', 'clip', 'rim'], [many('q', 'Who comes along?', () => Object.entries(CPN_ART).map(([k, a]) => [k, a[0]]), k => docPic(cpnOne(COMP.o, k), 'f'), () => Object.keys(COMP.o.q).filter(k => mtoHas(CPN_ART, k) && COMP.o.q[k] > 0), v => { const was = COMP.o.q; COMP.o.q = Object.fromEntries(v.map(k => [k, was[k] || 1])); if (!v.includes(COMP.o.sel)) COMP.o.sel = v[0]; })]);
+
+  make(MOUNT, ['k', 'hero', 'own', 'm', 'coat', 'cols', 'tack', 'seat', 'move', 'size', 'base', 'saddle', 'luggage', 'foot'], [pics(MOUNT, 'm', 'The mount', names(MNT_ART), {on:() => !MOUNT.o.own, p:k => docPic(Object.assign({}, mntRaw({m:k, coat:MOUNT.o.m === k ? MOUNT.o.coat : 0, cols:{}, tack:1}), {s:{}}), 'f'), set:v => { if (MOUNT.o.m !== v) Object.assign(MOUNT.o, {m:v, coat:0, cols:{}, seat:0}); }})]);
+}
+/* a recipe that came with a link, for these tools: nothing but what they know, no odd colours, and the view that shows everything. The rest is put right by the tool itself */
+function mtoPlain(k, r) {
+  const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : '', o = {}; for (const q of MTO_KIND[k].slim) if (r[q] !== undefined && r[q] !== null) o[q] = r[q];
+  if (k === 'folk' || k === 'remains') o.see = Object.keys(o.sel || o.n || {}).length > 1 ? 'all' : 'one'; if (k === 'camp') o.wing = 0; if ('one' in o) o.one = hex(o.one); for (const q of ['cols', 'col', 'tint']) if (q in o) o[q] = o[q] && typeof o[q] === 'object' && !Array.isArray(o[q]) ? Object.fromEntries(Object.entries(o[q]).filter(([, v]) => hex(v) || Array.isArray(v) && v.every(hex))) : {}; if ('hex' in o && !hex(o.hex)) delete o.hex; if (Array.isArray(o.hexs)) o.hexs = o.hexs.map(hex); if (Array.isArray(o.bases)) { o.bases = o.bases.map(hex); if (!o.bases.every(Boolean)) delete o.bases; } return o;
+}

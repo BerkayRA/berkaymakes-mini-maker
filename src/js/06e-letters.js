@@ -12,6 +12,8 @@ const pxUpper = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.in
 /* one letter or one picture less, for lines that have to become shorter */
 const pxLess = s => { const m = /:[^\s:]{1,14}:$/.exec(s); return m && pxPicOf(m[0]) ? s.slice(0, m.index).trim() : s.slice(0, -1).trim(); };
 const pxCut = (s, n) => { s = String(s || ''); while (s.length > n) { const t = pxLess(s); if (t.length >= s.length) break; s = t; } return s; };
+/* words that were too long for their place, while a free shape is being made: [what was asked for, what the print says]. A maker that puts words on something keeps them as `cut`, and its window says so below the facts (freShort) */
+const PX_HEAR = [], pxTold = (text, kept) => { const s = pxUpper(String(text || '').trim()); if (s && kept !== s) PX_HEAR.push([s, kept]); return kept; }, pxHear = fn => { const m = new Map(); return q => { let r = m.get(q); if (!r) { PX_HEAR.length = 0; r = fn(q); r.cut = PX_HEAR.splice(0); m.set(q, r); } return r; }; };
 /* a part of a line keeps the mark of the whole line */
 const pxKeep = (from, t) => String(from).includes(PXLOW) && t && !t.includes(PXLOW) ? PXLOW + t : t;
 const pxPlain = s => String(s || '').replace(/\u2063/g, '').trim();

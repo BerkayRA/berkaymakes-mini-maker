@@ -17,7 +17,7 @@ const stlArt = memo1((s, txt, sub, foot) => { const [W, H] = stlBoard(s), out = 
   const q = 5; for (const [x, y] of [[e + r + 3, e + r + 3], [W - e - r - 3 - q, e + r + 3], [e + r + 3, H - e - r - 3 - q], [W - e - r - 3 - q, H - e - r - 3 - q]]) add('f', [{outer:moRect(x, y, x + q, y + q), holes:[]}]);
   const w = W - 2 * (e + r) - 24, y0 = e + r + 4 + foot, y1 = H - e - r - 4, b = pxPlain(sub) ? gldFit(sub, w, 13, 1.7, 1) : null, n = gldFit(txt, w, y1 - y0 - (b ? b.h + 7 : 0), 6, pxPlain(txt).includes(' ') ? 3 : 1); if (n) { const full = n.h + (b ? b.h + 7 : 0), top = (y0 + y1) / 2 + full / 2; add('t', gldMove(n.g, W / 2, top - n.h / 2)); if (b) add('f', gldMove(b.g, W / 2, top - n.h - 7 - b.h / 2)); } return {l:out, u:all}; });
 /* ---- the pieces. q: crate|size; board|size|c or 1|words|line below|room for the holders; bench|size|hi or lo; awn|size|c or 1; hook, clip, hold, foot, arm; stand: a block for a price that stands anywhere ---- */
-const stlMake = memo1(q => {
+const stlMake = pxHear(q => {
   const v = q.split('|'), K = STL, S_ = stlS(v[1]), {W, H, D} = S_, one = v[2] === '1', out = [], dec = s => decodeURIComponent(s || ''), put = (l, g, a, b) => { if (!g.length || b - a < 0.05) return; const e = extrude(g, lay02(a), lay02(b)); out.push([l, {pos:Array.from(e.pos), idx:e.idx, g, z:[a, b]}]); }, G = (outer, ...holes) => [{outer, holes}]; let grain = 1.2, face = 0;
   if (v[0] === 'crate') {
     const t = K.t, h = K.hole / 2, cols = stlCols(v[1]), rows = stlRows(v[1]), planks = [0.24, 0.43, 0.62].map(f => lay02(Math.round(D * f / 0.4) * 0.4)), side = (L, e) => [[14, L / 2 - 5], [L / 2 + 5, L - 14]].flatMap(([a, b]) => [[a, 0], [a, e], [b, e], [b, 0]]), /* the outer side; within: the way along the inner side when the upper wall is gone, from the right to the left */
@@ -39,4 +39,4 @@ const stlMake = memo1(q => {
   else { const [o, ...h] = STL_FLAT[v[0]](); put('B', G(o, ...h), 0, K.x); grain = 0.8; }
   return Object.assign({out:out.map(([l, {pos, idx}]) => [l, {pos, idx}])}, gldTop(out, face, grain));
 });
-FREE.stall = {h:1, s:q => stlMake(q).S, more:q => stlMake(q).out, turn:q => q.startsWith('board|')};
+FREE.stall = {h:1, cut:q => stlMake(q).cut, s:q => stlMake(q).S, more:q => stlMake(q).out, turn:q => q.startsWith('board|')};

@@ -1,2 +1,2 @@
 /* a guild in a box */
-.gldarms{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.gldarms>canvas,.gldarms>img{image-rendering:pixelated}.gldarms .stack{flex:1 1 150px}.gldl{display:grid;gap:6px}.gldm{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center}.gldm b{color:var(--mute);text-align:right}.gldm input{min-width:0;width:100%}
+.gldarms{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.gldarms>canvas,.gldarms>img{image-rendering:pixelated}.gldarms .stack{flex:1 1 150px}.gldl{display:grid;gap:6px}.gldm{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center}.gldm b{color:var(--mute);text-align:right}.gldm input{min-width:0;width:100%}

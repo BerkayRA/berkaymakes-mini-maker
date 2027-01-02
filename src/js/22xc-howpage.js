@@ -10,7 +10,7 @@ function hwSlim(k, r) {
   if (k === 'village') { const s = VS_SET[b.set] ? b.set : 'winter', plain = s === 'winter' ? 'cottage' : 'konak'; b.own = {[s]:((r.own || {})[s] || []).slice(0, 8).map(h => { const K = VL_HOUSE[h.k], q = {k:K && !K.mine ? h.k : plain}; if (!K || K.mine || h.m) x = 1; if (h.c) q.c = h.c; if (h.ch !== undefined) q.ch = h.ch; return q; })}; b.things = {[s]:(b.things || {})[s] || {}}; }
   if (k === 'theatre') { const l = (r.figs || []).slice(0, 8); if (l.some(q => !q || !q.w)) x = 1; if (l.some(q => q && q.r && q.r.p && q.r.p.length > 1)) j = 1; b.figs = l.map((q, i) => q && q.w ? {w:q.w} : {w:['fox', 'panda', 'dino'][i % 3]}); }
   if (k === 'bouquet' && (b.card || '').trim()) b.card = '♥'; if (k === 'order' && b.order) { const n = ((r.order || {}).marks || []).length; delete b.order.marks; if (n) x = 1; if (!(b.order.nums > 0)) b.order.nums = Math.max(2, Math.min(6, n || 4)); b.order.frames = (b.order.frames || []).filter(q => typeof q === 'string'); if (!b.order.frames.length) delete b.order.frames; }
-  for (const q of ['tower', 'screen', 'pen', 'bend', 'hold']) if (b[q]) for (const w of ['own', 'minis', 'figs', 'mini']) delete b[q][w]; return {r:b, x, j};
+  for (const q of ['tower', 'screen', 'pen', 'bend', 'hold']) if (b[q]) for (const w of ['own', 'minis', 'figs', 'mini']) delete b[q][w]; if (MKW[k] && MKW[k].bare) MKW[k].bare(b); return {r:b, x, j};
 }
 /* the address behind the code; too much for a code: none */
 async function hwLink(d) {

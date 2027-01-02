@@ -113,6 +113,14 @@ const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34'
 
   make(STORY, ['a', 'each', 'hex', 'hexs', 'faces', 'lang'], [{k:'hex', t:'look', n:'Colour of the dice', on:() => !STORY.o.each, l:() => Object.entries(SD_HEX).map(([h, n]) => [h, n, [h, h, h]]), get:() => STORY.o.hex, set:v => { if (mtoHas(SD_HEX, v)) STORY.o.hex = v; }, say:() => SD_HEX[STORY.o.hex] ? T(SD_HEX[STORY.o.hex]) : T('Your own')}]);
 
+  make(GUILD, ['use', 'words', 'txt', 'arms', 'motto', 'year', 'l', 'n', 'coin', 'coins', 'wax', 'seal', 'flag', 'how', 'end', 'box', 'cols', 'pr', 'mono'], [
+    words(GUILD, 'txt', 30, 'Name', 'None', {get:() => gldName(GUILD.o), set:v => { GUILD.o.txt = mtoCut(v, 30).trim() || null; }, say:() => pxSay(pxUpper(gldName(GUILD.o))) || '–'}),
+    pics(GUILD, 'ch', 'Picture on the shield', names(HR_CH, q => q.n), {get:() => gldArm(GUILD.o).ch, p:k => hrPaintTo(document.createElement('canvas'), hrPic(k, false), hrCols(gldArm(GUILD.o)), 3), set:v => { GUILD.o.arms = Object.assign(hrCopy(gldArm(GUILD.o)), {ch:v}); }}),
+    {k:'col', t:'look', n:'Colours', on:() => GUILD.o.pr !== 'one', l:() => Object.entries(GLD_SET).map(([k, [n, a, , c, r]]) => [k, n, [a, c, r]]), get:() => gldSetOf(gldArm(GUILD.o)), set:v => { if (mtoHas(GLD_SET, v)) GUILD.o.arms = gldPaint(gldArm(GUILD.o), v); }, say() { const k = this.get(); return k ? T(GLD_SET[k][0]) : T('Your own'); }},
+    words(GUILD, 'motto', 60, 'Motto', 'None', {get:() => gldMotto(GUILD.o)}),
+    {k:'l', t:'text', max:420, plain:1, n:'The names on the cards, with commas between them', ph:'For example: Ada, Efe', get:() => gldMembers(GUILD.o).map(m => m.n).join(', '), set:v => { const n = mtoCut(v, 420).split(',').map(s => s.trim().slice(0, 28)), M = gldMembers(GUILD.o); GUILD.o.l = M.map((m, i) => ({n:n[i] || '', r:m.r})); }, say:() => gldMembers(GUILD.o).map(m => m.n || '–').join(', ')},
+    words(GUILD, 'coin', 24, 'On the back of the coins', 'None', {on:() => GUILD.o.coins > 0, get:() => gldCoin(GUILD.o)})]);
+
   make(SOLOG, ['id', 'name', 'lang', 'paper', 'look', 'ink'], [
     pics(SOLOG, 'id', 'Which story?', () => Object.entries(SOLO_T).map(([k, q]) => [k, q.n[LANG === 'tr' ? 1 : 0]]), {p:k => soloMapPic(k, 0), set:v => { SOLOG.o.id = v; SOLOG.o.play = null; }}),
     words(SOLOG, 'name', 24, 'Name of the hero, on the cover', 'None', {plain:1, say:() => SOLOG.o.name.trim() || '–'}),

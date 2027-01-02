@@ -101,7 +101,7 @@ const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34'
 
   make(BOSSP, ['b', 'cls', 'hp', 'tot', 'at', 'fix', 'name', 'txt', 'pr', 'mono', 'fit', 'own', 'loops', 'look', 'paper'], [
     pics(BOSSP, 'b', 'Which boss?', () => Object.keys(BSP_ART).map(k => [k, BSW[k].n[LANG === 'tr' ? 1 : 0]]), {on:() => BOSSP.o.b !== 'own', p:k => bspWhole({b:k}, bspReady(k)), set:v => { BOSSP.o.b = v; }}),
-    words(BOSSP, 'name', 28, 'What is it called?', 'Its usual name', {get:() => BOSSP.o.name[BOSSP.o.b] || '', set:v => { BOSSP.o.name = Object.assign({}, BOSSP.o.name, {[BOSSP.o.b]:mtoCut(v, 28).trim()}); }, say:() => bspName(BOSSP.o)}),
+    words(BOSSP, 'name', 28, 'What is it called?', 'Its usual name', {plain:1, get:() => BOSSP.o.name[BOSSP.o.b] || '', set:v => { BOSSP.o.name = Object.assign({}, BOSSP.o.name, {[BOSSP.o.b]:mtoCut(v, 28).trim()}); }, say:() => bspName(BOSSP.o)}),
     {k:'mono', t:'look', n:'Colour of the print', on:() => BOSSP.o.pr === 'one', l:() => Object.entries(TWR_STONE).map(([k, [n, h]]) => [k, n, [h, h, h]]), get:() => (Object.entries(TWR_STONE).find(([, [, h]]) => h === BOSSP.o.mono) || [''])[0], set:v => { if (mtoHas(TWR_STONE, v)) BOSSP.o.mono = TWR_STONE[v][1]; }, say() { const k = this.get(); return k ? T(TWR_STONE[k][0]) : T('Your own'); }}]);
 
   make(WCLOCK, ['txt', 'set', 'own', 'n', 'days', 'moon', 'south', 'w', 'now', 'pal', 'cols', 'pr', 'mono', 'look', 'paper'], [
@@ -112,6 +112,11 @@ const SD_HEX = {'#b3242a':'Red', '#26262a':'Black', '#f2ead6':'Cream', '#2f6b34'
     {k:'pal', t:'look', n:'Colours', on:() => WCLOCK.o.pr === 'few', l:() => Object.entries(WCK_PAL).map(([k, [n, C]]) => [k, n, [C.b, C.c, C.y]]), get:() => Object.keys(WCLOCK.o.cols).length ? '' : WCLOCK.o.pal, set:v => { if (mtoHas(WCK_PAL, v)) { WCLOCK.o.pal = v; WCLOCK.o.cols = {}; } }, say() { const k = this.get(); return k ? T(WCK_PAL[k][0]) : T('Your own'); }}]);
 
   make(STORY, ['a', 'each', 'hex', 'hexs', 'faces', 'lang'], [{k:'hex', t:'look', n:'Colour of the dice', on:() => !STORY.o.each, l:() => Object.entries(SD_HEX).map(([h, n]) => [h, n, [h, h, h]]), get:() => STORY.o.hex, set:v => { if (mtoHas(SD_HEX, v)) STORY.o.hex = v; }, say:() => SD_HEX[STORY.o.hex] ? T(SD_HEX[STORY.o.hex]) : T('Your own')}]);
+
+  make(SOLOG, ['id', 'name', 'lang', 'paper', 'look', 'ink'], [
+    pics(SOLOG, 'id', 'Which story?', () => Object.entries(SOLO_T).map(([k, q]) => [k, q.n[LANG === 'tr' ? 1 : 0]]), {p:k => soloMapPic(k, 0), set:v => { SOLOG.o.id = v; SOLOG.o.play = null; }}),
+    words(SOLOG, 'name', 24, 'Name of the hero, on the cover', 'None', {plain:1, say:() => SOLOG.o.name.trim() || '–'}),
+    list(SOLOG, 'lang', 'Language of the booklet', () => [['en', 'English'], ['tr', 'Türkçe']], {get:() => soloLang(SOLOG.o), set:v => { SOLOG.o.lang = v; }})]);
 
   make(TOWN, ['k', 'sel', 'cur', 'size', 'see', 'lang'], [many('sel', 'Who comes to your table?', () => Object.keys(FOLK).map(k => { const q = folkGet(TOWN.o, k, LANG); return [k, q.n + ', ' + q.j]; }), k => folkPic(folkGet(TOWN.o, k).look, true), () => Object.keys(TOWN.o.sel).filter(k => mtoHas(FOLK, k)), v => { TOWN.o.sel = Object.fromEntries(v.map(k => [k, 1])); if (!TOWN.o.sel[TOWN.o.cur]) TOWN.o.cur = v[0]; TOWN.o.see = v.length > 1 ? 'all' : 'one'; })]);
 
